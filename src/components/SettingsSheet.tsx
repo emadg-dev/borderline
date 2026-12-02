@@ -12,6 +12,7 @@ import type {
 } from '../types/game';
 import {CloseIcon} from './Icons';
 import {ModalSheet} from './ModalSheet';
+import {isIosSafari, isStandaloneDisplay} from '../pwa/install';
 
 interface SettingsSheetProps {
   open: boolean;
@@ -122,6 +123,9 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
 }) => {
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const [copiedSeed, setCopiedSeed] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState<Window['__borderlineInstallPrompt']>(undefined);
+  const [showIosInstallHelp, setShowIosInstallHelp] = useState(false);
+  const [showIosInstallRow, setShowIosInstallRow] = useState(false);
 
   const modeDef = modeId ? getModeById(modeId) : undefined;
   const caps = modeDef?.capabilities;
@@ -139,6 +143,29 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
       setCopiedSeed(false);
     }
   }, [open]);
+
+  useEffect(() => {
+    const syncInstallState = () => {
+      setInstallPrompt(window.__borderlineInstallPrompt);
+      setShowIosInstallRow(!isStandaloneDisplay() && isIosSafari());
+      if (isStandaloneDisplay()) setShowIosInstallHelp(false);
+    };
+    syncInstallState();
+    window.addEventListener('borderline-install-available', syncInstallState);
+    window.addEventListener('appinstalled', syncInstallState);
+    return () => {
+      window.removeEventListener('borderline-install-available', syncInstallState);
+      window.removeEventListener('appinstalled', syncInstallState);
+    };
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    await installPrompt.userChoice;
+    setInstallPrompt(undefined);
+    delete window.__borderlineInstallPrompt;
+  };
 
   const handleCopySeed = () => {
     if (!seed) return;
@@ -455,6 +482,24 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               })}
             </div>
           </div>
+
+          {(installPrompt || showIosInstallRow) && (
+            <div className="border-y py-2" style={{borderColor: 'var(--border)'}}>
+              <div className="flex items-center justify-between gap-3 min-h-[44px]">
+                <div className="text-sm font-semibold">Install app</div>
+                {installPrompt ? (
+                  <button type="button" onClick={() => void handleInstallApp()} className="min-h-[40px] px-3 border text-xs font-semibold" style={{backgroundColor: 'var(--surface)', borderColor: 'var(--border)', borderRadius: 'var(--radius)', color: 'var(--text)'}}>Install</button>
+                ) : (
+                  <button type="button" aria-label="How to install Borderline" onClick={() => setShowIosInstallHelp((value) => !value)} className="min-w-[36px] min-h-[36px] border text-sm font-semibold" style={{borderColor: 'var(--border)', borderRadius: '999px', color: 'var(--text-muted)'}}>i</button>
+                )}
+              </div>
+              {showIosInstallHelp && showIosInstallRow && (
+                <div className="mt-2 p-3 border text-xs leading-relaxed" style={{backgroundColor: 'var(--surface-muted)', borderColor: 'var(--border)', borderRadius: 'var(--radius)', color: 'var(--text-muted)'}} role="note">
+                  In Safari, tap Share, then choose Add to Home Screen.
+                </div>
+              )}
+            </div>
+          )}
 
           {seed && (
             <div
