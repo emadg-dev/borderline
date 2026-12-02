@@ -169,6 +169,24 @@ export const PAIRS_MODE: ModeDefinition<PairsPuzzle, PairsAction> = {
     );
   },
 
+  validatePool(config: ModeConfig) {
+    const nonOceania = config.selectedContinents.filter((c) => c !== 'Oceania');
+    const pool = getPoolCountriesForSelection(
+      nonOceania,
+      config.allowedCountryIds,
+      config.excludedCountryIds
+    );
+    if (!canCreatePairsPuzzle(pool)) {
+      return {
+        ok: false,
+        reason:
+          'Select at least 6 non-microstate countries in your chosen continents to play Pairs.',
+        suggestion: 'Add another continent.',
+      };
+    }
+    return {ok: true};
+  },
+
   check(puzzle: PairsPuzzle, action: PairsAction): CheckResult<PairsPuzzle> {
     if (puzzle.status !== 'playing') {
       return {

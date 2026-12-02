@@ -1,5 +1,6 @@
 import {
   COUNTRIES_BY_ID,
+  MODE_HINTS,
   getCountryDisplayName,
 } from '../../data';
 import {getPoolCountriesForSelection} from '../../game/poolValidation';
@@ -17,13 +18,9 @@ import type {
 
 export const LOCATE_MAX_ROUNDS = 10;
 
-export const SMALL_HARD_COUNTRY_IDS: ReadonlySet<string> = new Set([
-  'MCO',
-  'VAT',
-  'LIE',
-  'SMR',
-  'AND',
-]);
+export const SMALL_HARD_COUNTRY_IDS: ReadonlySet<string> = new Set(
+  MODE_HINTS.tinyCountries
+);
 
 export function isSmallHardCountry(countryId: string): boolean {
   return SMALL_HARD_COUNTRY_IDS.has(countryId);
@@ -238,6 +235,24 @@ export const LOCATE_MODE: ModeDefinition<LocatePuzzle, LocateAction> = {
       return false;
     }
     return true;
+  },
+
+  validatePool(config: ModeConfig) {
+    const nonOceania = config.selectedContinents.filter((c) => c !== 'Oceania');
+    const pool = getPoolCountriesForSelection(
+      nonOceania,
+      config.allowedCountryIds,
+      config.excludedCountryIds
+    );
+    if (!canCreateLocatePuzzle(pool, config.difficulty)) {
+      return {
+        ok: false,
+        reason:
+          'Select at least 2 countries in your chosen continents to play Locate.',
+        suggestion: 'Select at least one continent on the map.',
+      };
+    }
+    return {ok: true};
   },
 
   check(puzzle: LocatePuzzle, action: LocateAction): CheckResult<LocatePuzzle> {

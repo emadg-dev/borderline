@@ -59,6 +59,7 @@ import {
 } from './modes/storage';
 import {DEFAULT_RULE_SETTINGS} from './rules';
 import type {
+  Continent,
   GameState,
   MistakesLimit,
   ModeId,
@@ -123,11 +124,15 @@ function readSavedSetup(): GameSetupConfig {
         parsed.modeId && MODES.some((m) => m.id === parsed.modeId)
           ? parsed.modeId
           : DEFAULT_SETUP.modeId,
-      selectedContinents:
-        Array.isArray(parsed.selectedContinents) &&
-        parsed.selectedContinents.length > 0
-          ? parsed.selectedContinents
-          : DEFAULT_SETUP.selectedContinents,
+      selectedContinents: (() => {
+        if (!Array.isArray(parsed.selectedContinents)) {
+          return DEFAULT_SETUP.selectedContinents;
+        }
+        const filtered = parsed.selectedContinents.filter(
+          (c): c is Continent => c !== 'Oceania' && CONTINENTS.includes(c)
+        );
+        return filtered.length > 0 ? filtered : DEFAULT_SETUP.selectedContinents;
+      })(),
       ruleId:
         parsed.ruleId && parsed.ruleId in RULES
           ? parsed.ruleId

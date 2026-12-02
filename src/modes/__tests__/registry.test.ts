@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {
   CONTINENTS,
+  MODE_HINTS,
   getDailyBestScoreStorageKey,
   getModeBestScoreStorageKey,
 } from '../../data';
@@ -17,6 +18,7 @@ import {
   getUtcDailySeed,
   isOutOfLives,
   recordMistake,
+  validateModePool,
 } from '../index';
 import type {BasePuzzle, ModeConfig, ModeDefinition} from '../types';
 
@@ -223,5 +225,84 @@ describe('mode registry, lives, and validation', () => {
     expect(dailyOdd.difficulty).toBe('medium');
 
     expect(getModeById('merge')?.capabilities.daily).toBe(false);
+  });
+
+  it('exposes modeHints metadata and validates pools consistently per mode', () => {
+    expect(MODE_HINTS.tinyCountries).toEqual(['AND', 'LIE', 'MCO', 'SMR', 'VAT']);
+    expect(MODE_HINTS.chainDifficulty).toEqual({
+      easy: [2, 3],
+      medium: [4, 5],
+      hard: [6, 99],
+    });
+    expect(MODE_HINTS.growGoals).toEqual([6, 8, 12]);
+
+    // Oceania alone is disabled in every mode
+    for (const mode of MODES) {
+      const res = validateModePool(mode.id, {
+        ...BASE_CONFIG,
+        selectedContinents: ['Oceania'],
+        selectedRules: ['land_border', 'language'],
+        growGoal: 6,
+      });
+      expect(res.ok).toBe(false);
+      expect(res.reason).toBeTruthy();
+    }
+
+    // Merge: single continent + continent rule is invalid
+    const mergeSingleCont = validateModePool('merge', {
+      ...BASE_CONFIG,
+      selectedContinents: ['Europe'],
+      ruleId: 'continent',
+    });
+    expect(mergeSingleCont.ok).toBe(false);
+    expect(mergeSingleCont.suggestion).toBeTruthy();
+
+    const mergeValid = validateModePool('merge', BASE_CONFIG);
+    expect(mergeValid.ok).toBe(true);
+
+    // Chain, Neighbors, Locate, Grow, Pairs, Odd One Out on Europe
+    expect(validateModePool('chain', BASE_CONFIG).ok).toBe(true);
+    expect(validateModePool('neighbors', BASE_CONFIG).ok).toBe(true);
+    expect(validateModePool('locate', BASE_CONFIG).ok).toBe(true);
+    expect(validateModePool('grow', {...BASE_CONFIG, growGoal: 6}).ok).toBe(true);
+    expect(validateModePool('pairs', BASE_CONFIG).ok).toBe(true);
+    expect(
+      validateModePool('odd_one_out', {
+        ...BASE_CONFIG,
+        selectedRules: ['land_border', 'language'],
+      }).ok
+    ).toBe(true);
+
+    // Odd One Out with no enabled rules fails
+    expect(
+      validateModePool('odd_one_out', {
+        ...BASE_CONFIG,
+        selectedRules: [],
+      }).ok
+    ).toBe(false);
+
+    // Pairs requires at least 6 non-microstate countries
+    const pairsTooSmall = validateModePool('pairs', {
+      ...BASE_CONFIG,
+      selectedContinents: ['Europe'],
+      allowedCountryIds: ['FRA', 'DEU', 'ITA', 'ESP'],
+    });
+    expect(pairsTooSmall.ok).toBe(false);
+
+    // Grow rejects disconnected pools (largest connected group < 2) and excluded rules
+    const growDisconnected = validateModePool('grow', {
+      ...BASE_CONFIG,
+      selectedContinents: ['South America'],
+      allowedCountryIds: ['BRA', 'CHL'],
+      ruleId: 'land_border',
+      growGoal: 6,
+    });
+    expect(growDisconnected.ok).toBe(false);
+    expect(
+      validateModePool('grow', {
+        ...BASE_CONFIG,
+        ruleId: 'population_tier',
+      }).ok
+    ).toBe(false);
   });
 });

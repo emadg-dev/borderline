@@ -1,7 +1,7 @@
 import React, {useMemo, useState} from 'react';
 import {CONTINENTS} from '../data';
 import {type AtlasData, renderWorldContinentMap} from '../maps/atlas';
-import type {Continent, RuleId} from '../types/game';
+import type {Continent} from '../types/game';
 
 interface ContinentMapSelectorProps {
   atlas: AtlasData | null;
@@ -10,7 +10,6 @@ interface ContinentMapSelectorProps {
   onRetryAtlas: () => void;
   selectedContinents: Continent[];
   countsByContinent: Record<Continent, number>;
-  ruleId: RuleId;
   onToggle: (continent: Continent) => void;
   onSelectAll: () => void;
   onClearAll: () => void;
@@ -32,7 +31,6 @@ export const ContinentMapSelector: React.FC<ContinentMapSelectorProps> = ({
   onRetryAtlas,
   selectedContinents,
   countsByContinent,
-  ruleId,
   onToggle,
   onSelectAll,
   onClearAll,
@@ -95,7 +93,7 @@ export const ContinentMapSelector: React.FC<ContinentMapSelectorProps> = ({
   }
 
   const selectedList = CONTINENTS.filter(
-    (c) => !(ruleId === 'land_border' && c === 'Oceania') && selectedContinents.includes(c)
+    (c) => c !== 'Oceania' && selectedContinents.includes(c)
   );
 
   return (
@@ -130,8 +128,7 @@ export const ContinentMapSelector: React.FC<ContinentMapSelectorProps> = ({
 
         {/* Interactive continent groups */}
         {CONTINENTS.map((continent) => {
-          const isOceaniaDisabled =
-            ruleId === 'land_border' && continent === 'Oceania';
+          const isOceaniaDisabled = continent === 'Oceania';
           const selected =
             !isOceaniaDisabled && selectedContinents.includes(continent);
           const isHover = !isOceaniaDisabled && hovered === continent;
@@ -154,7 +151,9 @@ export const ContinentMapSelector: React.FC<ContinentMapSelectorProps> = ({
               aria-disabled={isOceaniaDisabled || undefined}
               tabIndex={isOceaniaDisabled ? -1 : 0}
               aria-label={`${continent}, ${count} ${count === 1 ? 'country' : 'countries'}${
-                isOceaniaDisabled ? ', disabled in land border mode' : ''
+                isOceaniaDisabled
+                  ? ', disabled: Oceania has only one land-bordered country in this dataset'
+                  : ''
               }`}
               onClick={() => {
                 if (!isOceaniaDisabled) onToggle(continent);

@@ -5,6 +5,10 @@ import {
   moveGame,
   undoGame,
 } from '../../game/engine';
+import {
+  getPoolCountriesForSelection,
+  validateCountryPool,
+} from '../../game/poolValidation';
 import type {GameState, MoveDirection} from '../../types/game';
 import {buildCountryFact} from '../facts';
 import type {SeededRng} from '../rng';
@@ -98,6 +102,45 @@ export const MERGE_MODE: ModeDefinition<MergePuzzle, MergeAction> = {
 
   validate(puzzle: MergePuzzle): boolean {
     return puzzle.game.poolCountryIds.length >= 2 && canAnyMove(puzzle.game);
+  },
+
+  validatePool(config: ModeConfig) {
+    const nonOceania = config.selectedContinents.filter((c) => c !== 'Oceania');
+    if (nonOceania.length <= 1 && config.ruleId === 'continent') {
+      return {
+        ok: false,
+        reason: 'Continent rule requires at least 2 continents.',
+        suggestion: 'Select another continent or choose a different rule.',
+      };
+    }
+    const pool = getPoolCountriesForSelection(
+      nonOceania,
+      config.allowedCountryIds,
+      config.excludedCountryIds
+    );
+    if (pool.length < 2) {
+      return {
+        ok: false,
+        reason: 'Select at least 2 countries to play Merge.',
+        suggestion: 'Choose at least one continent on the map.',
+      };
+    }
+    const stats = validateCountryPool(pool, config.ruleId, config.ruleSettings);
+    if (stats.tooSmall) {
+      return {
+        ok: true,
+        reason: `Pool is small: only ${pool.length} countries selected (10 or more recommended).`,
+        suggestion: 'Add another continent for longer games.',
+      };
+    }
+    if (stats.tooFragmented) {
+      return {
+        ok: true,
+        reason: `Pool is fragmented: largest connected group has ${stats.largestComponentSize} countries (10 or more recommended).`,
+        suggestion: 'Add another continent or switch rules.',
+      };
+    }
+    return {ok: true};
   },
 
   check(puzzle: MergePuzzle, action: MergeAction): CheckResult<MergePuzzle> {

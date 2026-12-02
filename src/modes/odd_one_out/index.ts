@@ -683,6 +683,51 @@ export const ODD_ONE_OUT_MODE: ModeDefinition<
     );
   },
 
+  validatePool(config: ModeConfig) {
+    const nonOceania = config.selectedContinents.filter((c) => c !== 'Oceania');
+    const pool = getPoolCountriesForSelection(
+      nonOceania,
+      config.allowedCountryIds,
+      config.excludedCountryIds
+    );
+    const rawRules =
+      config.selectedRules && config.selectedRules.length > 0
+        ? config.selectedRules
+        : [];
+    const enabledRules = rawRules.filter(
+      (r) =>
+        getOddOneOutRuleAvailability(
+          pool,
+          nonOceania,
+          r,
+          config.ruleSettings
+        ).enabled
+    );
+    if (enabledRules.length === 0) {
+      return {
+        ok: false,
+        reason: 'Select at least one available rule to play Odd One Out.',
+        suggestion: 'Enable an available rule or add another continent.',
+      };
+    }
+    if (
+      !canCreateOddOneOutPuzzle(
+        pool,
+        enabledRules,
+        config.ruleSettings,
+        nonOceania
+      )
+    ) {
+      return {
+        ok: false,
+        reason:
+          'Not enough countries form a unique group of 3 with an odd decoy for the selected rules.',
+        suggestion: 'Add another continent or select another rule.',
+      };
+    }
+    return {ok: true};
+  },
+
   check(
     puzzle: OddOneOutPuzzle,
     action: OddOneOutAction

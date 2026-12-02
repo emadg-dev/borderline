@@ -91,6 +91,12 @@ export interface CheckResult<TPuzzle extends BasePuzzle = BasePuzzle> {
   summary?: ModeSummary;
 }
 
+export interface ModePoolValidationResult {
+  ok: boolean;
+  reason?: string;
+  suggestion?: string;
+}
+
 export interface ModeDefinition<
   TPuzzle extends BasePuzzle = BasePuzzle,
   TAction = unknown,
@@ -103,4 +109,5 @@ export interface ModeDefinition<
   create(config: ModeConfig, rng: SeededRng): TPuzzle;
   check(puzzle: TPuzzle, action: TAction): CheckResult<TPuzzle>;
   validate?(puzzle: TPuzzle): boolean;
+  validatePool?(config: ModeConfig): ModePoolValidationResult;
 }

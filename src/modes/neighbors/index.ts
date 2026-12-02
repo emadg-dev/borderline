@@ -255,6 +255,31 @@ export const NEIGHBORS_MODE: ModeDefinition<NeighborsPuzzle, NeighborsAction> =
       );
     },
 
+    validatePool(config: ModeConfig) {
+      const nonOceania = config.selectedContinents.filter(
+        (c) => c !== 'Oceania'
+      );
+      const pool = getPoolCountriesForSelection(
+        nonOceania,
+        config.allowedCountryIds,
+        config.excludedCountryIds
+      );
+      if (
+        !canCreateNeighborsPuzzle(
+          pool,
+          config.difficulty,
+          config.ruleSettings
+        )
+      ) {
+        return {
+          ok: false,
+          reason: `No eligible country with land borders exists for ${config.difficulty} difficulty in this selection.`,
+          suggestion: 'Try another difficulty or add another continent.',
+        };
+      }
+      return {ok: true};
+    },
+
     check(
       puzzle: NeighborsPuzzle,
       action: NeighborsAction

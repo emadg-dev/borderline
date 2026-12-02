@@ -9,6 +9,7 @@ export const RULES = BORDERLINE_DATA.rules;
 export const GROUPS = BORDERLINE_DATA.groups;
 export const TRANSCONTINENTAL = BORDERLINE_DATA.transcontinental;
 export const MAP_HINTS = BORDERLINE_DATA.mapHints;
+export const MODE_HINTS = BORDERLINE_DATA.modeHints;
 
 export const COUNTRIES_BY_ID: ReadonlyMap<string, Country> = new Map(
   COUNTRIES.map((country) => [country.id, country])

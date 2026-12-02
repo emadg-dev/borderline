@@ -59,11 +59,18 @@ export interface MapHints {
   note?: string;
 }
 
+export interface ModeHints {
+  tinyCountries: string[];
+  chainDifficulty: Record<Difficulty, [number, number]>;
+  growGoals: number[];
+}
+
 export interface BorderlineData {
   meta: Record<string, unknown>;
   continents: Continent[];
   transcontinental: Record<string, Continent[]>;
   mapHints: MapHints;
+  modeHints: ModeHints;
   rules: Record<RuleId, RuleDefinition>;
   groups: {
     language: Record<string, GroupEntry>;

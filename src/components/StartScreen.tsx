@@ -5,21 +5,13 @@ import {
   validateCountryPool,
 } from '../game/poolValidation';
 import type {AtlasData} from '../maps/atlas';
-import {MODES, getModeById} from '../modes';
-import {canCreateChainPuzzle} from '../modes/chain';
+import {MODES, getModeById, validateModePool} from '../modes';
 import {
   DEFAULT_GROW_GOAL,
   type GrowGoal,
-  canCreateGrowPuzzle,
   getCappedGrowGoals,
 } from '../modes/grow';
-import {canCreateLocatePuzzle} from '../modes/locate';
-import {canCreateNeighborsPuzzle} from '../modes/neighbors';
-import {
-  canCreateOddOneOutPuzzle,
-  getOddOneOutRuleAvailability,
-} from '../modes/odd_one_out';
-import {canCreatePairsPuzzle} from '../modes/pairs';
+import {getOddOneOutRuleAvailability} from '../modes/odd_one_out';
 import type {
   Continent,
   Difficulty,
@@ -130,7 +122,14 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 }) => {
   const [modeId, setModeId] = useState<ModeId>(initialConfig.modeId);
   const [selectedContinents, setSelectedContinents] = useState<Continent[]>(
-    initialConfig.selectedContinents
+    () => {
+      const filtered = initialConfig.selectedContinents.filter(
+        (c) => c !== 'Oceania'
+      );
+      return filtered.length > 0
+        ? filtered
+        : CONTINENTS.filter((c) => c !== 'Oceania');
+    }
   );
   const [ruleId, setRuleId] = useState<RuleId>(initialConfig.ruleId);
   const [selectedRules, setSelectedRules] = useState<RuleId[]>(() =>
@@ -152,16 +151,23 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 
   const activeMode = getModeById(modeId) ?? MODES[0];
   const caps = activeMode.capabilities;
+  const effectiveContinents = useMemo(
+    () => selectedContinents.filter((c) => c !== 'Oceania'),
+    [selectedContinents]
+  );
   const availableRules = useMemo(
     () => RULE_ORDER.filter((id) => !(caps.excludedRules ?? []).includes(id)),
     [caps.excludedRules]
   );
-  const effectiveRuleId: RuleId =
+  const candidateRuleId: RuleId =
     caps.fixedRule ??
     (availableRules.includes(ruleId) ? ruleId : (availableRules[0] ?? 'land_border'));
-  const isLandBorderConstrained =
-    caps.fixedRule === 'land_border' ||
-    (caps.ruleSelection === 'single' && effectiveRuleId === 'land_border');
+  const effectiveRuleId: RuleId =
+    modeId === 'merge' &&
+    effectiveContinents.length <= 1 &&
+    candidateRuleId === 'continent'
+      ? 'land_border'
+      : candidateRuleId;
 
   const todayKey = getUtcDateKey();
   const dailySeed = getUtcDailySeed(modeId);
@@ -188,14 +194,6 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     }
     return counts;
   }, [matchedSet]);
-
-  const effectiveContinents = useMemo(
-    () =>
-      isLandBorderConstrained
-        ? selectedContinents.filter((c) => c !== 'Oceania')
-        : selectedContinents,
-    [isLandBorderConstrained, selectedContinents]
-  );
 
   const basePoolCountries = useMemo(
     () =>
@@ -242,7 +240,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   };
 
   const toggleContinent = (continent: Continent) => {
-    if (isLandBorderConstrained && continent === 'Oceania') {
+    if (continent === 'Oceania') {
       return;
     }
     setRemoveIsolated(false);
@@ -254,11 +252,15 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   };
 
   const handleRuleChange = (nextRule: RuleId) => {
+    if (
+      modeId === 'merge' &&
+      nextRule === 'continent' &&
+      effectiveContinents.length <= 1
+    ) {
+      return;
+    }
     setRuleId(nextRule);
     setRemoveIsolated(false);
-    if (nextRule === 'land_border') {
-      setSelectedContinents((prev) => prev.filter((c) => c !== 'Oceania'));
-    }
   };
 
   const toggleMultiRule = (targetRule: RuleId) => {
@@ -314,51 +316,40 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     ? growGoal
     : (cappedGrowGoals[cappedGrowGoals.length - 1] ?? DEFAULT_GROW_GOAL);
 
-  const oddOneOutUnavailable =
-    modeId === 'odd_one_out' &&
-    (enabledSelectedRules.length === 0 ||
-      !canCreateOddOneOutPuzzle(
-        basePoolCountries,
-        enabledSelectedRules,
+  const poolValidation = useMemo(
+    () =>
+      validateModePool(modeId, {
+        selectedContinents: effectiveContinents,
+        ruleId: effectiveRuleId,
+        selectedRules:
+          modeId === 'odd_one_out' ? enabledSelectedRules : selectedRules,
         ruleSettings,
-        effectiveContinents
-      ));
-  const neighborsUnavailable =
-    modeId === 'neighbors' &&
-    !canCreateNeighborsPuzzle(
-      basePoolCountries,
+        allowedCountryIds: matchedCountryIds ?? undefined,
+        excludedCountryIds: removeIsolated ? isolatedIds : [],
+        mistakesAllowed: settings.mistakesAllowed,
+        difficulty: settings.difficulty,
+        growGoal: effectiveGrowGoal,
+      }),
+    [
+      modeId,
+      effectiveContinents,
+      effectiveRuleId,
+      enabledSelectedRules,
+      selectedRules,
+      ruleSettings,
+      matchedCountryIds,
+      removeIsolated,
+      isolatedIds,
+      settings.mistakesAllowed,
       settings.difficulty,
-      ruleSettings
-    );
-  const growUnavailable =
-    modeId === 'grow' &&
-    (cappedGrowGoals.length === 0 ||
-      !canCreateGrowPuzzle(
-        basePoolCountries,
-        effectiveRuleId,
-        ruleSettings,
-        effectiveGrowGoal
-      ));
-  const locateUnavailable =
-    modeId === 'locate' &&
-    !canCreateLocatePuzzle(basePoolCountries, settings.difficulty);
-  const pairsUnavailable =
-    modeId === 'pairs' && !canCreatePairsPuzzle(basePoolCountries);
-  const noConnectedPair =
-    modeId === 'chain' &&
-    !canCreateChainPuzzle(basePoolCountries, settings.difficulty);
+      effectiveGrowGoal,
+    ]
+  );
+
   const useDaily = caps.daily && isDaily;
   const canStart = useDaily
     ? !atlasLoading && !atlasError
-    : !atlasLoading &&
-      !atlasError &&
-      activePoolCount >= 2 &&
-      !noConnectedPair &&
-      !oddOneOutUnavailable &&
-      !neighborsUnavailable &&
-      !growUnavailable &&
-      !locateUnavailable &&
-      !pairsUnavailable;
+    : !atlasLoading && !atlasError && poolValidation.ok;
 
   const dailyCompleted = useDaily && Boolean(todayDailyResult);
 
@@ -514,15 +505,10 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               onRetryAtlas={onRetryAtlas}
               selectedContinents={effectiveContinents}
               countsByContinent={countsByContinent}
-              ruleId={isLandBorderConstrained ? 'land_border' : 'continent'}
               onToggle={toggleContinent}
               onSelectAll={() => {
                 setRemoveIsolated(false);
-                setSelectedContinents(
-                  isLandBorderConstrained
-                    ? CONTINENTS.filter((c) => c !== 'Oceania')
-                    : [...CONTINENTS]
-                );
+                setSelectedContinents(CONTINENTS.filter((c) => c !== 'Oceania'));
               }}
               onClearAll={() => {
                 setRemoveIsolated(false);
@@ -530,15 +516,10 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               }}
             />
 
-            {isLandBorderConstrained && (
-              <p
-                className="text-xs mt-2"
-                style={{color: 'var(--text-muted)'}}
-              >
-                Oceania is disabled in Land border mode (only Papua New Guinea
-                has a land border, to Asia).
-              </p>
-            )}
+            <p className="text-xs mt-2" style={{color: 'var(--text-muted)'}}>
+              Oceania is disabled because it has only one land-bordered country
+              in this dataset.
+            </p>
           </section>
 
           {/* Rules (single or multi-select when declared by mode capabilities) */}
@@ -592,21 +573,27 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                 >
                   {availableRules.map((id) => {
                     const def = RULES[id];
-                    const active = effectiveRuleId === id;
+                    const ruleDisabled =
+                      modeId === 'merge' &&
+                      id === 'continent' &&
+                      effectiveContinents.length <= 1;
+                    const active = !ruleDisabled && effectiveRuleId === id;
                     return (
                       <button
                         key={id}
                         type="button"
                         role="radio"
                         aria-checked={active}
+                        disabled={ruleDisabled}
                         onClick={() => handleRuleChange(id)}
-                        className="w-full min-h-[48px] px-3.5 py-2.5 flex items-start gap-3 text-start transition-colors focus-visible:outline-2 focus-visible:outline-inset"
+                        className="w-full min-h-[48px] px-3.5 py-2.5 flex items-start gap-3 text-start transition-colors focus-visible:outline-2 focus-visible:outline-inset disabled:cursor-not-allowed"
                         style={{
                           backgroundColor: active
                             ? 'var(--surface-muted)'
                             : 'transparent',
                           borderColor: 'var(--border)',
                           outlineColor: 'var(--accent)',
+                          opacity: ruleDisabled ? 0.55 : 1,
                         }}
                       >
                         <span
@@ -633,7 +620,9 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                             className="text-xs leading-snug mt-0.5"
                             style={{color: 'var(--text-muted)'}}
                           >
-                            {def.description}
+                            {ruleDisabled
+                              ? 'Select at least 2 continents.'
+                              : def.description}
                           </span>
                         </span>
                       </button>
@@ -1162,124 +1151,58 @@ export const StartScreen: React.FC<StartScreenProps> = ({
           </section>
 
           {/* Pool validation warning / status */}
-          {((caps.usesMergeSettings &&
-            (baseValidation.hasWarning || removeIsolated)) ||
-            ((modeId === 'chain' || modeId === 'grow') &&
-              baseValidation.hasWarning) ||
-            oddOneOutUnavailable ||
-            neighborsUnavailable ||
-            growUnavailable ||
-            locateUnavailable ||
-            pairsUnavailable) && (
-            <div
-              role="status"
-              className="p-3.5 border flex flex-col gap-2.5 text-xs leading-relaxed"
-              style={{
-                backgroundColor: 'var(--surface-muted)',
-                borderColor: 'var(--border)',
-                borderRadius: 'var(--radius)',
-              }}
-            >
-              {pairsUnavailable && (
-                <p>
-                  Select at least 6 non-microstate countries in your chosen
-                  continents to play Pairs.
-                </p>
-              )}
-
-              {locateUnavailable && (
-                <p>
-                  Select at least 2 countries in your chosen continents to play
-                  Locate.
-                </p>
-              )}
-
-              {growUnavailable && (
-                <p>
-                  No connected group of at least 2 countries exists under{' '}
-                  <span className="font-semibold">
-                    {RULES[effectiveRuleId].label}
-                  </span>
-                  . Add another continent or change the rule.
-                </p>
-              )}
-
-              {neighborsUnavailable && (
-                <p>
-                  No eligible country with land borders exists for{' '}
-                  <span className="font-semibold">{settings.difficulty}</span>{' '}
-                  difficulty in this selection. Try another difficulty or add
-                  another continent.
-                </p>
-              )}
-
-              {oddOneOutUnavailable && (
-                <p>
-                  {enabledSelectedRules.length === 0
-                    ? 'Select at least one available rule to play Odd One Out.'
-                    : 'Not enough countries form a unique group of 3 with an odd decoy for the selected rules. Add another continent or rule.'}
-                </p>
-              )}
-
-              {noConnectedPair && (
-                <p>
-                  No valid land-border pair exists for{' '}
-                  <span className="font-semibold">{settings.difficulty}</span>{' '}
-                  difficulty in these continents. Try another difficulty or add
-                  another continent.
-                </p>
-              )}
-
-              {caps.usesMergeSettings && baseValidation.tooSmall && (
-                <p>
-                  Pool is small: only{' '}
-                  <span className="font-semibold tabular-nums">
-                    {activePoolCount}
-                  </span>{' '}
-                  countries selected (10 or more recommended).
-                </p>
-              )}
-
-              {caps.usesMergeSettings &&
-                !baseValidation.tooSmall &&
-                baseValidation.tooFragmented && (
+          {!useDaily &&
+            (!poolValidation.ok ||
+              Boolean(poolValidation.reason) ||
+              (caps.usesMergeSettings &&
+                (baseValidation.isolatedCountries.length > 0 ||
+                  removeIsolated))) && (
+              <div
+                role="status"
+                className="p-3.5 border flex flex-col gap-2.5 text-xs leading-relaxed"
+                style={{
+                  backgroundColor: 'var(--surface-muted)',
+                  borderColor: 'var(--border)',
+                  borderRadius: 'var(--radius)',
+                }}
+              >
+                {poolValidation.reason && (
                   <p>
-                    Pool is fragmented: largest connected group has{' '}
-                    <span className="font-semibold tabular-nums">
-                      {baseValidation.largestComponentSize}
-                    </span>{' '}
-                    countries (10 or more recommended).
+                    {poolValidation.reason}
+                    {poolValidation.suggestion
+                      ? ` ${poolValidation.suggestion}`
+                      : ''}
                   </p>
                 )}
 
-              {caps.usesMergeSettings &&
-                baseValidation.isolatedCountries.length > 0 && (
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span style={{color: 'var(--text-muted)'}}>
-                      {removeIsolated
-                        ? `Excluded ${isolatedIds.length} isolated ${isolatedIds.length === 1 ? 'country' : 'countries'}.`
-                        : `${isolatedIds.length} ${isolatedIds.length === 1 ? 'country has' : 'countries have'} no compatible partner in this pool.`}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setRemoveIsolated((prev) => !prev)}
-                      className="min-h-[40px] px-3 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
-                      style={{
-                        backgroundColor: 'var(--surface)',
-                        borderColor: 'var(--border)',
-                        borderRadius: 'var(--radius)',
-                        color: 'var(--text)',
-                        outlineColor: 'var(--accent)',
-                      }}
-                    >
-                      {removeIsolated
-                        ? 'Restore isolated'
-                        : `Auto-remove (${isolatedIds.length})`}
-                    </button>
-                  </div>
-                )}
-            </div>
-          )}
+                {caps.usesMergeSettings &&
+                  baseValidation.isolatedCountries.length > 0 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span style={{color: 'var(--text-muted)'}}>
+                        {removeIsolated
+                          ? `Excluded ${isolatedIds.length} isolated ${isolatedIds.length === 1 ? 'country' : 'countries'}.`
+                          : `${isolatedIds.length} ${isolatedIds.length === 1 ? 'country has' : 'countries have'} no compatible partner in this pool.`}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setRemoveIsolated((prev) => !prev)}
+                        className="min-h-[40px] px-3 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+                        style={{
+                          backgroundColor: 'var(--surface)',
+                          borderColor: 'var(--border)',
+                          borderRadius: 'var(--radius)',
+                          color: 'var(--text)',
+                          outlineColor: 'var(--accent)',
+                        }}
+                      >
+                        {removeIsolated
+                          ? 'Restore isolated'
+                          : `Auto-remove (${isolatedIds.length})`}
+                      </button>
+                    </div>
+                  )}
+              </div>
+            )}
 
           {atlasError && (
             <div

@@ -10,7 +10,12 @@ import {NEIGHBORS_MODE} from './neighbors';
 import {ODD_ONE_OUT_MODE} from './odd_one_out';
 import {PAIRS_MODE} from './pairs';
 import {createSeededRng, getUtcDailySeed} from './rng';
-import type {BasePuzzle, ModeConfig, ModeDefinition} from './types';
+import type {
+  BasePuzzle,
+  ModeConfig,
+  ModeDefinition,
+  ModePoolValidationResult,
+} from './types';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const MODES: readonly ModeDefinition<any, any>[] = [
@@ -31,6 +36,17 @@ export const MODE_BY_ID: ReadonlyMap<ModeId, ModeDefinition<any, any>> = new Map
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function getModeById(id: ModeId): ModeDefinition<any, any> | undefined {
   return MODE_BY_ID.get(id);
+}
+
+export function validateModePool(
+  modeId: ModeId,
+  config: ModeConfig
+): ModePoolValidationResult {
+  const mode = getModeById(modeId);
+  if (!mode?.validatePool) {
+    return {ok: true};
+  }
+  return mode.validatePool(config);
 }
 
 export interface ValidatedPuzzleResult<TPuzzle extends BasePuzzle> {

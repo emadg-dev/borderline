@@ -1,5 +1,6 @@
 import {
   COUNTRIES_BY_ID,
+  MODE_HINTS,
   RULES,
   getCountryDisplayName,
 } from '../../data';
@@ -41,14 +42,8 @@ export type ChainAction =
   | {type: 'hint'};
 
 function matchesDifficulty(dist: number, difficulty: Difficulty): boolean {
-  switch (difficulty) {
-    case 'easy':
-      return dist >= 2 && dist <= 3;
-    case 'medium':
-      return dist >= 4 && dist <= 5;
-    case 'hard':
-      return dist >= 6;
-  }
+  const [minDist, maxDist] = MODE_HINTS.chainDifficulty[difficulty];
+  return dist >= minDist && dist <= maxDist;
 }
 
 export function computeChainScore(
@@ -174,6 +169,23 @@ export const CHAIN_MODE: ModeDefinition<ChainPuzzle, ChainAction> = {
       puzzle.shortestPath.every((id) => poolSet.has(id)) &&
       matchesDifficulty(puzzle.shortestSteps, puzzle.difficulty)
     );
+  },
+
+  validatePool(config: ModeConfig) {
+    const nonOceania = config.selectedContinents.filter((c) => c !== 'Oceania');
+    const pool = getPoolCountriesForSelection(
+      nonOceania,
+      config.allowedCountryIds,
+      config.excludedCountryIds
+    );
+    if (pool.length < 2 || !canCreateChainPuzzle(pool, config.difficulty)) {
+      return {
+        ok: false,
+        reason: `No valid land-border pair exists for ${config.difficulty} difficulty in these continents.`,
+        suggestion: 'Try another difficulty or add another continent.',
+      };
+    }
+    return {ok: true};
   },
 
   check(puzzle: ChainPuzzle, action: ChainAction): CheckResult<ChainPuzzle> {

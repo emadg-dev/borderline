@@ -1,5 +1,6 @@
 import {
   COUNTRIES_BY_ID,
+  MODE_HINTS,
   RULES,
   getCountryDisplayName,
 } from '../../data';
@@ -17,9 +18,11 @@ import type {
   ModeDefinition,
 } from '../types';
 
-export const GROW_GOAL_OPTIONS = [6, 8, 12] as const;
+export const GROW_GOAL_OPTIONS: readonly number[] = MODE_HINTS.growGoals;
 export type GrowGoal = number;
-export const DEFAULT_GROW_GOAL: GrowGoal = 8;
+export const DEFAULT_GROW_GOAL: GrowGoal = GROW_GOAL_OPTIONS.includes(8)
+  ? 8
+  : (GROW_GOAL_OPTIONS[0] ?? 6);
 
 export function getCappedGrowGoals(
   maxComponentSize: number,
@@ -188,6 +191,44 @@ export const GROW_MODE: ModeDefinition<GrowPuzzle, GrowAction> = {
     const compIdx = graph.componentIndexById.get(puzzle.seedId);
     if (compIdx === undefined) return false;
     return graph.components[compIdx].length >= puzzle.goalSize;
+  },
+
+  validatePool(config: ModeConfig) {
+    const nonOceania = config.selectedContinents.filter((c) => c !== 'Oceania');
+    if (config.ruleId === 'population_tier') {
+      return {
+        ok: false,
+        reason: 'Population tier is not available in Grow mode.',
+        suggestion: 'Choose another rule.',
+      };
+    }
+    const pool = getPoolCountriesForSelection(
+      nonOceania,
+      config.allowedCountryIds,
+      config.excludedCountryIds
+    );
+    const graph = getCompatibilityGraph(
+      pool,
+      config.ruleId,
+      config.ruleSettings
+    );
+    const maxComp = graph.components[0]?.length ?? 0;
+    const cappedGoals = getCappedGrowGoals(maxComp);
+    const goal =
+      config.growGoal && cappedGoals.includes(config.growGoal)
+        ? config.growGoal
+        : (cappedGoals[cappedGoals.length - 1] ?? DEFAULT_GROW_GOAL);
+    if (
+      cappedGoals.length === 0 ||
+      !canCreateGrowPuzzle(pool, config.ruleId, config.ruleSettings, goal)
+    ) {
+      return {
+        ok: false,
+        reason: `No connected group of at least 2 countries exists under ${RULES[config.ruleId].label}.`,
+        suggestion: 'Add another continent or change the rule.',
+      };
+    }
+    return {ok: true};
   },
 
   check(puzzle: GrowPuzzle, action: GrowAction): CheckResult<GrowPuzzle> {

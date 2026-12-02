@@ -35,6 +35,16 @@
     "note": "Russia crosses the antimeridian. Rotate the projection or merge the eastern polygons before fitting the tile viewBox."
   },
 
+  "modeHints": {
+    "tinyCountries": ["AND", "LIE", "MCO", "SMR", "VAT"],
+    "chainDifficulty": {
+      "easy": [2, 3],
+      "medium": [4, 5],
+      "hard": [6, 99]
+    },
+    "growGoals": [6, 8, 12]
+  },
+
   "rules": {
     "land_border": {
       "label": "Land border",
