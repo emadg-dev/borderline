@@ -5,7 +5,11 @@ import {SettingsIcon, UndoIcon} from './components/Icons';
 import {SettingsSheet} from './components/SettingsSheet';
 import {type GameSetupConfig, StartScreen} from './components/StartScreen';
 import {TileDetailModal} from './components/TileDetailModal';
-import {CONTINENTS, RULES, getBestScoreStorageKey} from './data';
+import {
+  CONTINENTS,
+  RULES,
+  getModeBestScoreStorageKey,
+} from './data';
 import {
   canAnyMove,
   canUndo,
@@ -16,13 +20,26 @@ import {
   undoGame,
 } from './game/engine';
 import {type AtlasData, getCachedAtlas, loadWorldAtlas} from './maps/atlas';
+import {
+  MODES,
+  createValidatedPuzzle,
+  isOutOfLives,
+} from './modes';
+import {CHAIN_MODE, type ChainPuzzle} from './modes/chain';
+import {
+  ODD_ONE_OUT_MODE,
+  type OddOneOutPuzzle,
+} from './modes/odd_one_out';
 import {DEFAULT_RULE_SETTINGS} from './rules';
 import type {GameState, MoveDirection, Tile, UserSettings} from './types/game';
+import {ChainView} from './ui/modes/chain/ChainView';
+import {OddOneOutView} from './ui/modes/odd_one_out/OddOneOutView';
 
 const SETUP_STORAGE_KEY = 'borderline:setup:v1';
 const SETTINGS_STORAGE_KEY = 'borderline:settings:v1';
 
 const DEFAULT_SETUP: GameSetupConfig = {
+  modeId: 'merge',
   selectedContinents: CONTINENTS.filter((c) => c !== 'Oceania'),
   ruleId: 'land_border',
   ruleSettings: DEFAULT_RULE_SETTINGS,
@@ -38,6 +55,12 @@ const DEFAULT_SETTINGS: UserSettings = {
   haptics: true,
   reducedMotion: false,
   theme: 'system',
+  mistakesAllowed: 3,
+  modeHints: 'limited',
+  chainFreeUndo: true,
+  neighborsShowCount: false,
+  pairsCardFace: 'name',
+  difficulty: 'medium',
 };
 
 function readSavedSetup(): GameSetupConfig {
@@ -46,6 +69,10 @@ function readSavedSetup(): GameSetupConfig {
     if (!raw) return DEFAULT_SETUP;
     const parsed = JSON.parse(raw) as Partial<GameSetupConfig>;
     return {
+      modeId:
+        parsed.modeId && MODES.some((m) => m.id === parsed.modeId)
+          ? parsed.modeId
+          : DEFAULT_SETUP.modeId,
       selectedContinents:
         Array.isArray(parsed.selectedContinents) &&
         parsed.selectedContinents.length > 0
@@ -131,6 +158,10 @@ export default function App() {
   const [excludedIds, setExcludedIds] = useState<string[]>([]);
   const [screen, setScreen] = useState<'start' | 'playing'>('start');
   const [game, setGame] = useState<GameState | null>(null);
+  const [chainPuzzle, setChainPuzzle] = useState<ChainPuzzle | null>(null);
+  const [oddOneOutPuzzle, setOddOneOutPuzzle] =
+    useState<OddOneOutPuzzle | null>(null);
+  const [modeIsNewBest, setModeIsNewBest] = useState(false);
 
   const [selectedTile, setSelectedTile] = useState<Tile | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -188,12 +219,29 @@ export default function App() {
     }
   }, [atlas, fetchAtlas]);
 
-  const bestKey = game
-    ? getBestScoreStorageKey(game.ruleId, game.selectedContinents)
-    : getBestScoreStorageKey(
-        setupConfig.ruleId,
-        setupConfig.selectedContinents
-      );
+  const activeRuleId =
+    setupConfig.modeId === 'chain' && chainPuzzle
+      ? chainPuzzle.ruleId
+      : setupConfig.modeId === 'odd_one_out' && oddOneOutPuzzle
+        ? oddOneOutPuzzle.ruleId
+        : game
+          ? game.ruleId
+          : setupConfig.ruleId;
+
+  const activeContinents =
+    setupConfig.modeId === 'chain' && chainPuzzle
+      ? chainPuzzle.selectedContinents
+      : setupConfig.modeId === 'odd_one_out' && oddOneOutPuzzle
+        ? oddOneOutPuzzle.selectedContinents
+        : game
+          ? game.selectedContinents
+          : setupConfig.selectedContinents;
+
+  const bestKey = getModeBestScoreStorageKey(
+    setupConfig.modeId,
+    activeRuleId,
+    activeContinents
+  );
 
   const [bestScore, setBestScore] = useState<number>(() =>
     readBestScore(bestKey)
@@ -210,6 +258,30 @@ export default function App() {
     }
   }, [game, bestScore, bestKey]);
 
+  useEffect(() => {
+    if (
+      chainPuzzle &&
+      chainPuzzle.status === 'won' &&
+      chainPuzzle.score > bestScore
+    ) {
+      setBestScore(chainPuzzle.score);
+      writeBestScore(bestKey, chainPuzzle.score);
+      setModeIsNewBest(true);
+    }
+  }, [chainPuzzle, bestScore, bestKey]);
+
+  useEffect(() => {
+    if (
+      oddOneOutPuzzle &&
+      oddOneOutPuzzle.status !== 'playing' &&
+      oddOneOutPuzzle.score > bestScore
+    ) {
+      setBestScore(oddOneOutPuzzle.score);
+      writeBestScore(bestKey, oddOneOutPuzzle.score);
+      setModeIsNewBest(true);
+    }
+  }, [oddOneOutPuzzle, bestScore, bestKey]);
+
   const handleSettingsChange = useCallback((next: UserSettings) => {
     setUserSettings(next);
     writeSavedSettings(next);
@@ -224,6 +296,26 @@ export default function App() {
       return {
         ...updated,
         isGameOver: !canAnyMove(updated),
+      };
+    });
+    setChainPuzzle((prev) => {
+      if (!prev || prev.status !== 'playing') return prev;
+      const out = isOutOfLives(prev.mistakesUsed, next.mistakesAllowed);
+      return {
+        ...prev,
+        freeUndoEnabled: next.chainFreeUndo,
+        hintLimit: next.modeHints,
+        mistakesAllowed: next.mistakesAllowed,
+        status: out ? 'lost' : prev.status,
+      };
+    });
+    setOddOneOutPuzzle((prev) => {
+      if (!prev || prev.status !== 'playing') return prev;
+      const out = isOutOfLives(prev.mistakesUsed, next.mistakesAllowed);
+      return {
+        ...prev,
+        mistakesAllowed: next.mistakesAllowed,
+        status: out ? 'lost' : prev.status,
       };
     });
   }, []);
@@ -248,6 +340,56 @@ export default function App() {
       setSettingsOpen(false);
       setConfirmRestartOpen(false);
       setConfirmSetupOpen(false);
+      setModeIsNewBest(false);
+
+      if (config.modeId === 'chain') {
+        const validated = createValidatedPuzzle(
+          CHAIN_MODE,
+          {
+            selectedContinents: config.selectedContinents,
+            ruleId: config.ruleId,
+            ruleSettings: config.ruleSettings,
+            allowedCountryIds,
+            excludedCountryIds,
+            mistakesAllowed: userSettings.mistakesAllowed,
+            difficulty: userSettings.difficulty,
+            hintLimit: userSettings.modeHints,
+            chainFreeUndo: userSettings.chainFreeUndo,
+            seed: customSeed,
+          },
+          customSeed
+        );
+        setGame(null);
+        setOddOneOutPuzzle(null);
+        setChainPuzzle(validated.puzzle);
+        setScreen('playing');
+        return;
+      }
+
+      if (config.modeId === 'odd_one_out') {
+        const validated = createValidatedPuzzle(
+          ODD_ONE_OUT_MODE,
+          {
+            selectedContinents: config.selectedContinents,
+            ruleId: config.ruleId,
+            ruleSettings: config.ruleSettings,
+            allowedCountryIds,
+            excludedCountryIds,
+            mistakesAllowed: userSettings.mistakesAllowed,
+            difficulty: userSettings.difficulty,
+            seed: customSeed,
+          },
+          customSeed
+        );
+        setGame(null);
+        setChainPuzzle(null);
+        setOddOneOutPuzzle(validated.puzzle);
+        setScreen('playing');
+        return;
+      }
+
+      setChainPuzzle(null);
+      setOddOneOutPuzzle(null);
       setGame(
         createInitialGameState({
           ruleId: config.ruleId,
@@ -384,17 +526,19 @@ export default function App() {
     selectedTile,
   ]);
 
-  if (screen === 'start' || !game) {
+  if (screen === 'start' || (!game && !chainPuzzle && !oddOneOutPuzzle)) {
     return (
       <>
         <StartScreen
           initialConfig={setupConfig}
+          settings={userSettings}
           atlas={atlas}
           matchedCountryIds={atlas?.matchedCountryIds ?? null}
           atlasLoading={atlasLoading}
           atlasError={atlasError}
           onRetryAtlas={fetchAtlas}
           onOpenSettings={() => setSettingsOpen(true)}
+          onChangeSettings={handleSettingsChange}
           onStart={startGameWithConfig}
         />
         <SettingsSheet
@@ -406,6 +550,144 @@ export default function App() {
       </>
     );
   }
+
+  if (setupConfig.modeId === 'chain' && chainPuzzle && atlas) {
+    return (
+      <>
+        <ChainView
+          puzzle={chainPuzzle}
+          atlas={atlas}
+          bestScore={bestScore}
+          isNewBest={modeIsNewBest}
+          haptics={userSettings.haptics}
+          onUpdatePuzzle={setChainPuzzle}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onInspectCountry={setSelectedTile}
+          onRestart={() => {
+            if (chainPuzzle.status === 'playing') {
+              setConfirmRestartOpen(true);
+            } else {
+              handleNewGame();
+            }
+          }}
+          onChangeMode={() => {
+            if (chainPuzzle.status === 'playing') {
+              setConfirmSetupOpen(true);
+            } else {
+              handleReturnToSetup();
+            }
+          }}
+        />
+        <TileDetailModal
+          tile={selectedTile}
+          atlas={atlas}
+          onClose={() => setSelectedTile(null)}
+        />
+        <SettingsSheet
+          open={settingsOpen}
+          settings={userSettings}
+          seed={chainPuzzle.seed}
+          onChange={handleSettingsChange}
+          onRestart={() => {
+            setSettingsOpen(false);
+            setConfirmRestartOpen(true);
+          }}
+          onChangeSetup={() => {
+            setSettingsOpen(false);
+            setConfirmSetupOpen(true);
+          }}
+          onClose={() => setSettingsOpen(false)}
+        />
+        <ConfirmDialog
+          open={confirmRestartOpen}
+          title="Start a new puzzle?"
+          description="Your current chain and progress will be reset using the current rule and continents."
+          primaryLabel="New puzzle"
+          secondaryLabel="Cancel"
+          onPrimary={handleNewGame}
+          onSecondary={() => setConfirmRestartOpen(false)}
+          onClose={() => setConfirmRestartOpen(false)}
+        />
+        <ConfirmDialog
+          open={confirmSetupOpen}
+          title="Return to setup?"
+          description="Leave this puzzle to change game mode, rules, or continents."
+          primaryLabel="Change setup"
+          secondaryLabel="Cancel"
+          onPrimary={handleReturnToSetup}
+          onSecondary={() => setConfirmSetupOpen(false)}
+          onClose={() => setConfirmSetupOpen(false)}
+        />
+      </>
+    );
+  }
+
+  if (setupConfig.modeId === 'odd_one_out' && oddOneOutPuzzle && atlas) {
+    return (
+      <>
+        <OddOneOutView
+          puzzle={oddOneOutPuzzle}
+          atlas={atlas}
+          bestScore={bestScore}
+          isNewBest={modeIsNewBest}
+          haptics={userSettings.haptics}
+          onUpdatePuzzle={setOddOneOutPuzzle}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onRestart={() => {
+            if (oddOneOutPuzzle.status === 'playing') {
+              setConfirmRestartOpen(true);
+            } else {
+              handleNewGame();
+            }
+          }}
+          onChangeMode={() => {
+            if (oddOneOutPuzzle.status === 'playing') {
+              setConfirmSetupOpen(true);
+            } else {
+              handleReturnToSetup();
+            }
+          }}
+        />
+        <SettingsSheet
+          open={settingsOpen}
+          settings={userSettings}
+          seed={oddOneOutPuzzle.seed}
+          onChange={handleSettingsChange}
+          onRestart={() => {
+            setSettingsOpen(false);
+            setConfirmRestartOpen(true);
+          }}
+          onChangeSetup={() => {
+            setSettingsOpen(false);
+            setConfirmSetupOpen(true);
+          }}
+          onClose={() => setSettingsOpen(false)}
+        />
+        <ConfirmDialog
+          open={confirmRestartOpen}
+          title="Start a new game?"
+          description="Your current score and round streak will be reset using the current rule and continents."
+          primaryLabel="New game"
+          secondaryLabel="Cancel"
+          onPrimary={handleNewGame}
+          onSecondary={() => setConfirmRestartOpen(false)}
+          onClose={() => setConfirmRestartOpen(false)}
+        />
+        <ConfirmDialog
+          open={confirmSetupOpen}
+          title="Return to setup?"
+          description="Leave this game to change mode, rules, or continents."
+          primaryLabel="Change setup"
+          secondaryLabel="Cancel"
+          onPrimary={handleReturnToSetup}
+          onSecondary={() => setConfirmSetupOpen(false)}
+          onClose={() => setConfirmSetupOpen(false)}
+        />
+      </>
+    );
+  }
+
+  if (!game) return null;
 
   const undoAvailable = canUndo(game);
   const remainingUndos = getRemainingUndos(game);

@@ -400,3 +400,72 @@ export function renderWorldContinentMap(
   return result;
 }
 
+export interface PoolCountryMapData {
+  viewBox: string;
+  paths: TileMapPath[];
+}
+
+const poolMapCache = new Map<string, PoolCountryMapData>();
+
+export function renderPoolCountryMap(
+  atlas: AtlasData,
+  countries: Country[],
+  width = 480,
+  height = 260,
+  padding = 10
+): PoolCountryMapData {
+  const key = `${width}x${height}p${padding}:${getGroupCacheKey(countries)}`;
+  const cached = poolMapCache.get(key);
+  if (cached) return cached;
+
+  const features = countries
+    .map((c) => atlas.featuresById.get(c.id))
+    .filter((f): f is Feature<Polygon | MultiPolygon> => Boolean(f));
+
+  if (features.length === 0) {
+    const empty: PoolCountryMapData = {
+      viewBox: `0 0 ${width} ${height}`,
+      paths: [],
+    };
+    poolMapCache.set(key, empty);
+    return empty;
+  }
+
+  const collection: FeatureCollection<Polygon | MultiPolygon> = {
+    type: 'FeatureCollection',
+    features,
+  };
+
+  const projection = geoNaturalEarth1().rotate([-10, 0]);
+  projection.fitExtent(
+    [
+      [padding, padding],
+      [width - padding, height - padding],
+    ],
+    collection
+  );
+
+  const pathGen = geoPath(projection);
+  const paths: TileMapPath[] = [];
+  for (const feat of features) {
+    const d = pathGen(feat);
+    if (d) {
+      paths.push({
+        countryId: String(feat.id),
+        d,
+      });
+    }
+  }
+
+  const result: PoolCountryMapData = {
+    viewBox: `0 0 ${width} ${height}`,
+    paths,
+  };
+  if (poolMapCache.size >= 32) {
+    const oldest = poolMapCache.keys().next().value;
+    if (oldest !== undefined) poolMapCache.delete(oldest);
+  }
+  poolMapCache.set(key, result);
+  return result;
+}
+

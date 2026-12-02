@@ -5,17 +5,25 @@ import {
   validateCountryPool,
 } from '../game/poolValidation';
 import type {AtlasData} from '../maps/atlas';
+import {MODES, getModeById} from '../modes';
+import {canCreateOddOneOutPuzzle} from '../modes/odd_one_out';
 import type {
   Continent,
+  Difficulty,
+  MistakesLimit,
+  ModeId,
   RuleId,
   RuleSettings,
   UndoLimit,
+  UserSettings,
   WinGoal,
 } from '../types/game';
+import {ModeGlyph} from '../ui/shared/ModeGlyph';
 import {ContinentMapSelector} from './ContinentMapSelector';
 import {SettingsIcon} from './Icons';
 
 export interface GameSetupConfig {
+  modeId: ModeId;
   selectedContinents: Continent[];
   ruleId: RuleId;
   ruleSettings: RuleSettings;
@@ -25,12 +33,14 @@ export interface GameSetupConfig {
 
 interface StartScreenProps {
   initialConfig: GameSetupConfig;
+  settings: UserSettings;
   atlas: AtlasData | null;
   matchedCountryIds: string[] | null;
   atlasLoading: boolean;
   atlasError: string | null;
   onRetryAtlas: () => void;
   onOpenSettings: () => void;
+  onChangeSettings: (next: UserSettings) => void;
   onStart: (
     config: GameSetupConfig,
     excludedCountryIds: string[],
@@ -51,6 +61,19 @@ const UNDO_OPTIONS: Array<{value: UndoLimit; label: string}> = [
   {value: 'unlimited', label: 'Unlimited'},
 ];
 
+const DIFFICULTY_OPTIONS: Array<{value: Difficulty; label: string}> = [
+  {value: 'easy', label: 'Easy'},
+  {value: 'medium', label: 'Medium'},
+  {value: 'hard', label: 'Hard'},
+];
+
+const MISTAKES_OPTIONS: Array<{value: MistakesLimit; label: string}> = [
+  {value: 1, label: '1'},
+  {value: 3, label: '3'},
+  {value: 5, label: '5'},
+  {value: 'unlimited', label: '∞'},
+];
+
 const RULE_ORDER: RuleId[] = [
   'land_border',
   'language',
@@ -64,14 +87,17 @@ const RULE_ORDER: RuleId[] = [
 
 export const StartScreen: React.FC<StartScreenProps> = ({
   initialConfig,
+  settings,
   atlas,
   matchedCountryIds,
   atlasLoading,
   atlasError,
   onRetryAtlas,
   onOpenSettings,
+  onChangeSettings,
   onStart,
 }) => {
+  const [modeId, setModeId] = useState<ModeId>(initialConfig.modeId);
   const [selectedContinents, setSelectedContinents] = useState<Continent[]>(
     initialConfig.selectedContinents
   );
@@ -83,6 +109,8 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   const [undoLimit, setUndoLimit] = useState<UndoLimit>(initialConfig.undoLimit);
   const [removeIsolated, setRemoveIsolated] = useState(false);
   const [customSeed, setCustomSeed] = useState('');
+
+  const activeMode = getModeById(modeId) ?? MODES[0];
 
   const matchedSet = useMemo(
     () => (matchedCountryIds ? new Set(matchedCountryIds) : null),
@@ -165,7 +193,17 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     });
   };
 
-  const canStart = !atlasLoading && !atlasError && activePoolCount >= 2;
+  const oddOneOutUnavailable =
+    modeId === 'odd_one_out' &&
+    !canCreateOddOneOutPuzzle(basePoolCountries, ruleId, ruleSettings);
+  const noConnectedPair =
+    modeId === 'chain' && baseValidation.largestComponentSize < 2;
+  const canStart =
+    !atlasLoading &&
+    !atlasError &&
+    activePoolCount >= 2 &&
+    !noConnectedPair &&
+    !oddOneOutUnavailable;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -173,6 +211,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     const trimmedSeed = customSeed.trim();
     onStart(
       {
+        modeId,
         selectedContinents: effectiveContinents,
         ruleId,
         ruleSettings,
@@ -216,6 +255,60 @@ export const StartScreen: React.FC<StartScreenProps> = ({
         </header>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+          {/* Mode cards */}
+          <section aria-labelledby="modes-heading">
+            <h2 id="modes-heading" className="text-sm font-semibold mb-2.5">
+              Game mode
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {MODES.map((mode) => {
+                const active = mode.id === modeId;
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setModeId(mode.id)}
+                    className="min-h-[68px] p-3 border text-start flex items-start gap-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+                    style={{
+                      backgroundColor: active
+                        ? 'var(--surface-muted)'
+                        : 'var(--surface)',
+                      borderColor: active ? 'var(--accent)' : 'var(--border)',
+                      borderRadius: 'var(--radius)',
+                      outlineColor: 'var(--accent)',
+                    }}
+                  >
+                    <span
+                      className="w-9 h-9 border flex items-center justify-center shrink-0"
+                      style={{
+                        backgroundColor: active
+                          ? 'var(--accent)'
+                          : 'var(--surface-muted)',
+                        borderColor: active ? 'var(--accent)' : 'var(--border)',
+                        borderRadius: 'var(--radius)',
+                        color: active ? 'var(--accent-text)' : 'var(--text)',
+                      }}
+                    >
+                      <ModeGlyph glyph={mode.glyph} className="w-5 h-5" />
+                    </span>
+                    <span className="min-w-0 flex flex-col">
+                      <span className="text-sm font-semibold leading-snug">
+                        {mode.title}
+                      </span>
+                      <span
+                        className="text-xs leading-snug mt-0.5"
+                        style={{color: 'var(--text-muted)'}}
+                      >
+                        {mode.description}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
           {/* Continents */}
           <section aria-labelledby="continents-heading">
             <div className="flex items-baseline justify-between mb-2.5">
@@ -520,69 +613,140 @@ export const StartScreen: React.FC<StartScreenProps> = ({
             )}
           </section>
 
-          {/* Goal & Undos */}
-          <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <h2 className="text-sm font-semibold mb-2">Win goal (countries)</h2>
-              <div className="grid grid-cols-4 gap-1.5">
-                {GOAL_OPTIONS.map((opt) => {
-                  const active = winGoal === opt.value;
-                  return (
-                    <button
-                      key={String(opt.value)}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setWinGoal(opt.value)}
-                      className="min-h-[44px] px-2 border text-xs font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2"
-                      style={{
-                        backgroundColor: active
-                          ? 'var(--accent)'
-                          : 'var(--surface)',
-                        borderColor: active ? 'var(--accent)' : 'var(--border)',
-                        borderRadius: 'var(--radius)',
-                        color: active ? 'var(--accent-text)' : 'var(--text)',
-                        outlineColor: 'var(--accent)',
-                      }}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
+          {/* Mode-specific options */}
+          {modeId === 'merge' ? (
+            <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <h2 className="text-sm font-semibold mb-2">Win goal (countries)</h2>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {GOAL_OPTIONS.map((opt) => {
+                    const active = winGoal === opt.value;
+                    return (
+                      <button
+                        key={String(opt.value)}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setWinGoal(opt.value)}
+                        className="min-h-[44px] px-2 border text-xs font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2"
+                        style={{
+                          backgroundColor: active
+                            ? 'var(--accent)'
+                            : 'var(--surface)',
+                          borderColor: active ? 'var(--accent)' : 'var(--border)',
+                          borderRadius: 'var(--radius)',
+                          color: active ? 'var(--accent-text)' : 'var(--text)',
+                          outlineColor: 'var(--accent)',
+                        }}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
 
-            <div>
-              <h2 className="text-sm font-semibold mb-2">Undos per game</h2>
-              <div className="grid grid-cols-3 gap-1.5">
-                {UNDO_OPTIONS.map((opt) => {
-                  const active = undoLimit === opt.value;
-                  return (
-                    <button
-                      key={String(opt.value)}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setUndoLimit(opt.value)}
-                      className="min-h-[44px] px-2 border text-xs font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2"
-                      style={{
-                        backgroundColor: active
-                          ? 'var(--accent)'
-                          : 'var(--surface)',
-                        borderColor: active ? 'var(--accent)' : 'var(--border)',
-                        borderRadius: 'var(--radius)',
-                        color: active ? 'var(--accent-text)' : 'var(--text)',
-                        outlineColor: 'var(--accent)',
-                      }}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
+              <div>
+                <h2 className="text-sm font-semibold mb-2">Undos per game</h2>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {UNDO_OPTIONS.map((opt) => {
+                    const active = undoLimit === opt.value;
+                    return (
+                      <button
+                        key={String(opt.value)}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setUndoLimit(opt.value)}
+                        className="min-h-[44px] px-2 border text-xs font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2"
+                        style={{
+                          backgroundColor: active
+                            ? 'var(--accent)'
+                            : 'var(--surface)',
+                          borderColor: active ? 'var(--accent)' : 'var(--border)',
+                          borderRadius: 'var(--radius)',
+                          color: active ? 'var(--accent-text)' : 'var(--text)',
+                          outlineColor: 'var(--accent)',
+                        }}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
+          ) : (
+            <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <h2 className="text-sm font-semibold mb-2">Difficulty</h2>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {DIFFICULTY_OPTIONS.map((opt) => {
+                    const active = settings.difficulty === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() =>
+                          onChangeSettings({...settings, difficulty: opt.value})
+                        }
+                        className="min-h-[44px] px-2 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+                        style={{
+                          backgroundColor: active
+                            ? 'var(--accent)'
+                            : 'var(--surface)',
+                          borderColor: active ? 'var(--accent)' : 'var(--border)',
+                          borderRadius: 'var(--radius)',
+                          color: active ? 'var(--accent-text)' : 'var(--text)',
+                          outlineColor: 'var(--accent)',
+                        }}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <h2 className="text-sm font-semibold mb-2">Mistakes allowed</h2>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {MISTAKES_OPTIONS.map((opt) => {
+                    const active = settings.mistakesAllowed === opt.value;
+                    return (
+                      <button
+                        key={String(opt.value)}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() =>
+                          onChangeSettings({
+                            ...settings,
+                            mistakesAllowed: opt.value,
+                          })
+                        }
+                        className="min-h-[44px] px-2 border text-xs font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2"
+                        style={{
+                          backgroundColor: active
+                            ? 'var(--accent)'
+                            : 'var(--surface)',
+                          borderColor: active ? 'var(--accent)' : 'var(--border)',
+                          borderRadius: 'var(--radius)',
+                          color: active ? 'var(--accent-text)' : 'var(--text)',
+                          outlineColor: 'var(--accent)',
+                        }}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+          )}
 
           {/* Pool validation warning / status */}
-          {(baseValidation.hasWarning || removeIsolated) && (
+          {(baseValidation.hasWarning ||
+            removeIsolated ||
+            oddOneOutUnavailable) && (
             <div
               role="status"
               className="p-3.5 border flex flex-col gap-2.5 text-xs leading-relaxed"
@@ -592,6 +756,23 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                 borderRadius: 'var(--radius)',
               }}
             >
+              {oddOneOutUnavailable && (
+                <p>
+                  Not enough countries form a group of 3 with an odd decoy
+                  under{' '}
+                  <span className="font-semibold">{RULES[ruleId].label}</span>.
+                  Add another continent or change the rule.
+                </p>
+              )}
+
+              {noConnectedPair && (
+                <p>
+                  No two countries in this selection connect under{' '}
+                  <span className="font-semibold">{RULES[ruleId].label}</span>.
+                  Add another continent or change the merge rule.
+                </p>
+              )}
+
               {baseValidation.tooSmall && (
                 <p>
                   Pool is small: only{' '}
@@ -700,7 +881,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               outlineColor: 'var(--accent)',
             }}
           >
-            {atlasLoading ? 'Loading world map...' : 'Start game'}
+            {atlasLoading ? 'Loading world map...' : `Start ${activeMode.title}`}
           </button>
         </form>
       </main>

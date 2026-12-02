@@ -131,6 +131,20 @@ export interface GameState {
 export type HintMode = 'off' | 'on-hold' | 'always';
 export type ThemeMode = 'system' | 'light' | 'dark';
 
+export type ModeId =
+  | 'merge'
+  | 'chain'
+  | 'odd_one_out'
+  | 'neighbors'
+  | 'grow'
+  | 'locate'
+  | 'pairs';
+
+export type Difficulty = 'easy' | 'medium' | 'hard';
+export type MistakesLimit = 1 | 3 | 5 | 'unlimited';
+export type ModeHintLimit = 'off' | 'limited' | 'unlimited';
+export type PairsCardFace = 'flag' | 'name' | 'capital';
+
 export interface UserSettings {
   hints: HintMode;
   strictRule: boolean;
@@ -139,5 +153,11 @@ export interface UserSettings {
   haptics: boolean;
   reducedMotion: boolean;
   theme: ThemeMode;
+  mistakesAllowed: MistakesLimit;
+  modeHints: ModeHintLimit;
+  chainFreeUndo: boolean;
+  neighborsShowCount: boolean;
+  pairsCardFace: PairsCardFace;
+  difficulty: Difficulty;
 }
 

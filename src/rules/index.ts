@@ -61,3 +61,27 @@ export function explainMerge(
   const result = evaluateMerge(a, b, ruleId, settings);
   return result.valid ? (result.reason ?? null) : null;
 }
+
+export function compatible(
+  countryA: Country,
+  countryB: Country,
+  ruleId: RuleId,
+  settings: RuleSettings = DEFAULT_RULE_SETTINGS
+): boolean {
+  if (countryA.id === countryB.id) {
+    return false;
+  }
+  return canMerge([countryA], [countryB], ruleId, settings);
+}
+
+export function explainCompatibility(
+  countryA: Country,
+  countryB: Country,
+  ruleId: RuleId,
+  settings: RuleSettings = DEFAULT_RULE_SETTINGS
+): string | null {
+  if (countryA.id === countryB.id) {
+    return null;
+  }
+  return explainMerge([countryA], [countryB], ruleId, settings);
+}

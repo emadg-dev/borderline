@@ -11,7 +11,11 @@ interface MapTileProps {
   isMerged: boolean;
   isSpawned: boolean;
   hintVisual?: TileHintVisual;
+  disabled?: boolean;
+  ariaLabel?: string;
+  className?: string;
   onActivate?: (tile: Tile) => void;
+  onClick?: (tile: Tile) => void;
   onHoverStart?: (tileUid: string) => void;
   onHoverEnd?: (tileUid: string) => void;
 }
@@ -54,7 +58,11 @@ export const MapTile: React.FC<MapTileProps> = ({
   isMerged,
   isSpawned,
   hintVisual = 'none',
+  disabled = false,
+  ariaLabel: customAriaLabel,
+  className: extraClassName = '',
   onActivate,
+  onClick,
   onHoverStart,
   onHoverEnd,
 }) => {
@@ -85,9 +93,14 @@ export const MapTile: React.FC<MapTileProps> = ({
       : undefined;
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (disabled) return;
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      onActivate?.(tile);
+      if (onClick) {
+        onClick(tile);
+      } else {
+        onActivate?.(tile);
+      }
     }
   };
 
@@ -115,17 +128,23 @@ export const MapTile: React.FC<MapTileProps> = ({
   return (
     <div
       role="button"
-      tabIndex={0}
+      tabIndex={disabled ? -1 : 0}
+      aria-disabled={disabled || undefined}
       data-tile-uid={tile.uid}
-      aria-label={`${ariaLabel}. Press Enter for details`}
+      aria-label={customAriaLabel ?? `${ariaLabel}. Press Enter for details`}
       onKeyDown={handleKeyDown}
+      onClick={() => {
+        if (!disabled && onClick) {
+          onClick(tile);
+        }
+      }}
       onPointerEnter={(e) => {
         if (e.pointerType === 'mouse') onHoverStart?.(tile.uid);
       }}
       onPointerLeave={(e) => {
         if (e.pointerType === 'mouse') onHoverEnd?.(tile.uid);
       }}
-      className={`w-full h-full flex flex-col items-center justify-between p-1.5 sm:p-2 text-center select-none border transition-[transform,opacity] duration-150 overflow-hidden cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 ${animClass}`}
+      className={`w-full h-full flex flex-col items-center justify-between p-1.5 sm:p-2 text-center select-none border transition-[transform,opacity] duration-150 overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 ${disabled ? 'cursor-default' : 'cursor-pointer'} ${animClass} ${extraClassName}`}
       style={{
         backgroundColor: bg,
         borderColor: hintBorderColor,

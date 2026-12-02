@@ -1,5 +1,12 @@
 import React, {useEffect, useRef, useState} from 'react';
-import type {HintMode, ThemeMode, UserSettings} from '../types/game';
+import type {
+  Difficulty,
+  HintMode,
+  MistakesLimit,
+  ModeHintLimit,
+  ThemeMode,
+  UserSettings,
+} from '../types/game';
 import {CloseIcon} from './Icons';
 
 interface SettingsSheetProps {
@@ -19,6 +26,25 @@ const HINT_OPTIONS: Array<{value: HintMode; label: string}> = [
   {value: 'off', label: 'Off'},
   {value: 'on-hold', label: 'On hold'},
   {value: 'always', label: 'Always'},
+];
+
+const MODE_HINT_OPTIONS: Array<{value: ModeHintLimit; label: string}> = [
+  {value: 'off', label: 'Off'},
+  {value: 'limited', label: 'Limited (2)'},
+  {value: 'unlimited', label: 'Unlimited'},
+];
+
+const MISTAKES_OPTIONS: Array<{value: MistakesLimit; label: string}> = [
+  {value: 1, label: '1'},
+  {value: 3, label: '3'},
+  {value: 5, label: '5'},
+  {value: 'unlimited', label: '∞'},
+];
+
+const DIFFICULTY_OPTIONS: Array<{value: Difficulty; label: string}> = [
+  {value: 'easy', label: 'Easy'},
+  {value: 'medium', label: 'Medium'},
+  {value: 'hard', label: 'Hard'},
 ];
 
 const THEME_OPTIONS: Array<{value: ThemeMode; label: string}> = [
@@ -188,9 +214,130 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
         </div>
 
         <div className="p-4 flex flex-col gap-4 overflow-y-auto">
-          {/* Hints */}
+          {/* Puzzle modes */}
+          <div
+            className="p-3 border flex flex-col gap-3"
+            style={{
+              backgroundColor: 'var(--bg)',
+              borderColor: 'var(--border)',
+              borderRadius: 'var(--radius)',
+            }}
+          >
+            <div className="text-xs font-semibold" style={{color: 'var(--text-muted)'}}>
+              Puzzle modes
+            </div>
+
+            <div>
+              <div className="text-sm font-semibold mb-1.5">Mistakes allowed</div>
+              <div className="grid grid-cols-4 gap-1.5">
+                {MISTAKES_OPTIONS.map((opt) => {
+                  const active = settings.mistakesAllowed === opt.value;
+                  return (
+                    <button
+                      key={String(opt.value)}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        onChange({...settings, mistakesAllowed: opt.value})
+                      }
+                      className="min-h-[44px] px-2 border text-xs font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2"
+                      style={{
+                        backgroundColor: active
+                          ? 'var(--accent)'
+                          : 'var(--surface)',
+                        borderColor: active ? 'var(--accent)' : 'var(--border)',
+                        borderRadius: 'var(--radius)',
+                        color: active ? 'var(--accent-text)' : 'var(--text)',
+                        outlineColor: 'var(--accent)',
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <div className="text-sm font-semibold mb-1.5">Difficulty</div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {DIFFICULTY_OPTIONS.map((opt) => {
+                  const active = settings.difficulty === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        onChange({...settings, difficulty: opt.value})
+                      }
+                      className="min-h-[44px] px-2 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+                      style={{
+                        backgroundColor: active
+                          ? 'var(--accent)'
+                          : 'var(--surface)',
+                        borderColor: active ? 'var(--accent)' : 'var(--border)',
+                        borderRadius: 'var(--radius)',
+                        color: active ? 'var(--accent-text)' : 'var(--text)',
+                        outlineColor: 'var(--accent)',
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <div className="text-sm font-semibold mb-1.5">Mode hints</div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {MODE_HINT_OPTIONS.map((opt) => {
+                  const active = settings.modeHints === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        onChange({...settings, modeHints: opt.value})
+                      }
+                      className="min-h-[44px] px-2 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+                      style={{
+                        backgroundColor: active
+                          ? 'var(--accent)'
+                          : 'var(--surface)',
+                        borderColor: active ? 'var(--accent)' : 'var(--border)',
+                        borderRadius: 'var(--radius)',
+                        color: active ? 'var(--accent-text)' : 'var(--text)',
+                        outlineColor: 'var(--accent)',
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="border-t pt-1" style={{borderColor: 'var(--border)'}}>
+              <ToggleRow
+                label="Free undo in Chain"
+                description="Remove the last country from your chain without costing a life."
+                checked={settings.chainFreeUndo}
+                onToggle={() =>
+                  onChange({
+                    ...settings,
+                    chainFreeUndo: !settings.chainFreeUndo,
+                  })
+                }
+              />
+            </div>
+          </div>
+
+          {/* Merge mode Hints */}
           <div>
-            <div className="text-sm font-semibold">Hints</div>
+            <div className="text-sm font-semibold">Merge hints</div>
             <p className="text-xs mt-0.5 mb-2" style={{color: 'var(--text-muted)'}}>
               {settings.hints === 'on-hold'
                 ? 'Press and hold 300ms (or hover) on a tile to highlight valid merges.'
@@ -255,7 +402,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
             />
             <ToggleRow
               label="Haptics"
-              description="Subtle vibration when tiles merge on supported devices."
+              description="Subtle vibration on merges and mistakes on supported devices."
               checked={settings.haptics}
               onToggle={() =>
                 onChange({...settings, haptics: !settings.haptics})
@@ -263,7 +410,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
             />
             <ToggleRow
               label="Reduced motion"
-              description="Disables slide and merge animations."
+              description="Disables slide, merge, and mistake animations."
               checked={settings.reducedMotion}
               onToggle={() =>
                 onChange({...settings, reducedMotion: !settings.reducedMotion})

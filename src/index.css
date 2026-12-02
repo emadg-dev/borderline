@@ -86,6 +86,25 @@ body {
   }
 }
 
+@keyframes mistake-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+
 .animate-tile-pop {
   animation: tile-merge-pop 160ms ease-out;
 }
@@ -94,15 +113,21 @@ body {
   animation: tile-spawn-in 120ms ease-out;
 }
 
+.animate-mistake-shake {
+  animation: mistake-shake 160ms ease-in-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-tile-pop,
-  .animate-tile-spawn {
+  .animate-tile-spawn,
+  .animate-mistake-shake {
     animation: none;
   }
 }
 
 :root[data-reduced-motion="true"] .animate-tile-pop,
 :root[data-reduced-motion="true"] .animate-tile-spawn,
+:root[data-reduced-motion="true"] .animate-mistake-shake,
 :root[data-reduced-motion="true"] * {
   animation-duration: 0.001ms !important;
   transition-duration: 0.001ms !important;

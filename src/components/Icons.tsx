@@ -76,3 +76,40 @@ export const SettingsIcon: React.FC<IconProps> = ({className}) => (
   </svg>
 );
 
+export const CheckIcon: React.FC<IconProps> = ({className}) => (
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 20 20"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className={className}
+  >
+    <circle cx="10" cy="10" r="7.5" />
+    <path d="M6.75 10.25L9 12.5L13.5 7.75" />
+  </svg>
+);
+
+export const AlertIcon: React.FC<IconProps> = ({className}) => (
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 20 20"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className={className}
+  >
+    <circle cx="10" cy="10" r="7.5" />
+    <path d="M10 6.5V10.5" />
+    <circle cx="10" cy="13.25" r="0.5" fill="currentColor" />
+  </svg>
+);
+

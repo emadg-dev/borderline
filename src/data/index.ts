@@ -30,3 +30,15 @@ export function getBestScoreStorageKey(
   const sorted = [...continents].sort().join(',');
   return `borderline:best:${ruleId}:${sorted}`;
 }
+
+export function getModeBestScoreStorageKey(
+  modeId: string,
+  ruleId: RuleId,
+  continents: Continent[]
+): string {
+  if (modeId === 'merge') {
+    return getBestScoreStorageKey(ruleId, continents);
+  }
+  const sorted = [...continents].sort().join(',');
+  return `borderline:best:${modeId}:${ruleId}:${sorted}`;
+}
