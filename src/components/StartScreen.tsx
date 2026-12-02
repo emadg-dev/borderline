@@ -165,6 +165,22 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     setInfoRequest(request);
   };
 
+  useEffect(() => {
+    try {
+      localStorage.setItem('borderline:setup:v1', JSON.stringify({
+        modeId,
+        selectedContinents,
+        ruleId,
+        selectedRules,
+        ruleSettings,
+        winGoal,
+        undoLimit,
+        growGoal,
+      }));
+    } catch {
+      // Keep setup usable when browser storage is unavailable.
+    }
+  }, [modeId, selectedContinents, ruleId, selectedRules, ruleSettings, winGoal, undoLimit, growGoal]);
   const activeMode = getModeById(modeId) ?? MODES[0];
   const caps = activeMode.capabilities;
 
@@ -446,7 +462,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 
   return (
     <div
-      className="min-h-dvh flex flex-col items-center px-4 py-6 sm:py-8"
+      className="min-h-dvh flex flex-col items-center px-4 pt-6 pb-32 sm:py-8 sm:pb-32"
       style={{backgroundColor: 'var(--bg)', color: 'var(--text)'}}
     >
       <main className="w-full max-w-[520px]">
@@ -493,7 +509,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
           </div>
         </header>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+        <form id="borderline-setup-form" onSubmit={handleSubmit} className="flex flex-col gap-6">
           {/* Mode cards */}
           <section aria-labelledby="modes-heading">
             <h2 id="modes-heading" className="text-sm font-semibold mb-2.5">
@@ -1456,29 +1472,21 @@ export const StartScreen: React.FC<StartScreenProps> = ({
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={!canStart || dailyCompleted || isPreparingFlags}
-            className="w-full min-h-[48px] px-5 py-3 text-sm font-semibold disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2"
-            style={{
-              backgroundColor: 'var(--accent)',
-              borderRadius: 'var(--radius)',
-              color: 'var(--accent-text)',
-              outlineColor: 'var(--accent)',
-            }}
-          >
-            {isPreparingFlags
-              ? 'Preparing flags...'
-              : atlasLoading
-              ? 'Loading world map...'
-              : dailyCompleted
-                ? 'Daily completed today'
-                : caps.daily && isDaily
-                  ? `Start Daily ${activeMode.title}`
-                  : `Start ${activeMode.title}`}
-          </button>
-        </form>
+                  </form>
       </main>
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t px-4 pt-3 backdrop-blur-xl" style={{backgroundColor: 'color-mix(in srgb, var(--bg) 92%, transparent)', borderColor: 'var(--border)', paddingBottom: 'max(12px, env(safe-area-inset-bottom))'}}>
+        <div className="mx-auto w-full max-w-[520px] flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="text-xs font-semibold truncate">{activePoolCount} countries · {activeMode.title}</div>
+            <div className="text-[11px] mt-0.5 truncate" style={{color: 'var(--text-muted)'}}>
+              {dailyCompleted ? 'Daily challenge already completed' : atlasError ? 'Map data unavailable' : !poolValidation.ok && !(caps.daily && isDaily) ? 'Review setup to continue' : 'Ready when you are'}
+            </div>
+          </div>
+          <button type="submit" form="borderline-setup-form" disabled={!canStart || dailyCompleted || isPreparingFlags} className="min-h-[50px] min-w-[148px] px-5 py-3 text-sm font-semibold disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2" style={{backgroundColor: 'var(--accent)', borderRadius: 'var(--radius)', color: 'var(--accent-text)', outlineColor: 'var(--accent)'}}>
+            {isPreparingFlags ? 'Preparing...' : atlasLoading ? 'Loading map...' : dailyCompleted ? 'Completed' : caps.daily && isDaily ? 'Start Daily' : `Start ${activeMode.title}`}
+          </button>
+        </div>
+      </div>
       <InfoPopup
         request={infoRequest}
         returnFocusRef={infoReturnFocusRef}
