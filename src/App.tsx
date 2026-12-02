@@ -6,6 +6,7 @@ import {SettingsIcon, UndoIcon} from './components/Icons';
 import {SettingsSheet} from './components/SettingsSheet';
 import {type GameSetupConfig, StartScreen} from './components/StartScreen';
 import {TileDetailModal} from './components/TileDetailModal';
+import {applyMotionToRoot} from './motion';
 import {
   CONTINENTS,
   RULES,
@@ -104,7 +105,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   wildcardEnabled: false,
   smartSpawn: true,
   haptics: true,
-  reducedMotion: false,
+  animations: 'system',
   theme: 'system',
   mistakesAllowed: 3,
   modeHints: 'limited',
@@ -169,10 +170,22 @@ function readSavedSettings(): UserSettings {
   try {
     const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
-    const parsed = JSON.parse(raw) as Partial<UserSettings>;
+    const parsed = JSON.parse(raw) as Partial<UserSettings> & {
+      reducedMotion?: boolean;
+    };
+    const animations =
+      parsed.animations === 'system' ||
+      parsed.animations === 'full' ||
+      parsed.animations === 'reduced' ||
+      parsed.animations === 'off'
+        ? parsed.animations
+        : parsed.reducedMotion === true
+          ? 'reduced'
+          : DEFAULT_SETTINGS.animations;
     return {
       ...DEFAULT_SETTINGS,
       ...parsed,
+      animations,
     };
   } catch {
     return DEFAULT_SETTINGS;
@@ -275,13 +288,14 @@ export default function App() {
   }, [userSettings.theme]);
 
   useEffect(() => {
-    const root = document.documentElement;
-    if (userSettings.reducedMotion) {
-      root.setAttribute('data-reduced-motion', 'true');
-    } else {
-      root.removeAttribute('data-reduced-motion');
-    }
-  }, [userSettings.reducedMotion]);
+    const applyMotion = () => {
+      applyMotionToRoot(userSettings.animations);
+    };
+    applyMotion();
+    const media = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    media?.addEventListener('change', applyMotion);
+    return () => media?.removeEventListener('change', applyMotion);
+  }, [userSettings.animations]);
 
   const fetchAtlas = useCallback(() => {
     setAtlasLoading(true);

@@ -1,5 +1,6 @@
-import React, {useEffect, useRef} from 'react';
+import React, {useRef} from 'react';
 import {CloseIcon} from './Icons';
+import {ModalSheet} from './ModalSheet';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -24,40 +25,16 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 }) => {
   const primaryBtnRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    primaryBtnRef.current?.focus();
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
-
-  if (!open) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{backgroundColor: 'rgba(29, 28, 26, 0.45)'}}
-      onClick={onClose}
+    <ModalSheet
+      open={open}
+      onClose={onClose}
+      labelledBy="dialog-title"
+      variant="dialog"
+      maxWidthClass="max-w-sm"
+      initialFocusRef={primaryBtnRef}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="dialog-title"
-        className="w-full max-w-sm border p-5"
-        style={{
-          backgroundColor: 'var(--surface)',
-          borderColor: 'var(--border)',
-          borderRadius: 'var(--radius)',
-          color: 'var(--text)',
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="p-5">
         <div className="flex items-start justify-between gap-3">
           <h2 id="dialog-title" className="text-lg font-semibold leading-snug">
             {title}
@@ -117,6 +94,6 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           </button>
         </div>
       </div>
-    </div>
+    </ModalSheet>
   );
 };
