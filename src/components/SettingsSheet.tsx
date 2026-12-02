@@ -1,4 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
+import packageJson from '../../package.json';
 import {getModeById} from '../modes';
 import type {
   AnimationMode,
@@ -11,6 +12,8 @@ import type {
   UserSettings,
 } from '../types/game';
 import {CloseIcon} from './Icons';
+import {BrandMark} from '../brand/BrandMark';
+import {InfoIcon} from '../ui/icons';
 import {ModalSheet} from './ModalSheet';
 import {isIosSafari, isStandaloneDisplay} from '../pwa/install';
 
@@ -126,6 +129,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   const [installPrompt, setInstallPrompt] = useState<Window['__borderlineInstallPrompt']>(undefined);
   const [showIosInstallHelp, setShowIosInstallHelp] = useState(false);
   const [showIosInstallRow, setShowIosInstallRow] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
 
   const modeDef = modeId ? getModeById(modeId) : undefined;
   const caps = modeDef?.capabilities;
@@ -178,8 +182,9 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   };
 
   return (
+    <>
     <ModalSheet
-      open={open}
+      open={open && !aboutOpen}
       onClose={onClose}
       labelledBy="settings-title"
       variant="sheet"
@@ -483,6 +488,22 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
             </div>
           </div>
 
+          <button
+            type="button"
+            onClick={() => setAboutOpen(true)}
+            className="w-full min-h-[48px] px-3 border flex items-center justify-between gap-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+            style={{
+              backgroundColor: 'var(--surface)',
+              borderColor: 'var(--border)',
+              borderRadius: 'var(--radius)',
+              color: 'var(--text)',
+              outlineColor: 'var(--accent)',
+            }}
+          >
+            <span>About Borderline</span>
+            <InfoIcon size={20} />
+          </button>
+
           {(installPrompt || showIosInstallRow) && (
             <div className="border-y py-2" style={{borderColor: 'var(--border)'}}>
               <div className="flex items-center justify-between gap-3 min-h-[44px]">
@@ -573,5 +594,40 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
           )}
         </div>
     </ModalSheet>
+    <ModalSheet
+      open={aboutOpen}
+      onClose={() => setAboutOpen(false)}
+      labelledBy="about-title"
+      variant="sheet"
+      maxWidthClass="sm:max-w-sm"
+    >
+      <div className="p-6 flex flex-col items-center text-center gap-3">
+        <BrandMark size={56} />
+        <div className="flex flex-col items-center gap-1">
+          <h2 id="about-title" className="text-lg font-semibold">Borderline</h2>
+          <p className="text-xs" style={{color: 'var(--text-muted)'}}>Version {packageJson.version}</p>
+        </div>
+        <p className="text-sm leading-relaxed" style={{color: 'var(--text-muted)'}}>
+          A geography puzzle game about borders, languages and neighbors.
+        </p>
+        <div className="w-full border-t pt-4 text-left" style={{borderColor: 'var(--border)'}}>
+          <h3 className="text-xs font-semibold mb-2">Data sources</h3>
+          <ul className="text-xs leading-relaxed flex flex-col gap-1.5" style={{color: 'var(--text-muted)'}}>
+            <li>Natural Earth via world-atlas — country boundaries and map geometry</li>
+            <li>flag-icons — country flag artwork</li>
+            <li>Wikimedia Commons — Lion and Sun flag reference</li>
+          </ul>
+        </div>
+        <button
+          type="button"
+          onClick={() => setAboutOpen(false)}
+          className="w-full min-h-[44px] mt-1 border text-sm font-semibold"
+          style={{backgroundColor: 'var(--surface)', borderColor: 'var(--border)', borderRadius: 'var(--radius)', color: 'var(--text)'}}
+        >
+          Close
+        </button>
+      </div>
+    </ModalSheet>
+    </>
   );
 };

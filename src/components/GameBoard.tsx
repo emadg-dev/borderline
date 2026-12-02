@@ -12,6 +12,7 @@ import type {
 } from '../types/game';
 import {isTapGesture} from '../utils/format';
 import {MapTile, type TileHintVisual} from './MapTile';
+import {BrandLoading} from '../brand/BrandLoading';
 
 interface GameBoardProps {
   board: Board;
@@ -250,8 +251,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   if (atlasLoading || !atlas) {
     return (
       <div
-        role="status"
-        aria-label="Loading world map"
         className="w-full max-w-[480px] aspect-square p-2.5 sm:p-3 border"
         style={{
           backgroundColor: 'var(--surface)',
@@ -259,18 +258,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({
           borderRadius: 'var(--radius)',
         }}
       >
-        <div className="grid grid-cols-4 grid-rows-4 gap-2 sm:gap-2.5 w-full h-full">
-          {Array.from({length: 16}).map((_, idx) => (
-            <div
-              key={idx}
-              className="w-full h-full border animate-pulse"
-              style={{
-                backgroundColor: 'var(--surface-muted)',
-                borderColor: 'var(--border)',
-                borderRadius: 'var(--radius)',
-              }}
-            />
-          ))}
+        <div className="w-full h-full flex items-center justify-center">
+          <BrandLoading />
         </div>
       </div>
     );

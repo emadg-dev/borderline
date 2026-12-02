@@ -28,6 +28,7 @@ import type {
 import {getUtcDateKey, getUtcDailySeed} from '../modes';
 import {type DailyResult, readDailyResult} from '../modes/storage';
 import {ModeGlyph} from '../ui/shared/ModeGlyph';
+import {BrandMark, Wordmark} from '../brand/BrandMark';
 import {ContinentMapSelector} from './ContinentMapSelector';
 import {CalendarIcon, SettingsIcon, StatsIcon} from './Icons';
 
@@ -401,8 +402,13 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     >
       <main className="w-full max-w-[520px]">
         <header className="mb-6 flex items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Borderline</h1>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2.5">
+              <BrandMark size={28} />
+              <h1 className="text-2xl font-semibold tracking-tight">
+                <Wordmark />
+              </h1>
+            </div>
             <p className="text-sm mt-1" style={{color: 'var(--text-muted)'}}>
               Slide and merge countries that share a geographic or cultural link.
             </p>

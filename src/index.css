@@ -16,6 +16,9 @@
   --map-stroke: #FBF9F5;
   --state-correct: #8FB996;
   --state-wrong: #D98C8C;
+  --brand-mark-a: #5E7FA3;
+  --brand-mark-b: #C5D2E1;
+  --brand-font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 
   --radius: 10px;
 
@@ -45,6 +48,8 @@
   --map-stroke: #252321;
   --state-correct: #5E8A66;
   --state-wrong: #A66666;
+  --brand-mark-a: #8FADD1;
+  --brand-mark-b: #55677D;
 }
 
 :root[data-motion="reduced"] {
@@ -79,6 +84,15 @@ body {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.brand-mark-enter {
+  animation: brand-mark-fade 160ms ease-out both;
+}
+
+@keyframes brand-mark-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes tile-merge-pop {

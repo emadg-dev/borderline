@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {ConfirmDialog} from './components/ConfirmDialog';
+import {BrandMark} from './brand/BrandMark';
 import {CountryFlag} from './components/CountryFlag';
 import {GameBoard} from './components/GameBoard';
 import {SettingsIcon, UndoIcon} from './components/Icons';
@@ -286,6 +287,18 @@ export default function App() {
     media.addEventListener('change', applyTheme);
     return () => media.removeEventListener('change', applyTheme);
   }, [userSettings.theme]);
+
+  useEffect(() => {
+    const modeTitle = MODES.find((mode) => mode.id === activeModeId)?.title;
+    const title = screen === 'start'
+      ? 'Borderline'
+      : screen === 'stats'
+        ? 'Borderline — Statistics'
+        : screen === 'dailyResult'
+          ? 'Borderline — Daily summary'
+          : `Borderline — ${modeTitle ?? 'Game'}`;
+    document.title = title;
+  }, [screen, activeModeId]);
 
   useEffect(() => {
     const applyMotion = () => {
@@ -1692,8 +1705,9 @@ export default function App() {
     >
       <main className="w-full max-w-[480px] flex flex-col gap-4">
         <header className="flex items-center justify-between gap-2.5">
-          <h1 className="text-xl font-semibold tracking-tight whitespace-nowrap">
-            {isDailyRun ? 'Borderline Daily' : 'Borderline'}
+          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight whitespace-nowrap">
+            <BrandMark size={20} />
+            {isDailyRun && <span className="text-xs font-semibold" style={{color: 'var(--text-muted)'}}>Daily</span>}
           </h1>
 
           <div className="flex items-center gap-2">

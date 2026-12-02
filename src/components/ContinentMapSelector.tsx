@@ -2,6 +2,7 @@ import React, {useMemo, useState} from 'react';
 import {CONTINENTS} from '../data';
 import {type AtlasData, renderWorldContinentMap} from '../maps/atlas';
 import type {Continent} from '../types/game';
+import {BrandLoading} from '../brand/BrandLoading';
 
 interface ContinentMapSelectorProps {
   atlas: AtlasData | null;
@@ -76,18 +77,14 @@ export const ContinentMapSelector: React.FC<ContinentMapSelectorProps> = ({
   if (atlasLoading || !worldMap) {
     return (
       <div
-        role="status"
-        aria-label="Loading interactive world map"
-        className="w-full aspect-[480/260] border animate-pulse flex items-center justify-center"
+        className="w-full aspect-[480/260] border flex items-center justify-center"
         style={{
           backgroundColor: 'var(--surface)',
           borderColor: 'var(--border)',
           borderRadius: 'var(--radius)',
         }}
       >
-        <span className="text-xs" style={{color: 'var(--text-muted)'}}>
-          Loading world map...
-        </span>
+        <BrandLoading label="Loading interactive world map" />
       </div>
     );
   }

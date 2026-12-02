@@ -1,4 +1,5 @@
 import React, {useMemo, useRef, useState} from 'react';
+import {BrandMark} from '../../../brand/BrandMark';
 import {CountryFlag} from '../../../components/CountryFlag';
 import {CheckIcon, SettingsIcon, UndoIcon} from '../../../components/Icons';
 import {MapTile} from '../../../components/MapTile';
@@ -170,6 +171,7 @@ export const ChainView: React.FC<ChainViewProps> = ({
       <main className="w-full max-w-[520px] flex flex-col gap-3.5">
         <header className="flex items-center justify-between gap-2">
           <h1 className="text-xl font-semibold tracking-tight whitespace-nowrap">
+            <BrandMark size={20} className="inline-block align-middle me-2" />
             Chain
           </h1>
 

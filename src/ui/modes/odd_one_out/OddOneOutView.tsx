@@ -1,4 +1,5 @@
 import React, {useRef, useState} from 'react';
+import {BrandMark} from '../../../brand/BrandMark';
 import {CountryFlag} from '../../../components/CountryFlag';
 import {AlertIcon, CheckIcon, SettingsIcon} from '../../../components/Icons';
 import {MapTile} from '../../../components/MapTile';
@@ -111,6 +112,7 @@ export const OddOneOutView: React.FC<OddOneOutViewProps> = ({
       <main className="w-full max-w-[480px] flex flex-col gap-4">
         <header className="flex items-center justify-between gap-2">
           <h1 className="text-xl font-semibold tracking-tight whitespace-nowrap">
+            <BrandMark size={20} className="inline-block align-middle me-2" />
             Odd One Out
           </h1>
 
