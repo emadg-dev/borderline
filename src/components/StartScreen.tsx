@@ -1,0 +1,724 @@
+import React, {useMemo, useState} from 'react';
+import {CONTINENTS, COUNTRIES, GROUPS, RULES} from '../data';
+import {
+  getPoolCountriesForSelection,
+  validateCountryPool,
+} from '../game/poolValidation';
+import type {
+  Continent,
+  RuleId,
+  RuleSettings,
+  UndoLimit,
+  WinGoal,
+} from '../types/game';
+import {SettingsIcon} from './Icons';
+
+export interface GameSetupConfig {
+  selectedContinents: Continent[];
+  ruleId: RuleId;
+  ruleSettings: RuleSettings;
+  winGoal: WinGoal;
+  undoLimit: UndoLimit;
+}
+
+interface StartScreenProps {
+  initialConfig: GameSetupConfig;
+  matchedCountryIds: string[] | null;
+  atlasLoading: boolean;
+  atlasError: string | null;
+  onRetryAtlas: () => void;
+  onOpenSettings: () => void;
+  onStart: (
+    config: GameSetupConfig,
+    excludedCountryIds: string[],
+    customSeed?: string
+  ) => void;
+}
+
+const GOAL_OPTIONS: Array<{value: WinGoal; label: string}> = [
+  {value: 8, label: '8'},
+  {value: 12, label: '12'},
+  {value: 20, label: '20'},
+  {value: 'endless', label: 'Endless'},
+];
+
+const UNDO_OPTIONS: Array<{value: UndoLimit; label: string}> = [
+  {value: 0, label: '0'},
+  {value: 3, label: '3'},
+  {value: 'unlimited', label: 'Unlimited'},
+];
+
+const RULE_ORDER: RuleId[] = [
+  'land_border',
+  'language',
+  'flag_colors',
+  'continent',
+  'capital_initial',
+  'population_tier',
+  'currency',
+  'organization',
+];
+
+export const StartScreen: React.FC<StartScreenProps> = ({
+  initialConfig,
+  matchedCountryIds,
+  atlasLoading,
+  atlasError,
+  onRetryAtlas,
+  onOpenSettings,
+  onStart,
+}) => {
+  const [selectedContinents, setSelectedContinents] = useState<Continent[]>(
+    initialConfig.selectedContinents
+  );
+  const [ruleId, setRuleId] = useState<RuleId>(initialConfig.ruleId);
+  const [ruleSettings, setRuleSettings] = useState<RuleSettings>(
+    initialConfig.ruleSettings
+  );
+  const [winGoal, setWinGoal] = useState<WinGoal>(initialConfig.winGoal);
+  const [undoLimit, setUndoLimit] = useState<UndoLimit>(initialConfig.undoLimit);
+  const [removeIsolated, setRemoveIsolated] = useState(false);
+  const [customSeed, setCustomSeed] = useState('');
+
+  const matchedSet = useMemo(
+    () => (matchedCountryIds ? new Set(matchedCountryIds) : null),
+    [matchedCountryIds]
+  );
+
+  const countsByContinent = useMemo(() => {
+    const counts: Record<Continent, number> = {
+      Africa: 0,
+      Asia: 0,
+      Europe: 0,
+      'North America': 0,
+      'South America': 0,
+      Oceania: 0,
+    };
+    for (const country of COUNTRIES) {
+      if (matchedSet && !matchedSet.has(country.id)) continue;
+      counts[country.cont] += 1;
+    }
+    return counts;
+  }, [matchedSet]);
+
+  const effectiveContinents = useMemo(
+    () =>
+      ruleId === 'land_border'
+        ? selectedContinents.filter((c) => c !== 'Oceania')
+        : selectedContinents,
+    [ruleId, selectedContinents]
+  );
+
+  const basePoolCountries = useMemo(
+    () =>
+      getPoolCountriesForSelection(
+        effectiveContinents,
+        matchedCountryIds ?? undefined
+      ),
+    [effectiveContinents, matchedCountryIds]
+  );
+
+  const baseValidation = useMemo(
+    () => validateCountryPool(basePoolCountries, ruleId, ruleSettings),
+    [basePoolCountries, ruleId, ruleSettings]
+  );
+
+  const isolatedIds = useMemo(
+    () => baseValidation.isolatedCountries.map((c) => c.id),
+    [baseValidation.isolatedCountries]
+  );
+
+  const activePoolCount = removeIsolated
+    ? baseValidation.totalCount - isolatedIds.length
+    : baseValidation.totalCount;
+
+  const toggleContinent = (continent: Continent) => {
+    if (ruleId === 'land_border' && continent === 'Oceania') return;
+    setRemoveIsolated(false);
+    setSelectedContinents((prev) =>
+      prev.includes(continent)
+        ? prev.filter((item) => item !== continent)
+        : [...prev, continent]
+    );
+  };
+
+  const handleRuleChange = (nextRule: RuleId) => {
+    setRuleId(nextRule);
+    setRemoveIsolated(false);
+    if (nextRule === 'land_border') {
+      setSelectedContinents((prev) => prev.filter((c) => c !== 'Oceania'));
+    }
+  };
+
+  const toggleOrganization = (orgId: string) => {
+    setRemoveIsolated(false);
+    setRuleSettings((prev) => {
+      const exists = prev.activeOrganizations.includes(orgId);
+      const nextOrgs = exists
+        ? prev.activeOrganizations.filter((id) => id !== orgId)
+        : [...prev.activeOrganizations, orgId];
+      return {...prev, activeOrganizations: nextOrgs};
+    });
+  };
+
+  const canStart = !atlasLoading && !atlasError && activePoolCount >= 2;
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canStart) return;
+    const trimmedSeed = customSeed.trim();
+    onStart(
+      {
+        selectedContinents: effectiveContinents,
+        ruleId,
+        ruleSettings,
+        winGoal,
+        undoLimit,
+      },
+      removeIsolated ? isolatedIds : [],
+      trimmedSeed.length > 0 ? trimmedSeed : undefined
+    );
+  };
+
+  return (
+    <div
+      className="min-h-dvh flex flex-col items-center px-4 py-6 sm:py-8"
+      style={{backgroundColor: 'var(--bg)', color: 'var(--text)'}}
+    >
+      <main className="w-full max-w-[520px]">
+        <header className="mb-6 flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">Borderline</h1>
+            <p className="text-sm mt-1" style={{color: 'var(--text-muted)'}}>
+              Slide and merge countries that share a geographic or cultural link.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            aria-label="Open settings"
+            title="Settings"
+            className="min-w-[44px] min-h-[44px] border flex items-center justify-center shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
+            style={{
+              backgroundColor: 'var(--surface)',
+              borderColor: 'var(--border)',
+              borderRadius: 'var(--radius)',
+              color: 'var(--text)',
+              outlineColor: 'var(--accent)',
+            }}
+          >
+            <SettingsIcon />
+          </button>
+        </header>
+
+        <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+          {/* Continents */}
+          <section aria-labelledby="continents-heading">
+            <div className="flex items-baseline justify-between mb-2.5">
+              <h2 id="continents-heading" className="text-sm font-semibold">
+                Continents
+              </h2>
+              <span
+                className="text-xs tabular-nums"
+                style={{color: 'var(--text-muted)'}}
+              >
+                {activePoolCount} countries selected
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {CONTINENTS.map((continent) => {
+                const isOceaniaDisabled =
+                  ruleId === 'land_border' && continent === 'Oceania';
+                const selected =
+                  !isOceaniaDisabled && effectiveContinents.includes(continent);
+                const count = countsByContinent[continent];
+
+                return (
+                  <button
+                    key={continent}
+                    type="button"
+                    disabled={isOceaniaDisabled}
+                    aria-pressed={selected}
+                    onClick={() => toggleContinent(continent)}
+                    className="min-h-[44px] px-3 py-2 border flex items-center justify-between gap-2 text-start text-sm transition-colors disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2"
+                    style={{
+                      backgroundColor: selected
+                        ? 'var(--accent)'
+                        : 'var(--surface)',
+                      borderColor: selected ? 'var(--accent)' : 'var(--border)',
+                      borderRadius: 'var(--radius)',
+                      color: selected ? 'var(--accent-text)' : 'var(--text)',
+                      outlineColor: 'var(--accent)',
+                    }}
+                  >
+                    <span className="font-semibold truncate">{continent}</span>
+                    <span
+                      className="text-xs tabular-nums shrink-0"
+                      style={{
+                        color: selected
+                          ? 'var(--accent-text)'
+                          : 'var(--text-muted)',
+                      }}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {ruleId === 'land_border' && (
+              <p
+                className="text-xs mt-2"
+                style={{color: 'var(--text-muted)'}}
+              >
+                Oceania is disabled in Land border mode (only Papua New Guinea
+                has a land border, to Asia).
+              </p>
+            )}
+          </section>
+
+          {/* Merge rule */}
+          <section aria-labelledby="rule-heading">
+            <h2 id="rule-heading" className="text-sm font-semibold mb-2.5">
+              Merge rule
+            </h2>
+
+            <div
+              role="radiogroup"
+              aria-labelledby="rule-heading"
+              className="border divide-y overflow-hidden"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border)',
+                borderRadius: 'var(--radius)',
+              }}
+            >
+              {RULE_ORDER.map((id) => {
+                const def = RULES[id];
+                const active = ruleId === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => handleRuleChange(id)}
+                    className="w-full min-h-[48px] px-3.5 py-2.5 flex items-start gap-3 text-start transition-colors focus-visible:outline-2 focus-visible:outline-inset"
+                    style={{
+                      backgroundColor: active
+                        ? 'var(--surface-muted)'
+                        : 'transparent',
+                      borderColor: 'var(--border)',
+                      outlineColor: 'var(--accent)',
+                    }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="mt-1 w-4 h-4 rounded-full border shrink-0 flex items-center justify-center"
+                      style={{
+                        borderColor: active ? 'var(--accent)' : 'var(--border)',
+                      }}
+                    >
+                      {active && (
+                        <span
+                          className="w-2 h-2 rounded-full"
+                          style={{backgroundColor: 'var(--accent)'}}
+                        />
+                      )}
+                    </span>
+                    <span className="flex flex-col min-w-0">
+                      <span className="text-sm font-semibold leading-snug">
+                        {def.label}
+                      </span>
+                      <span
+                        className="text-xs leading-snug mt-0.5"
+                        style={{color: 'var(--text-muted)'}}
+                      >
+                        {def.description}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Per-rule options */}
+            {ruleId === 'flag_colors' && (
+              <div
+                className="mt-3 p-3.5 border flex items-center justify-between gap-3"
+                style={{
+                  backgroundColor: 'var(--surface)',
+                  borderColor: 'var(--border)',
+                  borderRadius: 'var(--radius)',
+                }}
+              >
+                <span className="text-sm font-semibold">
+                  Min shared colors
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {[1, 2, 3].map((val) => {
+                    const active = ruleSettings.minSharedColors === val;
+                    return (
+                      <button
+                        key={val}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => {
+                          setRemoveIsolated(false);
+                          setRuleSettings((prev) => ({
+                            ...prev,
+                            minSharedColors: val,
+                          }));
+                        }}
+                        className="min-w-[44px] min-h-[44px] px-3 border text-sm font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2"
+                        style={{
+                          backgroundColor: active
+                            ? 'var(--accent)'
+                            : 'var(--surface-muted)',
+                          borderColor: active
+                            ? 'var(--accent)'
+                            : 'var(--border)',
+                          borderRadius: 'var(--radius)',
+                          color: active ? 'var(--accent-text)' : 'var(--text)',
+                          outlineColor: 'var(--accent)',
+                        }}
+                      >
+                        {val}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {ruleId === 'currency' && (
+              <div
+                className="mt-3 p-3.5 border flex items-center justify-between gap-3"
+                style={{
+                  backgroundColor: 'var(--surface)',
+                  borderColor: 'var(--border)',
+                  borderRadius: 'var(--radius)',
+                }}
+              >
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold">
+                    Use currency families
+                  </div>
+                  <div
+                    className="text-xs mt-0.5"
+                    style={{color: 'var(--text-muted)'}}
+                  >
+                    Also match shared names like franc, dinar, peso, dollar,
+                    rupee
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={ruleSettings.useCurrencyFamilies}
+                  aria-label="Use currency families"
+                  onClick={() => {
+                    setRemoveIsolated(false);
+                    setRuleSettings((prev) => ({
+                      ...prev,
+                      useCurrencyFamilies: !prev.useCurrencyFamilies,
+                    }));
+                  }}
+                  className="min-w-[48px] min-h-[44px] flex items-center justify-end shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
+                  style={{outlineColor: 'var(--accent)'}}
+                >
+                  <span
+                    className="w-11 h-6 rounded-full border p-0.5 flex items-center transition-colors"
+                    style={{
+                      backgroundColor: ruleSettings.useCurrencyFamilies
+                        ? 'var(--accent)'
+                        : 'var(--surface-muted)',
+                      borderColor: ruleSettings.useCurrencyFamilies
+                        ? 'var(--accent)'
+                        : 'var(--border)',
+                      justifyContent: ruleSettings.useCurrencyFamilies
+                        ? 'flex-end'
+                        : 'flex-start',
+                    }}
+                  >
+                    <span
+                      className="w-4 h-4 rounded-full"
+                      style={{
+                        backgroundColor: ruleSettings.useCurrencyFamilies
+                          ? 'var(--accent-text)'
+                          : 'var(--text-muted)',
+                      }}
+                    />
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {ruleId === 'organization' && (
+              <div
+                className="mt-3 p-3.5 border flex flex-col gap-2.5"
+                style={{
+                  backgroundColor: 'var(--surface)',
+                  borderColor: 'var(--border)',
+                  borderRadius: 'var(--radius)',
+                }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold">
+                    Active organizations
+                  </span>
+                  <div className="flex items-center gap-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRemoveIsolated(false);
+                        setRuleSettings((prev) => ({
+                          ...prev,
+                          activeOrganizations: Object.keys(GROUPS.organization),
+                        }));
+                      }}
+                      className="min-h-[36px] px-2 font-semibold underline-offset-2 hover:underline"
+                      style={{color: 'var(--accent)'}}
+                    >
+                      All
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRemoveIsolated(false);
+                        setRuleSettings((prev) => ({
+                          ...prev,
+                          activeOrganizations: [],
+                        }));
+                      }}
+                      className="min-h-[36px] px-2 font-semibold underline-offset-2 hover:underline"
+                      style={{color: 'var(--text-muted)'}}
+                    >
+                      None
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  {Object.entries(GROUPS.organization).map(([orgId, org]) => {
+                    const checked =
+                      ruleSettings.activeOrganizations.includes(orgId);
+                    return (
+                      <label
+                        key={orgId}
+                        className="min-h-[44px] px-2.5 py-1.5 border flex items-center gap-2.5 cursor-pointer text-sm"
+                        style={{
+                          backgroundColor: checked
+                            ? 'var(--surface-muted)'
+                            : 'transparent',
+                          borderColor: 'var(--border)',
+                          borderRadius: 'var(--radius)',
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleOrganization(orgId)}
+                          className="w-4 h-4 shrink-0"
+                          style={{accentColor: 'var(--accent)'}}
+                        />
+                        <span className="truncate text-xs font-semibold">
+                          {org.label}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* Goal & Undos */}
+          <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <h2 className="text-sm font-semibold mb-2">Win goal (countries)</h2>
+              <div className="grid grid-cols-4 gap-1.5">
+                {GOAL_OPTIONS.map((opt) => {
+                  const active = winGoal === opt.value;
+                  return (
+                    <button
+                      key={String(opt.value)}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setWinGoal(opt.value)}
+                      className="min-h-[44px] px-2 border text-xs font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2"
+                      style={{
+                        backgroundColor: active
+                          ? 'var(--accent)'
+                          : 'var(--surface)',
+                        borderColor: active ? 'var(--accent)' : 'var(--border)',
+                        borderRadius: 'var(--radius)',
+                        color: active ? 'var(--accent-text)' : 'var(--text)',
+                        outlineColor: 'var(--accent)',
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <h2 className="text-sm font-semibold mb-2">Undos per game</h2>
+              <div className="grid grid-cols-3 gap-1.5">
+                {UNDO_OPTIONS.map((opt) => {
+                  const active = undoLimit === opt.value;
+                  return (
+                    <button
+                      key={String(opt.value)}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setUndoLimit(opt.value)}
+                      className="min-h-[44px] px-2 border text-xs font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2"
+                      style={{
+                        backgroundColor: active
+                          ? 'var(--accent)'
+                          : 'var(--surface)',
+                        borderColor: active ? 'var(--accent)' : 'var(--border)',
+                        borderRadius: 'var(--radius)',
+                        color: active ? 'var(--accent-text)' : 'var(--text)',
+                        outlineColor: 'var(--accent)',
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          {/* Pool validation warning / status */}
+          {(baseValidation.hasWarning || removeIsolated) && (
+            <div
+              role="status"
+              className="p-3.5 border flex flex-col gap-2.5 text-xs leading-relaxed"
+              style={{
+                backgroundColor: 'var(--surface-muted)',
+                borderColor: 'var(--border)',
+                borderRadius: 'var(--radius)',
+              }}
+            >
+              {baseValidation.tooSmall && (
+                <p>
+                  Pool is small: only{' '}
+                  <span className="font-semibold tabular-nums">
+                    {activePoolCount}
+                  </span>{' '}
+                  countries selected (10 or more recommended).
+                </p>
+              )}
+
+              {!baseValidation.tooSmall && baseValidation.tooFragmented && (
+                <p>
+                  Pool is fragmented: largest connected group has{' '}
+                  <span className="font-semibold tabular-nums">
+                    {baseValidation.largestComponentSize}
+                  </span>{' '}
+                  countries (10 or more recommended).
+                </p>
+              )}
+
+              {baseValidation.isolatedCountries.length > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span style={{color: 'var(--text-muted)'}}>
+                    {removeIsolated
+                      ? `Excluded ${isolatedIds.length} isolated ${isolatedIds.length === 1 ? 'country' : 'countries'}.`
+                      : `${isolatedIds.length} ${isolatedIds.length === 1 ? 'country has' : 'countries have'} no compatible partner in this pool.`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setRemoveIsolated((prev) => !prev)}
+                    className="min-h-[40px] px-3 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+                    style={{
+                      backgroundColor: 'var(--surface)',
+                      borderColor: 'var(--border)',
+                      borderRadius: 'var(--radius)',
+                      color: 'var(--text)',
+                      outlineColor: 'var(--accent)',
+                    }}
+                  >
+                    {removeIsolated
+                      ? 'Restore isolated'
+                      : `Auto-remove (${isolatedIds.length})`}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {atlasError && (
+            <div
+              className="p-3.5 border flex items-center justify-between gap-3 text-xs"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border)',
+                borderRadius: 'var(--radius)',
+              }}
+            >
+              <span>Could not load world map data.</span>
+              <button
+                type="button"
+                onClick={onRetryAtlas}
+                className="min-h-[40px] px-3 font-semibold border"
+                style={{
+                  borderColor: 'var(--border)',
+                  borderRadius: 'var(--radius)',
+                }}
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          <div>
+            <label
+              htmlFor="seed-input"
+              className="block text-xs font-semibold mb-1.5"
+              style={{color: 'var(--text-muted)'}}
+            >
+              Seed (optional)
+            </label>
+            <input
+              id="seed-input"
+              type="text"
+              value={customSeed}
+              onChange={(e) => setCustomSeed(e.target.value)}
+              placeholder="Leave blank for random seed"
+              className="w-full min-h-[44px] px-3 py-2 border text-base sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border)',
+                borderRadius: 'var(--radius)',
+                color: 'var(--text)',
+                outlineColor: 'var(--accent)',
+              }}
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={!canStart}
+            className="w-full min-h-[48px] px-5 py-3 text-sm font-semibold disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2"
+            style={{
+              backgroundColor: 'var(--accent)',
+              borderRadius: 'var(--radius)',
+              color: 'var(--accent-text)',
+              outlineColor: 'var(--accent)',
+            }}
+          >
+            {atlasLoading ? 'Loading world map...' : 'Start game'}
+          </button>
+        </form>
+      </main>
+    </div>
+  );
+};

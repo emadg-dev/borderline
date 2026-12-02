@@ -1,0 +1,6 @@
+{
+  "name": "Borderline",
+  "description": "A minimal, editorial 2048-style sliding country puzzle game.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

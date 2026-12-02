@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #F6F3EE;
+  --surface: #FBF9F5;
+  --surface-muted: #EFEAE1;
+  --text: #2B2A28;
+  --text-muted: #7A766F;
+  --border: #E3DED5;
+  --accent: #5E7FA3;
+  --accent-text: #FBF9F5;
+
+  --tile-europe: #CFE0F2;
+  --tile-asia: #F4D6C6;
+  --tile-africa: #F2E3B3;
+  --tile-north-america: #D3E6CF;
+  --tile-south-america: #E3D4EC;
+  --tile-oceania: #CBE7E3;
+  --tile-mixed: #E6DFD1;
+  --map-shade-target: #2B2A28;
+  --map-stroke: rgba(251, 249, 245, 0.75);
+
+  --radius: 10px;
+}
+
+:root[data-theme="dark"] {
+  --bg: #1D1C1A;
+  --surface: #252321;
+  --surface-muted: #2E2B28;
+  --text: #ECE8E1;
+  --text-muted: #9A958C;
+  --border: #36332F;
+  --accent: #8FADD1;
+  --accent-text: #1D1C1A;
+
+  --tile-europe: #3A4A5C;
+  --tile-asia: #5C4638;
+  --tile-africa: #5A5133;
+  --tile-north-america: #3D5240;
+  --tile-south-america: #4E4358;
+  --tile-oceania: #36534F;
+  --tile-mixed: #4A453C;
+  --map-shade-target: #151412;
+  --map-stroke: rgba(236, 232, 225, 0.48);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes tile-merge-pop {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes tile-spawn-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-tile-pop {
+  animation: tile-merge-pop 160ms ease-out;
+}
+
+.animate-tile-spawn {
+  animation: tile-spawn-in 120ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-tile-pop,
+  .animate-tile-spawn {
+    animation: none;
+  }
+}
+
+:root[data-reduced-motion="true"] .animate-tile-pop,
+:root[data-reduced-motion="true"] .animate-tile-spawn,
+:root[data-reduced-motion="true"] * {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+}
