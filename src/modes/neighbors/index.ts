@@ -1,11 +1,12 @@
 import {
+  COUNTRIES,
   COUNTRIES_BY_ID,
   getCountryDisplayName,
 } from '../../data';
 import {getPoolCountriesForSelection} from '../../game/poolValidation';
-import type {Country, Difficulty} from '../../types/game';
+import {compatible} from '../../rules';
+import type {Country, Difficulty, RuleSettings} from '../../types/game';
 import {buildCountryBordersFact} from '../facts';
-import {getCompatibilityGraph, getNeighbors} from '../graph';
 import {isOutOfLives} from '../lives';
 import {createSeededRng, type SeededRng} from '../rng';
 import type {
@@ -16,8 +17,8 @@ import type {
 } from '../types';
 
 export const NEIGHBORS_MAX_ROUNDS = 10;
-export const NEIGHBORS_MAX_TRUE = 8;
-export const NEIGHBORS_GRID_SIZE = 12;
+export const NEIGHBORS_EASY_MED_MAX_NEIGHBORS = 8;
+export const NEIGHBORS_MIN_CHIPS = 12;
 
 export interface NeighborsRound {
   roundNumber: number;
@@ -49,6 +50,22 @@ export type NeighborsAction =
   | {type: 'check'}
   | {type: 'nextRound'};
 
+export function getFullDatasetLandNeighbors(
+  targetId: string,
+  ruleSettings: RuleSettings
+): string[] {
+  const target = COUNTRIES_BY_ID.get(targetId);
+  if (!target) return [];
+  const ids: string[] = [];
+  for (const country of COUNTRIES) {
+    if (country.id === targetId) continue;
+    if (compatible(target, country, 'land_border', ruleSettings)) {
+      ids.push(country.id);
+    }
+  }
+  return ids;
+}
+
 function buildRound(
   targetId: string,
   roundNumber: number,
@@ -56,30 +73,25 @@ function buildRound(
   trueNeighborIds: readonly string[],
   rng: SeededRng
 ): NeighborsRound {
-  const target = COUNTRIES_BY_ID.get(targetId);
-  const gridSize = Math.min(
-    NEIGHBORS_GRID_SIZE,
-    Math.max(0, poolCountries.length - 1)
-  );
   const trueSet = new Set(trueNeighborIds);
+  const poolIdSet = new Set(poolCountries.map((c) => c.id));
+  const desiredCount = Math.max(NEIGHBORS_MIN_CHIPS, trueNeighborIds.length + 4);
+  const gridSize = Math.min(desiredCount, Math.max(0, COUNTRIES.length - 1));
 
-  const chosenTrue = rng
-    .shuffle(trueNeighborIds)
-    .slice(0, Math.min(NEIGHBORS_MAX_TRUE, gridSize));
-
+  const chosenTrue = [...trueNeighborIds];
   const neededDecoys = Math.max(0, gridSize - chosenTrue.length);
-  const decoyPool = poolCountries.filter(
-    (c) => c.id !== targetId && !trueSet.has(c.id)
+
+  // Decoys come from the selected continents first, then random from the whole dataset.
+  const selectedContinentDecoys = rng.shuffle(
+    poolCountries.filter((c) => c.id !== targetId && !trueSet.has(c.id))
+  );
+  const globalFallbackDecoys = rng.shuffle(
+    COUNTRIES.filter(
+      (c) => !poolIdSet.has(c.id) && c.id !== targetId && !trueSet.has(c.id)
+    )
   );
 
-  const sameContDecoys = target
-    ? rng.shuffle(decoyPool.filter((c) => c.cont === target.cont))
-    : [];
-  const otherContDecoys = target
-    ? rng.shuffle(decoyPool.filter((c) => c.cont !== target.cont))
-    : rng.shuffle(decoyPool);
-
-  const chosenDecoys = [...sameContDecoys, ...otherContDecoys]
+  const chosenDecoys = [...selectedContinentDecoys, ...globalFallbackDecoys]
     .slice(0, neededDecoys)
     .map((c) => c.id);
 
@@ -102,12 +114,20 @@ function buildRound(
 
 export function canCreateNeighborsPuzzle(
   poolCountries: readonly Country[],
-  ruleId: ModeConfig['ruleId'],
-  ruleSettings: ModeConfig['ruleSettings']
+  difficulty: Difficulty = 'medium',
+  ruleSettings?: RuleSettings
 ): boolean {
-  if (poolCountries.length < 4) return false;
-  const graph = getCompatibilityGraph(poolCountries, ruleId, ruleSettings);
-  return graph.poolIds.some((id) => getNeighbors(graph, id).length >= 1);
+  if (poolCountries.length < 2) return false;
+  const settings = ruleSettings ?? {
+    minSharedColors: 2,
+    useCurrencyFamilies: false,
+    activeOrganizations: [],
+  };
+  return poolCountries.some((country) => {
+    const neighborCount = getFullDatasetLandNeighbors(country.id, settings).length;
+    if (neighborCount < 1) return false;
+    return difficulty === 'hard' || neighborCount <= NEIGHBORS_EASY_MED_MAX_NEIGHBORS;
+  });
 }
 
 function buildNeighborsFact(round: NeighborsRound): string {
@@ -120,7 +140,7 @@ export const NEIGHBORS_MODE: ModeDefinition<NeighborsPuzzle, NeighborsAction> =
   {
     id: 'neighbors',
     title: 'Neighbors',
-    description: 'Select every compatible country from twelve candidates.',
+    description: 'Select every land-border neighbor of each target country.',
     glyph: 'neighbors',
     capabilities: {
       ruleSelection: 'none',
@@ -138,17 +158,21 @@ export const NEIGHBORS_MODE: ModeDefinition<NeighborsPuzzle, NeighborsAction> =
         config.allowedCountryIds,
         config.excludedCountryIds
       );
-      const graph = getCompatibilityGraph(
-        poolCountries,
-        config.ruleId,
-        config.ruleSettings
-      );
 
-      const eligibleIds = graph.poolIds.filter(
-        (id) => getNeighbors(graph, id).length >= 1
-      );
+      const eligibleIds = poolCountries
+        .filter((country) => {
+          const count = getFullDatasetLandNeighbors(
+            country.id,
+            config.ruleSettings
+          ).length;
+          if (count < 1) return false;
+          return (
+            config.difficulty === 'hard' ||
+            count <= NEIGHBORS_EASY_MED_MAX_NEIGHBORS
+          );
+        })
+        .map((c) => c.id);
 
-      // Weight prompt countries slightly by difficulty (easy -> higher pop, hard -> lower pop)
       const ranked = [...eligibleIds].sort((aId, bId) => {
         const a = COUNTRIES_BY_ID.get(aId);
         const b = COUNTRIES_BY_ID.get(bId);
@@ -176,7 +200,7 @@ export const NEIGHBORS_MODE: ModeDefinition<NeighborsPuzzle, NeighborsAction> =
             firstTargetId,
             1,
             poolCountries,
-            getNeighbors(graph, firstTargetId),
+            getFullDatasetLandNeighbors(firstTargetId, config.ruleSettings),
             rng.fork('r1')
           )
         : {
@@ -196,17 +220,17 @@ export const NEIGHBORS_MODE: ModeDefinition<NeighborsPuzzle, NeighborsAction> =
       return {
         modeId: 'neighbors',
         seed: rng.seed,
-        ruleId: config.ruleId,
+        ruleId: 'land_border',
         ruleSettings: config.ruleSettings,
         selectedContinents: config.selectedContinents,
-        poolCountryIds: [...graph.poolIds],
+        poolCountryIds: poolCountries.map((c) => c.id).sort(),
         status: 'playing',
         score: 0,
         mistakesUsed: 0,
         mistakesAllowed: config.mistakesAllowed,
         hintsUsed: 0,
         difficulty: config.difficulty,
-        showCount: config.neighborsShowCount ?? false,
+        showCount: false,
         totalRounds,
         roundOrder,
         roundsCompleted: 0,
@@ -216,13 +240,18 @@ export const NEIGHBORS_MODE: ModeDefinition<NeighborsPuzzle, NeighborsAction> =
     },
 
     validate(puzzle: NeighborsPuzzle): boolean {
+      const round = puzzle.currentRound;
       return (
-        puzzle.poolCountryIds.length >= 4 &&
+        puzzle.ruleId === 'land_border' &&
+        puzzle.poolCountryIds.length >= 2 &&
         puzzle.totalRounds >= 1 &&
         puzzle.roundOrder.length >= 1 &&
-        Boolean(puzzle.currentRound.targetId) &&
-        puzzle.currentRound.candidateIds.length >= 2 &&
-        puzzle.currentRound.correctIds.length >= 1
+        Boolean(round.targetId) &&
+        round.candidateIds.length >=
+          Math.max(NEIGHBORS_MIN_CHIPS, round.correctIds.length + 4) &&
+        round.correctIds.length >= 1 &&
+        (puzzle.difficulty === 'hard' ||
+          round.correctIds.length <= NEIGHBORS_EASY_MED_MAX_NEIGHBORS)
       );
     },
 
@@ -286,16 +315,11 @@ export const NEIGHBORS_MODE: ModeDefinition<NeighborsPuzzle, NeighborsAction> =
         const poolCountries = puzzle.poolCountryIds
           .map((id) => COUNTRIES_BY_ID.get(id))
           .filter((c): c is Country => Boolean(c));
-        const graph = getCompatibilityGraph(
-          poolCountries,
-          puzzle.ruleId,
-          puzzle.ruleSettings
-        );
         const nextRound = buildRound(
           nextTargetId,
           nextRoundNumber,
           poolCountries,
-          getNeighbors(graph, nextTargetId),
+          getFullDatasetLandNeighbors(nextTargetId, puzzle.ruleSettings),
           createSeededRng(`${puzzle.seed}:r${nextRoundNumber}`)
         );
         return {
@@ -334,10 +358,11 @@ export const NEIGHBORS_MODE: ModeDefinition<NeighborsPuzzle, NeighborsAction> =
 
       const roundMistakes = wrongSelectedIds.length + missedIds.length;
       const isPerfect = roundMistakes === 0;
+      const lifeCost = isPerfect ? 0 : 1;
       const roundScore =
         correctSelectedIds.length * 10 + (isPerfect ? 25 : 0);
 
-      const nextMistakesUsed = puzzle.mistakesUsed + roundMistakes;
+      const nextMistakesUsed = puzzle.mistakesUsed + lifeCost;
       const outOfLives = isOutOfLives(nextMistakesUsed, puzzle.mistakesAllowed);
       const nextRoundsCompleted = puzzle.roundsCompleted + 1;
       const finishedAll = !outOfLives && round.roundNumber >= puzzle.totalRounds;
@@ -367,8 +392,8 @@ export const NEIGHBORS_MODE: ModeDefinition<NeighborsPuzzle, NeighborsAction> =
         ? getCountryDisplayName(targetCountry)
         : round.targetId;
       const feedback = isPerfect
-        ? `Perfect match for ${targetName} (+${roundScore} pts).`
-        : `${roundMistakes} ${roundMistakes === 1 ? 'mistake' : 'mistakes'} (${wrongSelectedIds.length} wrong, ${missedIds.length} missed) · +${roundScore} pts.`;
+        ? `Perfect! Found all ${round.correctIds.length} ${round.correctIds.length === 1 ? 'neighbor' : 'neighbors'} of ${targetName} (+${roundScore} pts).`
+        : `${correctSelectedIds.length} of ${round.correctIds.length} ${round.correctIds.length === 1 ? 'neighbor' : 'neighbors'} found (${wrongSelectedIds.length} wrong, ${missedIds.length} missed) · +${roundScore} pts.`;
 
       const nextPuzzle: NeighborsPuzzle = {
         ...puzzle,
@@ -384,7 +409,7 @@ export const NEIGHBORS_MODE: ModeDefinition<NeighborsPuzzle, NeighborsAction> =
       return {
         puzzle: nextPuzzle,
         valid: isPerfect,
-        mistakeMade: roundMistakes > 0,
+        mistakeMade: lifeCost > 0,
         feedback,
         status: nextStatus,
         scoreDelta: roundScore,

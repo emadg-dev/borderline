@@ -3,7 +3,7 @@ import {
   getCountryDisplayName,
 } from '../../data';
 import {getPoolCountriesForSelection} from '../../game/poolValidation';
-import type {Country, Difficulty} from '../../types/game';
+import type {Country, Difficulty, ModeHintLimit} from '../../types/game';
 import {buildCountryBordersFact} from '../facts';
 import {getCompatibilityGraph, getNeighbors} from '../graph';
 import {recordMistake} from '../lives';
@@ -63,6 +63,7 @@ export interface LocateRound {
 export interface LocatePuzzle extends BasePuzzle {
   modeId: 'locate';
   difficulty: Difficulty;
+  hintLimit: ModeHintLimit;
   totalRounds: number;
   roundOrder: string[];
   roundsCompleted: number;
@@ -211,6 +212,7 @@ export const LOCATE_MODE: ModeDefinition<LocatePuzzle, LocateAction> = {
       mistakesUsed: 0,
       mistakesAllowed: config.mistakesAllowed,
       hintsUsed: 0,
+      hintLimit: config.hintLimit ?? 'limited',
       difficulty: config.difficulty,
       totalRounds: roundOrder.length,
       roundOrder,
@@ -276,6 +278,26 @@ export const LOCATE_MODE: ModeDefinition<LocatePuzzle, LocateAction> = {
     }
 
     if (action.type === 'hint') {
+      if (puzzle.hintLimit === 'off') {
+        return {
+          puzzle,
+          valid: false,
+          mistakeMade: false,
+          feedback: 'Hints are turned off in Settings.',
+          status: 'playing',
+          scoreDelta: 0,
+        };
+      }
+      if (puzzle.hintLimit === 'limited' && puzzle.hintsUsed >= 2) {
+        return {
+          puzzle,
+          valid: false,
+          mistakeMade: false,
+          feedback: 'No hints remaining for this game.',
+          status: 'playing',
+          scoreDelta: 0,
+        };
+      }
       if (round.solved || round.wrongAttempts < 2 || round.hintCountryId) {
         return {
           puzzle,

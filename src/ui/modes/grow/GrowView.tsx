@@ -124,6 +124,27 @@ export const GrowView: React.FC<GrowViewProps> = ({
     }
   };
 
+  const handleHint = () => {
+    const res = GROW_MODE.check(puzzle, {type: 'hint'});
+    onUpdatePuzzle(res.puzzle);
+    if (res.feedback) {
+      setFeedback(res.feedback);
+      setFeedbackTone('neutral');
+    }
+  };
+
+  const hintsRemaining =
+    puzzle.hintLimit === 'unlimited'
+      ? '∞'
+      : puzzle.hintLimit === 'off'
+        ? 0
+        : Math.max(0, 2 - puzzle.hintsUsed);
+
+  const canUseHint =
+    puzzle.status === 'playing' &&
+    puzzle.hintLimit !== 'off' &&
+    (puzzle.hintLimit === 'unlimited' || puzzle.hintsUsed < 2);
+
   const handleListKeyDown = (e: React.KeyboardEvent) => {
     if (filteredCandidates.length === 0) return;
     if (e.key === 'ArrowDown') {
@@ -198,6 +219,25 @@ export const GrowView: React.FC<GrowViewProps> = ({
               </div>
             </div>
 
+            {puzzle.hintLimit !== 'off' && (
+              <button
+                type="button"
+                onClick={handleHint}
+                disabled={!canUseHint}
+                aria-label={`Use hint (${hintsRemaining} remaining)`}
+                className="min-h-[44px] px-2.5 border text-xs font-semibold tabular-nums disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2"
+                style={{
+                  backgroundColor: 'var(--surface)',
+                  borderColor: 'var(--border)',
+                  borderRadius: 'var(--radius)',
+                  color: 'var(--text)',
+                  outlineColor: 'var(--accent)',
+                }}
+              >
+                Hint ({hintsRemaining})
+              </button>
+            )}
+
             <button
               type="button"
               onClick={onOpenSettings}
@@ -247,97 +287,97 @@ export const GrowView: React.FC<GrowViewProps> = ({
           </div>
         </div>
 
-        {/* Growing combined map card */}
-        <section
-          aria-label="Growing country group"
-          className="border p-3.5 flex flex-col gap-2.5"
-          style={{
-            backgroundColor: groupBg,
-            borderColor: 'var(--border)',
-            borderRadius: 'var(--radius)',
-            color: 'var(--text)',
-          }}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold">
-              Connected group
-            </span>
-            <span className="text-xs font-semibold tabular-nums">
-              {puzzle.group.length} / {puzzle.goalSize} countries
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() =>
-              onInspectCountry({
-                uid: `grow-group-${puzzle.group.length}`,
-                countries: groupCountries,
-              })
-            }
-            aria-label={`Inspect current group of ${groupCountries.length} countries`}
-            className="w-full h-36 sm:h-40 flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2"
-            style={{outlineColor: 'var(--accent)', borderRadius: 'var(--radius)'}}
+        {/* Growing combined map card while playing */}
+        {puzzle.status === 'playing' && (
+          <section
+            aria-label="Growing country group"
+            className="border p-3.5 flex flex-col gap-2.5"
+            style={{
+              backgroundColor: groupBg,
+              borderColor: 'var(--border)',
+              borderRadius: 'var(--radius)',
+              color: 'var(--text)',
+            }}
           >
-            {groupMapData && groupMapData.paths.length > 0 && (
-              <svg
-                viewBox={groupMapData.viewBox}
-                className="w-full h-full block"
-                preserveAspectRatio="xMidYMid meet"
-                aria-hidden="true"
-              >
-                {groupMapData.paths.map((item, idx) => (
-                  <path
-                    key={item.countryId}
-                    d={item.d}
-                    fill={getCountryShadeFill(
-                      groupBg,
-                      idx,
-                      groupCountries.length === 1
-                    )}
-                    stroke="var(--map-stroke)"
-                    strokeWidth={0.85}
-                    strokeLinejoin="round"
-                    vectorEffect="non-scaling-stroke"
-                  />
-                ))}
-              </svg>
-            )}
-          </button>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold">Connected group</span>
+              <span className="text-xs font-semibold tabular-nums">
+                {puzzle.group.length} / {puzzle.goalSize} countries
+              </span>
+            </div>
 
-          <div
-            className="flex flex-wrap items-center gap-1.5 pt-2 border-t"
-            style={{borderColor: 'var(--border)'}}
-          >
-            {groupCountries.map((country) => {
-              const name = getCountryDisplayName(country);
-              const isSeed = country.id === puzzle.seedId;
-              return (
-                <button
-                  key={country.id}
-                  type="button"
-                  onClick={() =>
-                    onInspectCountry({
-                      uid: `grow-chip-${country.id}`,
-                      countries: [country],
-                    })
-                  }
-                  className="min-h-[34px] px-2 py-1 border flex items-center gap-1.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
-                  style={{
-                    backgroundColor: 'var(--surface)',
-                    borderColor: isSeed ? 'var(--accent)' : 'var(--border)',
-                    borderRadius: 'var(--radius)',
-                    color: 'var(--text)',
-                    outlineColor: 'var(--accent)',
-                  }}
+            <button
+              type="button"
+              onClick={() =>
+                onInspectCountry({
+                  uid: `grow-group-${puzzle.group.length}`,
+                  countries: groupCountries,
+                })
+              }
+              aria-label={`Inspect current group of ${groupCountries.length} countries`}
+              className="w-full h-36 sm:h-40 flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2"
+              style={{outlineColor: 'var(--accent)', borderRadius: 'var(--radius)'}}
+            >
+              {groupMapData && groupMapData.paths.length > 0 && (
+                <svg
+                  viewBox={groupMapData.viewBox}
+                  className="w-full h-full block"
+                  preserveAspectRatio="xMidYMid meet"
+                  aria-hidden="true"
                 >
-                  <CountryFlag a2={country.a2} name={name} />
-                  <span>{name}</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
+                  {groupMapData.paths.map((item, idx) => (
+                    <path
+                      key={item.countryId}
+                      d={item.d}
+                      fill={getCountryShadeFill(
+                        groupBg,
+                        idx,
+                        groupCountries.length === 1
+                      )}
+                      stroke="var(--map-stroke)"
+                      strokeWidth={0.85}
+                      strokeLinejoin="round"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  ))}
+                </svg>
+              )}
+            </button>
+
+            <div
+              className="flex flex-wrap items-center gap-1.5 pt-2 border-t"
+              style={{borderColor: 'var(--border)'}}
+            >
+              {groupCountries.map((country) => {
+                const name = getCountryDisplayName(country);
+                const isSeed = country.id === puzzle.seedId;
+                return (
+                  <button
+                    key={country.id}
+                    type="button"
+                    onClick={() =>
+                      onInspectCountry({
+                        uid: `grow-chip-${country.id}`,
+                        countries: [country],
+                      })
+                    }
+                    className="min-h-[34px] px-2 py-1 border flex items-center gap-1.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+                    style={{
+                      backgroundColor: 'var(--surface)',
+                      borderColor: isSeed ? 'var(--accent)' : 'var(--border)',
+                      borderRadius: 'var(--radius)',
+                      color: 'var(--text)',
+                      outlineColor: 'var(--accent)',
+                    }}
+                  >
+                    <CountryFlag a2={country.a2} name={name} />
+                    <span>{name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {puzzle.status !== 'playing' ? (
           <ResultsScreen
@@ -356,17 +396,78 @@ export const GrowView: React.FC<GrowViewProps> = ({
             onChangeMode={onChangeMode}
             extraSummary={
               <div
-                className="p-3 border flex items-center justify-between text-xs"
+                className="p-3.5 border flex flex-col gap-2.5 text-xs"
                 style={{
                   backgroundColor: 'var(--surface-muted)',
                   borderColor: 'var(--border)',
                   borderRadius: 'var(--radius)',
                 }}
               >
-                <span style={{color: 'var(--text-muted)'}}>Group size</span>
-                <span className="font-semibold tabular-nums">
-                  {puzzle.group.length} / {puzzle.goalSize}
-                </span>
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className="font-semibold"
+                    style={{color: 'var(--text-muted)'}}
+                  >
+                    Final group
+                  </span>
+                  <span className="font-semibold tabular-nums">
+                    {puzzle.group.length} / {puzzle.goalSize}
+                  </span>
+                </div>
+
+                {groupMapData && groupMapData.paths.length > 0 && (
+                  <div
+                    className="w-full h-36 border p-2 flex items-center justify-center"
+                    style={{
+                      backgroundColor: groupBg,
+                      borderColor: 'var(--border)',
+                      borderRadius: 'var(--radius)',
+                    }}
+                  >
+                    <svg
+                      viewBox={groupMapData.viewBox}
+                      className="w-full h-full block"
+                      preserveAspectRatio="xMidYMid meet"
+                      aria-hidden="true"
+                    >
+                      {groupMapData.paths.map((item, idx) => (
+                        <path
+                          key={item.countryId}
+                          d={item.d}
+                          fill={getCountryShadeFill(
+                            groupBg,
+                            idx,
+                            groupCountries.length === 1
+                          )}
+                          stroke="var(--map-stroke)"
+                          strokeWidth={0.85}
+                          strokeLinejoin="round"
+                          vectorEffect="non-scaling-stroke"
+                        />
+                      ))}
+                    </svg>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {groupCountries.map((country) => {
+                    const name = getCountryDisplayName(country);
+                    return (
+                      <span
+                        key={country.id}
+                        className="px-2 py-1 border flex items-center gap-1.5 font-semibold"
+                        style={{
+                          backgroundColor: 'var(--surface)',
+                          borderColor: 'var(--border)',
+                          borderRadius: 'var(--radius)',
+                        }}
+                      >
+                        <CountryFlag a2={country.a2} name={name} />
+                        <span>{name}</span>
+                      </span>
+                    );
+                  })}
+                </div>
               </div>
             }
           />
@@ -381,6 +482,7 @@ export const GrowView: React.FC<GrowViewProps> = ({
               atlas={atlas}
               poolCountries={poolCountries}
               groupIds={puzzle.group}
+              hintCountryId={puzzle.activeHintCountryId}
               lastAddedCountryId={puzzle.lastAddedCountryId}
               invalidCountryId={puzzle.lastInvalidCountryId}
               shakeKey={shakeKey}
@@ -440,6 +542,7 @@ export const GrowView: React.FC<GrowViewProps> = ({
                 ) : (
                   filteredCandidates.map((country, idx) => {
                     const name = getCountryDisplayName(country);
+                    const isHint = puzzle.activeHintCountryId === country.id;
                     const isActiveKeyboard = idx === highlightedIndex;
                     const isShaking =
                       shakeKey > 0 && puzzle.lastInvalidCountryId === country.id;
@@ -455,9 +558,11 @@ export const GrowView: React.FC<GrowViewProps> = ({
                           isShaking ? 'animate-mistake-shake' : ''
                         }`}
                         style={{
-                          backgroundColor: isActiveKeyboard
+                          backgroundColor: isHint
                             ? 'var(--surface-muted)'
-                            : 'transparent',
+                            : isActiveKeyboard
+                              ? 'var(--surface-muted)'
+                              : 'transparent',
                           borderColor: 'var(--border)',
                           outlineColor: 'var(--accent)',
                         }}
@@ -468,11 +573,26 @@ export const GrowView: React.FC<GrowViewProps> = ({
                             {name}
                           </span>
                         </span>
-                        <span
-                          className="text-xs shrink-0"
-                          style={{color: 'var(--text-muted)'}}
-                        >
-                          {country.cont}
+                        <span className="flex items-center gap-2 shrink-0">
+                          {isHint && (
+                            <span
+                              className="px-2 py-0.5 border text-[11px] font-semibold"
+                              style={{
+                                backgroundColor: 'var(--accent)',
+                                borderColor: 'var(--accent)',
+                                borderRadius: 'var(--radius)',
+                                color: 'var(--accent-text)',
+                              }}
+                            >
+                              Hint
+                            </span>
+                          )}
+                          <span
+                            className="text-xs"
+                            style={{color: 'var(--text-muted)'}}
+                          >
+                            {country.cont}
+                          </span>
                         </span>
                       </button>
                     );

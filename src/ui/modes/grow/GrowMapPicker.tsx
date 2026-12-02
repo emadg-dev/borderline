@@ -8,6 +8,7 @@ interface GrowMapPickerProps {
   atlas: AtlasData;
   poolCountries: Country[];
   groupIds: string[];
+  hintCountryId: string | null;
   lastAddedCountryId: string | null;
   invalidCountryId: string | null;
   shakeKey: number;
@@ -18,6 +19,7 @@ export const GrowMapPicker: React.FC<GrowMapPickerProps> = ({
   atlas,
   poolCountries,
   groupIds,
+  hintCountryId,
   lastAddedCountryId,
   invalidCountryId,
   shakeKey,
@@ -183,6 +185,7 @@ export const GrowMapPicker: React.FC<GrowMapPickerProps> = ({
           if (!country) return null;
 
           const inGroup = groupSet.has(item.countryId);
+          const isHint = item.countryId === hintCountryId;
           const isLastAdded = item.countryId === lastAddedCountryId;
           const isHovered = item.countryId === hoveredId;
           const isShaking =
@@ -191,13 +194,15 @@ export const GrowMapPicker: React.FC<GrowMapPickerProps> = ({
           let fill = 'var(--surface-muted)';
           if (inGroup) {
             fill = 'var(--map-shape)';
+          } else if (isHint) {
+            fill = 'color-mix(in srgb, var(--accent) 45%, var(--map-shape))';
           } else if (isHovered) {
             fill = 'var(--map-shape-alt)';
           }
 
           let stroke = 'var(--border)';
           let strokeWidth = 0.7 / Math.sqrt(zoom);
-          if (isLastAdded) {
+          if (isLastAdded || isHint) {
             stroke = 'var(--accent)';
             strokeWidth = 1.6 / Math.sqrt(zoom);
           } else if (inGroup) {

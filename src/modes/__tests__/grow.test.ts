@@ -4,7 +4,11 @@ import {getPoolCountriesForSelection} from '../../game/poolValidation';
 import {DEFAULT_RULE_SETTINGS, compatible} from '../../rules';
 import {createValidatedPuzzle} from '../index';
 import {getCompatibilityGraph, getNeighbors} from '../graph';
-import {GROW_MODE, canCreateGrowPuzzle} from '../grow';
+import {
+  GROW_MODE,
+  canCreateGrowPuzzle,
+  getCappedGrowGoals,
+} from '../grow';
 import {createSeededRng} from '../rng';
 import type {ModeConfig} from '../types';
 
@@ -175,5 +179,45 @@ describe('GROW_MODE', () => {
     expect(failRes.status).toBe('lost');
     expect(failRes.puzzle.mistakesUsed).toBe(1);
     expect(failRes.summary?.result).toBe('lost');
+  });
+
+  it('caps grow goals at max component size, excludes population_tier, and enforces hint limits', () => {
+    expect(getCappedGrowGoals(15)).toEqual([6, 8, 12]);
+    expect(getCappedGrowGoals(10)).toEqual([6, 8, 10]);
+    expect(getCappedGrowGoals(5)).toEqual([5]);
+    expect(getCappedGrowGoals(1)).toEqual([]);
+
+    const europePool = getPoolCountriesForSelection(['Europe']);
+    expect(
+      canCreateGrowPuzzle(europePool, 'population_tier', DEFAULT_RULE_SETTINGS, 6)
+    ).toBe(false);
+
+    const offHints = GROW_MODE.create(
+      makeGrowConfig({hintLimit: 'off'}),
+      createSeededRng('grow-hint-off')
+    );
+    expect(GROW_MODE.check(offHints, {type: 'hint'}).valid).toBe(false);
+
+    let limitedHints = GROW_MODE.create(
+      makeGrowConfig({hintLimit: 'limited'}),
+      createSeededRng('grow-hint-lim')
+    );
+    const h1 = GROW_MODE.check(limitedHints, {type: 'hint'});
+    expect(h1.valid).toBe(true);
+    expect(h1.puzzle.activeHintCountryId).toBeTruthy();
+    expect(h1.puzzle.hintsUsed).toBe(1);
+    limitedHints = GROW_MODE.check(h1.puzzle, {
+      type: 'pick',
+      countryId: h1.puzzle.activeHintCountryId!,
+    }).puzzle;
+    const h2 = GROW_MODE.check(limitedHints, {type: 'hint'});
+    expect(h2.valid).toBe(true);
+    expect(h2.puzzle.hintsUsed).toBe(2);
+    limitedHints = GROW_MODE.check(h2.puzzle, {
+      type: 'pick',
+      countryId: h2.puzzle.activeHintCountryId!,
+    }).puzzle;
+    const h3 = GROW_MODE.check(limitedHints, {type: 'hint'});
+    expect(h3.valid).toBe(false);
   });
 });

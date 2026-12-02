@@ -251,20 +251,81 @@ export const NeighborsView: React.FC<NeighborsViewProps> = ({
             onPlayAgain={onRestart}
             onChangeMode={onChangeMode}
             extraSummary={
-              <div
-                className="p-3 border flex items-center justify-between text-xs"
-                style={{
-                  backgroundColor: 'var(--surface-muted)',
-                  borderColor: 'var(--border)',
-                  borderRadius: 'var(--radius)',
-                }}
-              >
-                <span style={{color: 'var(--text-muted)'}}>
-                  Rounds completed
-                </span>
-                <span className="font-semibold tabular-nums">
-                  {puzzle.roundsCompleted}/{puzzle.totalRounds} ({puzzle.perfectRounds} perfect)
-                </span>
+              <div className="flex flex-col gap-2.5 text-xs">
+                <div
+                  className="p-3 border flex items-center justify-between"
+                  style={{
+                    backgroundColor: 'var(--surface-muted)',
+                    borderColor: 'var(--border)',
+                    borderRadius: 'var(--radius)',
+                  }}
+                >
+                  <span style={{color: 'var(--text-muted)'}}>
+                    Rounds completed
+                  </span>
+                  <span className="font-semibold tabular-nums">
+                    {puzzle.roundsCompleted}/{puzzle.totalRounds} (
+                    {puzzle.perfectRounds} perfect)
+                  </span>
+                </div>
+
+                {targetCountry && (
+                  <div
+                    className="p-3.5 border flex flex-col gap-2"
+                    style={{
+                      backgroundColor: 'var(--surface-muted)',
+                      borderColor: 'var(--border)',
+                      borderRadius: 'var(--radius)',
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="font-semibold"
+                        style={{color: 'var(--text-muted)'}}
+                      >
+                        Neighbors of {getCountryDisplayName(targetCountry)}
+                      </span>
+                      <span className="font-semibold tabular-nums">
+                        {round.correctIds.length}
+                      </span>
+                    </div>
+
+                    {round.correctIds.length === 0 ? (
+                      <p style={{color: 'var(--text-muted)'}}>No land borders.</p>
+                    ) : (
+                      <div className="flex flex-wrap gap-1.5">
+                        {round.correctIds.map((id) => {
+                          const neighbor = COUNTRIES_BY_ID.get(id);
+                          if (!neighbor) return null;
+                          const nName = getCountryDisplayName(neighbor);
+                          const wasMatched =
+                            round.checked && correctSelectedSet.has(id);
+                          const wasMissed = round.checked && missedSet.has(id);
+                          return (
+                            <span
+                              key={id}
+                              className="px-2 py-1 border flex items-center gap-1.5 font-semibold"
+                              style={{
+                                backgroundColor: wasMatched
+                                  ? 'var(--state-correct)'
+                                  : 'var(--surface)',
+                                borderColor: wasMatched
+                                  ? 'var(--state-correct)'
+                                  : wasMissed
+                                    ? 'var(--accent)'
+                                    : 'var(--border)',
+                                borderRadius: 'var(--radius)',
+                              }}
+                            >
+                              <CountryFlag a2={neighbor.a2} name={nName} />
+                              <span>{nName}</span>
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             }
           />
@@ -327,8 +388,8 @@ export const NeighborsView: React.FC<NeighborsViewProps> = ({
                     className="text-xs font-semibold tabular-nums shrink-0"
                     style={{color: 'var(--text)'}}
                   >
-                    {puzzle.showCount
-                      ? `Select ${round.correctIds.length}`
+                    {round.checked
+                      ? `${round.correctIds.length} ${round.correctIds.length === 1 ? 'neighbor' : 'neighbors'}`
                       : `Selected: ${round.selectedIds.length}`}
                   </span>
                 </div>
@@ -336,17 +397,19 @@ export const NeighborsView: React.FC<NeighborsViewProps> = ({
             )}
 
             <p className="text-xs" style={{color: 'var(--text-muted)'}}>
-              {puzzle.showCount
-                ? `Select all ${round.correctIds.length} compatible countries under ${RULES[puzzle.ruleId].label}, then tap Check.`
-                : `Select every compatible country under ${RULES[puzzle.ruleId].label}, then tap Check.`}
+              {round.checked
+                ? `Answer count: ${round.correctIds.length} land-border ${round.correctIds.length === 1 ? 'neighbor' : 'neighbors'}.`
+                : 'Select every land-border neighbor, then tap Check.'}
             </p>
 
-            {/* 12-chip grid */}
+            {/* Chip grid (scrolls when > 12 candidates) */}
             <div
               ref={gridRef}
               role="group"
               aria-label="Candidate countries"
-              className="grid grid-cols-2 sm:grid-cols-3 gap-2"
+              className={`grid grid-cols-2 sm:grid-cols-3 gap-2 ${
+                candidates.length > 12 ? 'max-h-[300px] overflow-y-auto pr-1' : ''
+              }`}
             >
               {candidates.map((country, idx) => {
                 const name = getCountryDisplayName(country);
@@ -372,7 +435,7 @@ export const NeighborsView: React.FC<NeighborsViewProps> = ({
                   borderColor = 'var(--state-wrong)';
                   statusText = 'Wrong';
                 } else if (isMissed) {
-                  bg = 'var(--surface)';
+                  bg = 'var(--surface-muted)';
                   borderColor = 'var(--accent)';
                   statusText = 'Missed';
                 }

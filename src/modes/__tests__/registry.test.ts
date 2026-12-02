@@ -1,8 +1,15 @@
 import {describe, expect, it} from 'vitest';
-import {getModeBestScoreStorageKey} from '../../data';
+import {
+  CONTINENTS,
+  getDailyBestScoreStorageKey,
+  getModeBestScoreStorageKey,
+} from '../../data';
 import {DEFAULT_RULE_SETTINGS} from '../../rules';
 import {
+  DAILY_CONTINENTS,
+  DAILY_RULES_ODD_ONE_OUT,
   MODES,
+  buildDailyModeConfig,
   createSeededRng,
   createValidatedPuzzle,
   getModeById,
@@ -173,14 +180,48 @@ describe('mode registry, lives, and validation', () => {
     });
   });
 
-  it('builds deterministic UTC daily seeds and mode best-score keys', () => {
+  it('builds deterministic UTC daily seeds, mode best-score keys, and fixed daily configs', () => {
     const date = new Date('2026-12-02T14:30:00Z');
     expect(getUtcDailySeed('chain', date)).toBe('daily-2026-12-02-chain');
-    expect(getModeBestScoreStorageKey('merge', 'land_border', ['Europe', 'Asia'])).toBe(
-      'borderline:best:land_border:Asia,Europe'
+    expect(
+      getModeBestScoreStorageKey('merge', 'land_border', ['Europe', 'Asia'])
+    ).toBe('borderline:best:land_border:Asia,Europe');
+    expect(
+      getModeBestScoreStorageKey('chain', 'land_border', ['Europe', 'Asia'])
+    ).toBe('borderline:best:chain:land_border:Asia,Europe');
+    expect(
+      getModeBestScoreStorageKey(
+        'odd_one_out',
+        ['language', 'currency', 'land_border'],
+        ['Europe', 'Asia']
+      )
+    ).toBe('borderline:best:odd_one_out:currency,land_border,language:Asia,Europe');
+    expect(getModeBestScoreStorageKey('locate', 'none', ['Europe'])).toBe(
+      'borderline:best:locate:none:Europe'
     );
-    expect(getModeBestScoreStorageKey('chain', 'land_border', ['Europe', 'Asia'])).toBe(
-      'borderline:best:chain:land_border:Asia,Europe'
+    expect(getDailyBestScoreStorageKey('chain')).toBe(
+      'borderline:best:daily:chain'
     );
+
+    expect(DAILY_CONTINENTS).toEqual(
+      CONTINENTS.filter((c) => c !== 'Oceania')
+    );
+    expect(DAILY_RULES_ODD_ONE_OUT).not.toContain('continent');
+    expect(DAILY_RULES_ODD_ONE_OUT).not.toContain('population_tier');
+
+    const dailyChain = buildDailyModeConfig('chain', undefined, date);
+    expect(dailyChain.selectedContinents).toEqual(DAILY_CONTINENTS);
+    expect(dailyChain.ruleId).toBe('land_border');
+    expect(dailyChain.mistakesAllowed).toBe(3);
+    expect(dailyChain.difficulty).toBe('medium');
+    expect(dailyChain.hintLimit).toBe('limited');
+    expect(dailyChain.seed).toBe('daily-2026-12-02-chain');
+
+    const dailyOdd = buildDailyModeConfig('odd_one_out', undefined, date);
+    expect(dailyOdd.selectedRules).toEqual(DAILY_RULES_ODD_ONE_OUT);
+    expect(dailyOdd.mistakesAllowed).toBe(3);
+    expect(dailyOdd.difficulty).toBe('medium');
+
+    expect(getModeById('merge')?.capabilities.daily).toBe(false);
   });
 });

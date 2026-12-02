@@ -1,13 +1,15 @@
+import {CONTINENTS} from '../data';
 import {generateSeedString} from '../game/rng';
-import type {ModeId} from '../types/game';
+import {DEFAULT_RULE_SETTINGS} from '../rules';
+import type {Continent, ModeId, RuleId} from '../types/game';
 import {CHAIN_MODE} from './chain';
-import {GROW_MODE} from './grow';
+import {DEFAULT_GROW_GOAL, GROW_MODE} from './grow';
 import {LOCATE_MODE} from './locate';
 import {MERGE_MODE} from './merge';
 import {NEIGHBORS_MODE} from './neighbors';
 import {ODD_ONE_OUT_MODE} from './odd_one_out';
 import {PAIRS_MODE} from './pairs';
-import {createSeededRng} from './rng';
+import {createSeededRng, getUtcDailySeed} from './rng';
 import type {BasePuzzle, ModeConfig, ModeDefinition} from './types';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -73,6 +75,41 @@ export function createValidatedPuzzle<
     valid: false,
     seedUsed: lastSeed,
     attempts: safeMax,
+  };
+}
+
+export const DAILY_CONTINENTS: Continent[] = CONTINENTS.filter(
+  (c) => c !== 'Oceania'
+);
+
+export const DAILY_RULES_ODD_ONE_OUT: RuleId[] = [
+  'land_border',
+  'language',
+  'flag_colors',
+  'capital_initial',
+  'currency',
+  'organization',
+];
+
+export function buildDailyModeConfig(
+  modeId: ModeId,
+  allowedCountryIds?: string[],
+  date: Date = new Date()
+): ModeConfig {
+  return {
+    selectedContinents: [...DAILY_CONTINENTS],
+    ruleId: 'land_border',
+    selectedRules: [...DAILY_RULES_ODD_ONE_OUT],
+    ruleSettings: DEFAULT_RULE_SETTINGS,
+    allowedCountryIds,
+    excludedCountryIds: [],
+    mistakesAllowed: 3,
+    difficulty: 'medium',
+    hintLimit: 'limited',
+    chainFreeUndo: true,
+    growGoal: DEFAULT_GROW_GOAL,
+    pairsCardFace: 'name',
+    seed: getUtcDailySeed(modeId, date),
   };
 }
 

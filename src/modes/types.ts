@@ -52,7 +52,7 @@ export interface ModeConfig {
   wildcardEnabled?: boolean;
   chainFreeUndo?: boolean;
   neighborsShowCount?: boolean;
-  growGoal?: 6 | 8 | 12;
+  growGoal?: number;
   pairsCardFace?: PairsCardFace;
 }
 

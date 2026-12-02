@@ -33,12 +33,26 @@ export function getBestScoreStorageKey(
 
 export function getModeBestScoreStorageKey(
   modeId: string,
-  ruleId: RuleId,
+  ruleOrRules: RuleId | readonly RuleId[] | 'none',
   continents: Continent[]
 ): string {
   if (modeId === 'merge') {
-    return getBestScoreStorageKey(ruleId, continents);
+    const singleRule: RuleId = Array.isArray(ruleOrRules)
+      ? (ruleOrRules[0] ?? 'land_border')
+      : ruleOrRules === 'none'
+        ? 'land_border'
+        : (ruleOrRules as RuleId);
+    return getBestScoreStorageKey(singleRule, continents);
   }
+  const ruleKey = Array.isArray(ruleOrRules)
+    ? ruleOrRules.length > 0
+      ? [...ruleOrRules].sort().join(',')
+      : 'none'
+    : String(ruleOrRules);
   const sorted = [...continents].sort().join(',');
-  return `borderline:best:${modeId}:${ruleId}:${sorted}`;
+  return `borderline:best:${modeId}:${ruleKey}:${sorted}`;
+}
+
+export function getDailyBestScoreStorageKey(modeId: string): string {
+  return `borderline:best:daily:${modeId}`;
 }

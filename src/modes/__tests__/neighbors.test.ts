@@ -1,8 +1,13 @@
 import {describe, expect, it} from 'vitest';
 import {COUNTRIES_BY_ID} from '../../data';
+import {getPoolCountriesForSelection} from '../../game/poolValidation';
 import {DEFAULT_RULE_SETTINGS, compatible} from '../../rules';
 import {createValidatedPuzzle, getModeById} from '../index';
-import {NEIGHBORS_MODE} from '../neighbors';
+import {
+  NEIGHBORS_MODE,
+  canCreateNeighborsPuzzle,
+  getFullDatasetLandNeighbors,
+} from '../neighbors';
 import type {ModeConfig} from '../types';
 
 const CONFIG: ModeConfig = {
@@ -15,7 +20,7 @@ const CONFIG: ModeConfig = {
 };
 
 describe('Neighbors mode', () => {
-  it('registers Neighbors and builds 12-chip candidates with valid true neighbors and non-neighbor decoys', () => {
+  it('registers Neighbors and builds max(12, n+4) candidates using full-dataset land borders', () => {
     expect(getModeById('neighbors')).toBe(NEIGHBORS_MODE);
 
     const {puzzle, valid} = createValidatedPuzzle(
@@ -24,27 +29,35 @@ describe('Neighbors mode', () => {
       'NEIGHBORS42'
     );
     expect(valid).toBe(true);
+    expect(puzzle.ruleId).toBe('land_border');
     expect(puzzle.totalRounds).toBe(10);
-    expect(puzzle.currentRound.candidateIds).toHaveLength(12);
+    expect(puzzle.currentRound.candidateIds).toHaveLength(
+      Math.max(12, puzzle.currentRound.correctIds.length + 4)
+    );
     expect(puzzle.currentRound.correctIds.length).toBeGreaterThanOrEqual(1);
     expect(puzzle.currentRound.correctIds.length).toBeLessThanOrEqual(8);
 
     const target = COUNTRIES_BY_ID.get(puzzle.currentRound.targetId)!;
     const correctSet = new Set(puzzle.currentRound.correctIds);
+    const fullDatasetNeighbors = getFullDatasetLandNeighbors(
+      target.id,
+      puzzle.ruleSettings
+    );
+    expect(new Set(fullDatasetNeighbors)).toEqual(correctSet);
 
     for (const candId of puzzle.currentRound.candidateIds) {
       const cand = COUNTRIES_BY_ID.get(candId)!;
       const isCompat = compatible(
         target,
         cand,
-        puzzle.ruleId,
+        'land_border',
         puzzle.ruleSettings
       );
       expect(isCompat).toBe(correctSet.has(candId));
     }
   });
 
-  it('scores +10 per correct chip plus +25 bonus on perfect rounds and counts wrong/missed as mistakes', () => {
+  it('costs at most 1 life per check regardless of how many chips are wrong or missed', () => {
     const {puzzle} = createValidatedPuzzle(
       NEIGHBORS_MODE,
       {...CONFIG, mistakesAllowed: 5},
@@ -64,24 +77,55 @@ describe('Neighbors mode', () => {
     );
     expect(perfectRes.puzzle.mistakesUsed).toBe(0);
 
-    // Next round: select one wrong decoy and miss all true neighbors
+    // Next round: select two wrong decoys and miss all true neighbors -> still costs only 1 life
     const r2 = NEIGHBORS_MODE.check(perfectRes.puzzle, {type: 'nextRound'}).puzzle;
-    const decoyId = r2.currentRound.candidateIds.find(
+    const decoys = r2.currentRound.candidateIds.filter(
       (id) => !r2.currentRound.correctIds.includes(id)
-    )!;
-    const toggled = NEIGHBORS_MODE.check(r2, {
+    );
+    let toggled = NEIGHBORS_MODE.check(r2, {
       type: 'toggle',
-      countryId: decoyId,
+      countryId: decoys[0],
+    }).puzzle;
+    toggled = NEIGHBORS_MODE.check(toggled, {
+      type: 'toggle',
+      countryId: decoys[1],
     }).puzzle;
     const checkR2 = NEIGHBORS_MODE.check(toggled, {type: 'check'});
 
-    const expectedMistakes = 1 + r2.currentRound.correctIds.length;
     expect(checkR2.mistakeMade).toBe(true);
-    expect(checkR2.puzzle.mistakesUsed).toBe(expectedMistakes);
-    expect(checkR2.puzzle.currentRound.wrongSelectedIds).toEqual([decoyId]);
+    expect(checkR2.puzzle.mistakesUsed).toBe(1);
+    expect(checkR2.puzzle.currentRound.wrongSelectedIds).toHaveLength(2);
     expect(checkR2.puzzle.currentRound.missedIds).toEqual(
       r2.currentRound.correctIds
     );
+  });
+
+  it('restricts countries with > 8 neighbors to hard difficulty and checks pool eligibility', () => {
+    const worldPool = getPoolCountriesForSelection([
+      'Europe',
+      'Asia',
+      'Africa',
+      'North America',
+      'South America',
+    ]);
+    expect(canCreateNeighborsPuzzle(worldPool, 'easy', DEFAULT_RULE_SETTINGS)).toBe(true);
+    expect(canCreateNeighborsPuzzle(worldPool, 'hard', DEFAULT_RULE_SETTINGS)).toBe(true);
+
+    for (const diff of ['easy', 'medium'] as const) {
+      const {puzzle} = createValidatedPuzzle(
+        NEIGHBORS_MODE,
+        {
+          ...CONFIG,
+          selectedContinents: ['Europe', 'Asia', 'South America'],
+          difficulty: diff,
+        },
+        `NEIGHBORS_CAP_${diff}`
+      );
+      for (const id of puzzle.roundOrder) {
+        const count = getFullDatasetLandNeighbors(id, DEFAULT_RULE_SETTINGS).length;
+        expect(count).toBeLessThanOrEqual(8);
+      }
+    }
   });
 
   it('wins after completing all 10 rounds while lives remain', () => {

@@ -159,4 +159,39 @@ describe('LOCATE_MODE', () => {
     expect(loseRes.status).toBe('lost');
     expect(loseRes.summary?.result).toBe('lost');
   });
+
+  it('enforces hintLimit settings (off, limited 2, unlimited)', () => {
+    const triggerTwoMisses = (p: ReturnType<typeof LOCATE_MODE.create>) => {
+      const decoys = p.poolCountryIds.filter((id) => id !== p.currentRound.targetId);
+      let next = LOCATE_MODE.check(p, {type: 'tap', countryId: decoys[0]}).puzzle;
+      next = LOCATE_MODE.check(next, {type: 'tap', countryId: decoys[1]}).puzzle;
+      return next;
+    };
+
+    const offPuzzle = triggerTwoMisses(
+      LOCATE_MODE.create(
+        makeLocateConfig({hintLimit: 'off', mistakesAllowed: 'unlimited'}),
+        createSeededRng('loc-hint-off')
+      )
+    );
+    expect(LOCATE_MODE.check(offPuzzle, {type: 'hint'}).valid).toBe(false);
+
+    let limPuzzle = LOCATE_MODE.create(
+      makeLocateConfig({hintLimit: 'limited', mistakesAllowed: 'unlimited'}),
+      createSeededRng('loc-hint-lim')
+    );
+    for (let r = 0; r < 2; r++) {
+      limPuzzle = triggerTwoMisses(limPuzzle);
+      const h = LOCATE_MODE.check(limPuzzle, {type: 'hint'});
+      expect(h.valid).toBe(true);
+      limPuzzle = LOCATE_MODE.check(h.puzzle, {
+        type: 'tap',
+        countryId: h.puzzle.currentRound.targetId,
+      }).puzzle;
+      limPuzzle = LOCATE_MODE.check(limPuzzle, {type: 'nextRound'}).puzzle;
+    }
+    expect(limPuzzle.hintsUsed).toBe(2);
+    limPuzzle = triggerTwoMisses(limPuzzle);
+    expect(LOCATE_MODE.check(limPuzzle, {type: 'hint'}).valid).toBe(false);
+  });
 });

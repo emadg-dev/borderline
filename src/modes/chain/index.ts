@@ -5,7 +5,7 @@ import {
 } from '../../data';
 import {getPoolCountriesForSelection} from '../../game/poolValidation';
 import {compatible} from '../../rules';
-import type {Difficulty, ModeHintLimit} from '../../types/game';
+import type {Country, Difficulty, ModeHintLimit} from '../../types/game';
 import {buildShortestPathFact} from '../facts';
 import {
   getCompatibilityGraph,
@@ -51,17 +51,6 @@ function matchesDifficulty(dist: number, difficulty: Difficulty): boolean {
   }
 }
 
-function targetDistanceForDifficulty(difficulty: Difficulty): number {
-  switch (difficulty) {
-    case 'easy':
-      return 2.5;
-    case 'medium':
-      return 4.5;
-    case 'hard':
-      return 6.5;
-  }
-}
-
 export function computeChainScore(
   stepsTaken: number,
   shortestSteps: number,
@@ -73,10 +62,31 @@ export function computeChainScore(
   return Math.max(0, raw);
 }
 
+export function canCreateChainPuzzle(
+  poolCountries: readonly Country[],
+  difficulty: Difficulty
+): boolean {
+  if (poolCountries.length < 2) return false;
+  const graph = getCompatibilityGraph(poolCountries, 'land_border');
+  for (const startId of graph.poolIds) {
+    const compIdx = graph.componentIndexById.get(startId);
+    if (compIdx === undefined || graph.components[compIdx].length < 2) {
+      continue;
+    }
+    const distMap = getReachableDistances(graph, startId);
+    for (const dist of distMap.values()) {
+      if (dist > 0 && matchesDifficulty(dist, difficulty)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 export const CHAIN_MODE: ModeDefinition<ChainPuzzle, ChainAction> = {
   id: 'chain',
   title: 'Chain',
-  description: 'Connect two countries step by step under the active rule.',
+  description: 'Connect two countries step by step along land borders.',
   glyph: 'chain',
   capabilities: {
     ruleSelection: 'none',
@@ -96,22 +106,12 @@ export const CHAIN_MODE: ModeDefinition<ChainPuzzle, ChainAction> = {
     );
     const graph = getCompatibilityGraph(
       poolCountries,
-      config.ruleId,
+      'land_border',
       config.ruleSettings
     );
 
     const exactPairs: Array<{startId: string; targetId: string; dist: number}> =
       [];
-    const fallbackMultiPairs: Array<{
-      startId: string;
-      targetId: string;
-      dist: number;
-    }> = [];
-    const fallbackSinglePairs: Array<{
-      startId: string;
-      targetId: string;
-      dist: number;
-    }> = [];
 
     for (const startId of graph.poolIds) {
       const compIdx = graph.componentIndexById.get(startId);
@@ -123,34 +123,13 @@ export const CHAIN_MODE: ModeDefinition<ChainPuzzle, ChainAction> = {
         if (dist <= 0) continue;
         if (matchesDifficulty(dist, config.difficulty)) {
           exactPairs.push({startId, targetId, dist});
-        } else if (dist >= 2) {
-          fallbackMultiPairs.push({startId, targetId, dist});
-        } else {
-          fallbackSinglePairs.push({startId, targetId, dist});
         }
       }
     }
 
-    let chosen: {startId: string; targetId: string} | null = null;
-    if (exactPairs.length > 0) {
-      chosen = rng.pick(exactPairs);
-    } else if (fallbackMultiPairs.length > 0) {
-      const targetDist = targetDistanceForDifficulty(config.difficulty);
-      let bestDelta = Infinity;
-      for (const pair of fallbackMultiPairs) {
-        const delta = Math.abs(pair.dist - targetDist);
-        if (delta < bestDelta) bestDelta = delta;
-      }
-      const closest = fallbackMultiPairs.filter(
-        (pair) => Math.abs(pair.dist - targetDist) === bestDelta
-      );
-      chosen = rng.pick(closest);
-    } else if (fallbackSinglePairs.length > 0) {
-      chosen = rng.pick(fallbackSinglePairs);
-    }
-
-    const startId = chosen?.startId ?? graph.poolIds[0] ?? '';
-    const targetId = chosen?.targetId ?? graph.poolIds[0] ?? '';
+    const chosen = exactPairs.length > 0 ? rng.pick(exactPairs) : null;
+    const startId = chosen?.startId ?? '';
+    const targetId = chosen?.targetId ?? '';
     const shortestPath =
       chosen && startId && targetId
         ? (shortestPathBfs(graph, startId, targetId) ?? [])
@@ -159,7 +138,7 @@ export const CHAIN_MODE: ModeDefinition<ChainPuzzle, ChainAction> = {
     return {
       modeId: 'chain',
       seed: rng.seed,
-      ruleId: config.ruleId,
+      ruleId: 'land_border',
       ruleSettings: config.ruleSettings,
       selectedContinents: config.selectedContinents,
       poolCountryIds: [...graph.poolIds],
@@ -182,12 +161,18 @@ export const CHAIN_MODE: ModeDefinition<ChainPuzzle, ChainAction> = {
   },
 
   validate(puzzle: ChainPuzzle): boolean {
+    const poolSet = new Set(puzzle.poolCountryIds);
     return (
+      puzzle.ruleId === 'land_border' &&
       puzzle.poolCountryIds.length >= 2 &&
       Boolean(puzzle.startId) &&
       Boolean(puzzle.targetId) &&
       puzzle.startId !== puzzle.targetId &&
-      puzzle.shortestPath.length >= 2
+      poolSet.has(puzzle.startId) &&
+      poolSet.has(puzzle.targetId) &&
+      puzzle.shortestPath.length >= 2 &&
+      puzzle.shortestPath.every((id) => poolSet.has(id)) &&
+      matchesDifficulty(puzzle.shortestSteps, puzzle.difficulty)
     );
   },
 
@@ -257,7 +242,7 @@ export const CHAIN_MODE: ModeDefinition<ChainPuzzle, ChainAction> = {
         .filter((c): c is NonNullable<typeof c> => Boolean(c));
       const graph = getCompatibilityGraph(
         poolCountries,
-        puzzle.ruleId,
+        'land_border',
         puzzle.ruleSettings
       );
       const lastId = puzzle.chain[puzzle.chain.length - 1];
@@ -342,7 +327,7 @@ export const CHAIN_MODE: ModeDefinition<ChainPuzzle, ChainAction> = {
     const isCompatible = compatible(
       lastCountry,
       pickedCountry,
-      puzzle.ruleId,
+      'land_border',
       puzzle.ruleSettings
     );
 

@@ -134,4 +134,24 @@ describe('PAIRS_MODE', () => {
     expect(r6.status).toBe('lost');
     expect(r6.summary?.result).toBe('lost');
   });
+
+  it('excludes tiny countries even on hard difficulty', async () => {
+    const {SMALL_HARD_COUNTRY_IDS} = await import('../locate');
+    const tinyOnly = getPoolCountriesForSelection(['Europe']).filter((c) =>
+      SMALL_HARD_COUNTRY_IDS.has(c.id)
+    );
+    expect(canCreatePairsPuzzle(tinyOnly)).toBe(false);
+
+    for (let i = 0; i < 6; i++) {
+      const {puzzle, valid} = createValidatedPuzzle(
+        PAIRS_MODE,
+        makePairsConfig({difficulty: 'hard'}),
+        `pairs-hard-${i}`
+      );
+      expect(valid).toBe(true);
+      for (const id of puzzle.pairCountryIds) {
+        expect(SMALL_HARD_COUNTRY_IDS.has(id)).toBe(false);
+      }
+    }
+  });
 });

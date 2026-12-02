@@ -157,6 +157,7 @@ export function buildAtlasFromTopology(
   const featuresById = new Map<string, Feature<Polygon | MultiPolygon>>();
   const matchedCountryIds: string[] = [];
   const unmatchedCountries: Array<{id: string; expectedName: string}> = [];
+  const usedLookupNames = new Set<string>();
 
   for (const country of countries) {
     const lookupName = country.mapName ?? country.n;
@@ -170,11 +171,21 @@ export function buildAtlasFromTopology(
       unmatchedCountries.push({id: country.id, expectedName: lookupName});
       continue;
     }
+    usedLookupNames.add(lookupName);
     featuresById.set(country.id, processed);
     matchedCountryIds.push(country.id);
   }
 
-  return {featuresById, matchedCountryIds, unmatchedCountries};
+  const contextFeatures: Feature<Geometry>[] = [];
+  for (const feat of geojson.features) {
+    const name = feat.properties?.name;
+    if (!name || name === 'Antarctica' || usedLookupNames.has(name)) {
+      continue;
+    }
+    contextFeatures.push(feat);
+  }
+
+  return {featuresById, matchedCountryIds, unmatchedCountries, contextFeatures};
 }
 
 export function getCachedAtlas(): AtlasData | null {
@@ -299,6 +310,7 @@ export function renderGroupMapPaths(
 
 export function clearMapPathCacheForTests(): void {
   tilePathCache.clear();
+  poolMapCache.clear();
   worldMapCache = new WeakMap<AtlasData, WorldContinentMapData>();
 }
 
@@ -405,6 +417,7 @@ export function renderWorldContinentMap(
 export interface PoolCountryMapData {
   viewBox: string;
   paths: TileMapPath[];
+  contextPaths: string[];
 }
 
 const poolMapCache = new Map<string, PoolCountryMapData>();
@@ -428,6 +441,7 @@ export function renderPoolCountryMap(
     const empty: PoolCountryMapData = {
       viewBox: `0 0 ${width} ${height}`,
       paths: [],
+      contextPaths: [],
     };
     poolMapCache.set(key, empty);
     return empty;
@@ -467,9 +481,26 @@ export function renderPoolCountryMap(
     }
   }
 
+  const poolIdSet = new Set(countries.map((c) => c.id));
+  const contextPaths: string[] = [];
+  for (const [countryId, feat] of atlas.featuresById.entries()) {
+    if (poolIdSet.has(countryId)) continue;
+    const d = pathGen(feat);
+    if (d) contextPaths.push(d);
+  }
+  for (const feat of atlas.contextFeatures ?? []) {
+    const d = pathGen(feat);
+    if (d) contextPaths.push(d);
+  }
+  for (const feat of atlas.oceaniaContextFeatures ?? []) {
+    const d = pathGen(feat);
+    if (d) contextPaths.push(d);
+  }
+
   const result: PoolCountryMapData = {
     viewBox: `0 0 ${width} ${height}`,
     paths,
+    contextPaths,
   };
   if (poolMapCache.size >= 32) {
     const oldest = poolMapCache.keys().next().value;

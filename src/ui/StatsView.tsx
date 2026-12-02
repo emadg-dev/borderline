@@ -125,7 +125,9 @@ export const StatsView: React.FC<StatsViewProps> = ({
               const best = bucket?.bestScore ?? 0;
               const accuracy = getAccuracyPercent(bucket);
               const avgMistakes = getAverageMistakes(bucket);
-              const dailyDone = readDailyResult(mode.id, todayKey);
+              const dailyDone = mode.capabilities.daily
+                ? readDailyResult(mode.id, todayKey)
+                : null;
 
               return (
                 <div

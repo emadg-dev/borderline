@@ -6,6 +6,7 @@ interface ResultsScreenProps {
   modeTitle: string;
   ruleLabel: string;
   result: 'won' | 'lost';
+  heading?: string;
   score: number;
   bestScore: number;
   isNewBest?: boolean;
@@ -13,8 +14,11 @@ interface ResultsScreenProps {
   dailyShareText?: string;
   mistakesUsed: number;
   mistakesAllowed: MistakesLimit;
+  showMistakes?: boolean;
   didYouKnow: string;
   extraSummary?: React.ReactNode;
+  playAgainLabel?: string;
+  extraAction?: {label: string; onClick: () => void};
   onPlayAgain: () => void;
   onChangeMode: () => void;
 }
@@ -23,6 +27,7 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
   modeTitle,
   ruleLabel,
   result,
+  heading,
   score,
   bestScore,
   isNewBest = false,
@@ -30,8 +35,11 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
   dailyShareText,
   mistakesUsed,
   mistakesAllowed,
+  showMistakes = true,
   didYouKnow,
   extraSummary,
+  playAgainLabel = 'Play again',
+  extraAction,
   onPlayAgain,
   onChangeMode,
 }) => {
@@ -82,7 +90,9 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
             ) : (
               <AlertIcon className="w-5 h-5 shrink-0" />
             )}
-            <span>{isWin ? 'Puzzle complete' : 'Out of lives'}</span>
+            <span>
+              {heading ?? (isWin ? 'Puzzle complete' : 'Out of lives')}
+            </span>
           </h2>
         </div>
 
@@ -101,7 +111,9 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
+      <div
+        className={`grid gap-2 ${showMistakes ? 'grid-cols-3' : 'grid-cols-2'}`}
+      >
         <div
           className="p-3 border"
           style={{
@@ -134,21 +146,23 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
           </div>
         </div>
 
-        <div
-          className="p-3 border"
-          style={{
-            backgroundColor: 'var(--surface-muted)',
-            borderColor: 'var(--border)',
-            borderRadius: 'var(--radius)',
-          }}
-        >
-          <div className="text-xs" style={{color: 'var(--text-muted)'}}>
-            Mistakes
+        {showMistakes && (
+          <div
+            className="p-3 border"
+            style={{
+              backgroundColor: 'var(--surface-muted)',
+              borderColor: 'var(--border)',
+              borderRadius: 'var(--radius)',
+            }}
+          >
+            <div className="text-xs" style={{color: 'var(--text-muted)'}}>
+              Mistakes
+            </div>
+            <div className="text-base font-semibold tabular-nums mt-1">
+              {mistakesText}
+            </div>
           </div>
-          <div className="text-base font-semibold tabular-nums mt-1">
-            {mistakesText}
-          </div>
-        </div>
+        )}
       </div>
 
       <div
@@ -212,7 +226,13 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
       )}
 
       <div
-        className={`grid gap-2.5 pt-1 ${isDaily ? 'grid-cols-1' : 'grid-cols-2'}`}
+        className={`grid gap-2.5 pt-1 ${
+          isDaily
+            ? 'grid-cols-1'
+            : extraAction
+              ? 'grid-cols-1 sm:grid-cols-3'
+              : 'grid-cols-2'
+        }`}
       >
         <button
           type="button"
@@ -232,6 +252,24 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
           <button
             type="button"
             onClick={onPlayAgain}
+            className={`min-h-[44px] px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 ${
+              extraAction ? 'border' : ''
+            }`}
+            style={{
+              backgroundColor: extraAction ? 'var(--surface)' : 'var(--accent)',
+              borderColor: extraAction ? 'var(--border)' : 'var(--accent)',
+              borderRadius: 'var(--radius)',
+              color: extraAction ? 'var(--text)' : 'var(--accent-text)',
+              outlineColor: 'var(--accent)',
+            }}
+          >
+            {playAgainLabel}
+          </button>
+        )}
+        {!isDaily && extraAction && (
+          <button
+            type="button"
+            onClick={extraAction.onClick}
             className="min-h-[44px] px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
             style={{
               backgroundColor: 'var(--accent)',
@@ -240,7 +278,7 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
               outlineColor: 'var(--accent)',
             }}
           >
-            Play again
+            {extraAction.label}
           </button>
         )}
       </div>

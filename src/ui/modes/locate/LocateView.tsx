@@ -96,11 +96,19 @@ export const LocateView: React.FC<LocateViewProps> = ({
     }
   };
 
+  const hintsRemaining =
+    puzzle.hintLimit === 'unlimited'
+      ? null
+      : puzzle.hintLimit === 'limited'
+        ? Math.max(0, 2 - puzzle.hintsUsed)
+        : 0;
   const canOfferHint =
     puzzle.status === 'playing' &&
     !round.solved &&
     round.wrongAttempts >= 2 &&
-    !round.hintCountryId;
+    !round.hintCountryId &&
+    (puzzle.hintLimit === 'unlimited' ||
+      (puzzle.hintLimit === 'limited' && puzzle.hintsUsed < 2));
 
   const continentSummary =
     puzzle.selectedContinents.length === 1
@@ -230,20 +238,58 @@ export const LocateView: React.FC<LocateViewProps> = ({
             onPlayAgain={onRestart}
             onChangeMode={onChangeMode}
             extraSummary={
-              <div
-                className="p-3 border flex items-center justify-between text-xs"
-                style={{
-                  backgroundColor: 'var(--surface-muted)',
-                  borderColor: 'var(--border)',
-                  borderRadius: 'var(--radius)',
-                }}
-              >
-                <span style={{color: 'var(--text-muted)'}}>
-                  Rounds found
-                </span>
-                <span className="font-semibold tabular-nums">
-                  {puzzle.roundsCompleted}/{puzzle.totalRounds} ({puzzle.firstTryRounds} first try)
-                </span>
+              <div className="flex flex-col gap-2.5 text-xs">
+                <div
+                  className="p-3 border flex items-center justify-between"
+                  style={{
+                    backgroundColor: 'var(--surface-muted)',
+                    borderColor: 'var(--border)',
+                    borderRadius: 'var(--radius)',
+                  }}
+                >
+                  <span style={{color: 'var(--text-muted)'}}>
+                    Rounds found
+                  </span>
+                  <span className="font-semibold tabular-nums">
+                    {puzzle.roundsCompleted}/{puzzle.totalRounds} (
+                    {puzzle.firstTryRounds} first try)
+                  </span>
+                </div>
+
+                {targetCountry && (
+                  <div className="flex flex-col gap-2">
+                    <div
+                      className="p-3 border flex items-center justify-between gap-2"
+                      style={{
+                        backgroundColor: 'var(--surface-muted)',
+                        borderColor: 'var(--border)',
+                        borderRadius: 'var(--radius)',
+                      }}
+                    >
+                      <span style={{color: 'var(--text-muted)'}}>
+                        Target country
+                      </span>
+                      <span className="flex items-center gap-1.5 font-semibold">
+                        <CountryFlag
+                          a2={targetCountry.a2}
+                          name={getCountryDisplayName(targetCountry)}
+                        />
+                        <span>{getCountryDisplayName(targetCountry)}</span>
+                      </span>
+                    </div>
+                    <LocateMap
+                      atlas={atlas}
+                      poolCountries={poolCountries}
+                      targetId={round.targetId}
+                      solved
+                      hintCountryId={round.hintCountryId}
+                      wrongTappedIds={round.wrongTappedIds}
+                      lastWrongId={round.lastWrongId}
+                      shakeKey={0}
+                      onTapCountry={() => {}}
+                    />
+                  </div>
+                )}
               </div>
             }
           />
@@ -291,7 +337,9 @@ export const LocateView: React.FC<LocateViewProps> = ({
                       outlineColor: 'var(--accent)',
                     }}
                   >
-                    Neighbor hint
+                    {hintsRemaining !== null
+                      ? `Neighbor hint (${hintsRemaining})`
+                      : 'Neighbor hint'}
                   </button>
                 )}
               </section>

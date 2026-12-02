@@ -255,6 +255,21 @@ export const LocateMap: React.FC<LocateMapProps> = ({
           dragRef.current = null;
         }}
       >
+        {/* Faint non-interactive context for non-pool and non-dataset landmasses */}
+        <g aria-hidden="true" style={{pointerEvents: 'none'}}>
+          {mapData.contextPaths.map((d, idx) => (
+            <path
+              key={`ctx-${idx}`}
+              d={d}
+              fill="var(--surface-muted)"
+              fillOpacity={0.45}
+              stroke="var(--border)"
+              strokeWidth={0.5 / Math.sqrt(zoom)}
+              strokeLinejoin="round"
+            />
+          ))}
+        </g>
+
         {mapData.paths.map((item) => {
           const country = countryById.get(item.countryId);
           if (!country) return null;

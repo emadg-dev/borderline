@@ -6,6 +6,7 @@ import {getPoolCountriesForSelection} from '../../game/poolValidation';
 import type {Country, Difficulty, PairsCardFace} from '../../types/game';
 import {buildCountryFact} from '../facts';
 import {recordMistake} from '../lives';
+import {SMALL_HARD_COUNTRY_IDS} from '../locate';
 import type {SeededRng} from '../rng';
 import type {
   BasePuzzle,
@@ -41,10 +42,16 @@ export type PairsAction =
   | {type: 'flip'; cardId: string}
   | {type: 'resolveMismatch'};
 
+export function getEligiblePairsCountries(
+  poolCountries: readonly Country[]
+): Country[] {
+  return poolCountries.filter((c) => !SMALL_HARD_COUNTRY_IDS.has(c.id));
+}
+
 export function canCreatePairsPuzzle(
   poolCountries: readonly Country[]
 ): boolean {
-  return poolCountries.length >= PAIRS_PAIR_COUNT;
+  return getEligiblePairsCountries(poolCountries).length >= PAIRS_PAIR_COUNT;
 }
 
 function selectPairCountries(
@@ -102,8 +109,9 @@ export const PAIRS_MODE: ModeDefinition<PairsPuzzle, PairsAction> = {
       config.allowedCountryIds,
       config.excludedCountryIds
     );
+    const eligibleCountries = getEligiblePairsCountries(poolCountries);
     const chosenCountries = selectPairCountries(
-      poolCountries,
+      eligibleCountries,
       config.difficulty,
       rng
     );
@@ -150,9 +158,13 @@ export const PAIRS_MODE: ModeDefinition<PairsPuzzle, PairsAction> = {
   },
 
   validate(puzzle: PairsPuzzle): boolean {
+    const eligibleCount = puzzle.poolCountryIds.filter(
+      (id) => !SMALL_HARD_COUNTRY_IDS.has(id)
+    ).length;
     return (
-      puzzle.poolCountryIds.length >= PAIRS_PAIR_COUNT &&
+      eligibleCount >= PAIRS_PAIR_COUNT &&
       puzzle.pairCountryIds.length === PAIRS_PAIR_COUNT &&
+      puzzle.pairCountryIds.every((id) => !SMALL_HARD_COUNTRY_IDS.has(id)) &&
       puzzle.cards.length === PAIRS_CARD_COUNT
     );
   },

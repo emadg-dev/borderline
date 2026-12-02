@@ -5,11 +5,11 @@ import {
 } from '../../data';
 import {getPoolCountriesForSelection} from '../../game/poolValidation';
 import {compatible} from '../../rules';
-import type {Country, Difficulty} from '../../types/game';
+import type {Country, Difficulty, ModeHintLimit} from '../../types/game';
 import {buildCountryBordersFact, buildCountryFact} from '../facts';
 import {getCompatibilityGraph, getNeighbors} from '../graph';
 import {recordMistake} from '../lives';
-import type {SeededRng} from '../rng';
+import {createSeededRng, type SeededRng} from '../rng';
 import type {
   BasePuzzle,
   CheckResult,
@@ -18,8 +18,25 @@ import type {
 } from '../types';
 
 export const GROW_GOAL_OPTIONS = [6, 8, 12] as const;
-export type GrowGoal = (typeof GROW_GOAL_OPTIONS)[number];
+export type GrowGoal = number;
 export const DEFAULT_GROW_GOAL: GrowGoal = 8;
+
+export function getCappedGrowGoals(
+  maxComponentSize: number,
+  baseOptions: readonly number[] = GROW_GOAL_OPTIONS
+): number[] {
+  if (maxComponentSize < 2) return [];
+  const seen = new Set<number>();
+  const goals: number[] = [];
+  for (const goal of baseOptions) {
+    const capped = Math.min(goal, maxComponentSize);
+    if (capped >= 2 && !seen.has(capped)) {
+      seen.add(capped);
+      goals.push(capped);
+    }
+  }
+  return goals;
+}
 
 export interface GrowPuzzle extends BasePuzzle {
   modeId: 'grow';
@@ -27,11 +44,15 @@ export interface GrowPuzzle extends BasePuzzle {
   goalSize: GrowGoal;
   group: string[];
   difficulty: Difficulty;
+  hintLimit: ModeHintLimit;
+  activeHintCountryId: string | null;
   lastAddedCountryId: string | null;
   lastInvalidCountryId: string | null;
 }
 
-export type GrowAction = {type: 'pick'; countryId: string};
+export type GrowAction =
+  | {type: 'pick'; countryId: string}
+  | {type: 'hint'};
 
 export function computeGrowWinBonus(
   goalSize: GrowGoal,
@@ -47,7 +68,8 @@ export function canCreateGrowPuzzle(
   ruleSettings: ModeConfig['ruleSettings'],
   goalSize: GrowGoal = DEFAULT_GROW_GOAL
 ): boolean {
-  if (poolCountries.length < goalSize) return false;
+  if (ruleId === 'population_tier') return false;
+  if (goalSize < 2 || poolCountries.length < goalSize) return false;
   const graph = getCompatibilityGraph(poolCountries, ruleId, ruleSettings);
   return graph.components.some((comp) => comp.length >= goalSize);
 }
@@ -102,7 +124,9 @@ export const GROW_MODE: ModeDefinition<GrowPuzzle, GrowAction> = {
   },
 
   create(config: ModeConfig, rng: SeededRng): GrowPuzzle {
-    const goalSize: GrowGoal = config.growGoal ?? DEFAULT_GROW_GOAL;
+    const effectiveRuleId =
+      config.ruleId === 'population_tier' ? 'land_border' : config.ruleId;
+    const goalSize: GrowGoal = Math.max(2, config.growGoal ?? DEFAULT_GROW_GOAL);
     const poolCountries = getPoolCountriesForSelection(
       config.selectedContinents,
       config.allowedCountryIds,
@@ -110,7 +134,7 @@ export const GROW_MODE: ModeDefinition<GrowPuzzle, GrowAction> = {
     );
     const graph = getCompatibilityGraph(
       poolCountries,
-      config.ruleId,
+      effectiveRuleId,
       config.ruleSettings
     );
 
@@ -123,7 +147,7 @@ export const GROW_MODE: ModeDefinition<GrowPuzzle, GrowAction> = {
     return {
       modeId: 'grow',
       seed: rng.seed,
-      ruleId: config.ruleId,
+      ruleId: effectiveRuleId,
       ruleSettings: config.ruleSettings,
       selectedContinents: config.selectedContinents,
       poolCountryIds: [...graph.poolIds],
@@ -136,6 +160,8 @@ export const GROW_MODE: ModeDefinition<GrowPuzzle, GrowAction> = {
       goalSize,
       group: seedId ? [seedId] : [],
       difficulty: config.difficulty,
+      hintLimit: config.hintLimit ?? 'limited',
+      activeHintCountryId: null,
       lastAddedCountryId: null,
       lastInvalidCountryId: null,
     };
@@ -143,6 +169,8 @@ export const GROW_MODE: ModeDefinition<GrowPuzzle, GrowAction> = {
 
   validate(puzzle: GrowPuzzle): boolean {
     if (
+      puzzle.ruleId === 'population_tier' ||
+      puzzle.goalSize < 2 ||
       puzzle.poolCountryIds.length < puzzle.goalSize ||
       !puzzle.seedId ||
       puzzle.group.length === 0
@@ -169,6 +197,92 @@ export const GROW_MODE: ModeDefinition<GrowPuzzle, GrowAction> = {
         valid: false,
         mistakeMade: false,
         status: puzzle.status,
+        scoreDelta: 0,
+      };
+    }
+
+    if (action.type === 'hint') {
+      if (puzzle.hintLimit === 'off') {
+        return {
+          puzzle,
+          valid: false,
+          mistakeMade: false,
+          feedback: 'Hints are turned off in Settings.',
+          status: 'playing',
+          scoreDelta: 0,
+        };
+      }
+      if (puzzle.hintLimit === 'limited' && puzzle.hintsUsed >= 2) {
+        return {
+          puzzle,
+          valid: false,
+          mistakeMade: false,
+          feedback: 'No hints remaining for this puzzle.',
+          status: 'playing',
+          scoreDelta: 0,
+        };
+      }
+
+      const groupSet = new Set(puzzle.group);
+      const groupMembers = puzzle.group
+        .map((id) => COUNTRIES_BY_ID.get(id))
+        .filter((c): c is Country => Boolean(c));
+
+      if (
+        puzzle.activeHintCountryId &&
+        !groupSet.has(puzzle.activeHintCountryId)
+      ) {
+        return {
+          puzzle,
+          valid: true,
+          mistakeMade: false,
+          status: 'playing',
+          scoreDelta: 0,
+        };
+      }
+
+      const validNeighbors: Country[] = [];
+      for (const id of puzzle.poolCountryIds) {
+        if (groupSet.has(id)) continue;
+        const candidate = COUNTRIES_BY_ID.get(id);
+        if (!candidate) continue;
+        if (
+          groupMembers.some((member) =>
+            compatible(candidate, member, puzzle.ruleId, puzzle.ruleSettings)
+          )
+        ) {
+          validNeighbors.push(candidate);
+        }
+      }
+
+      if (validNeighbors.length === 0) {
+        return {
+          puzzle,
+          valid: false,
+          mistakeMade: false,
+          feedback: 'No compatible countries remaining.',
+          status: 'playing',
+          scoreDelta: 0,
+        };
+      }
+
+      const hintRng = createSeededRng(
+        `${puzzle.seed}:grow-hint:${puzzle.group.length}:${puzzle.hintsUsed}`
+      );
+      const chosen = hintRng.pick(validNeighbors);
+      const chosenName = getCountryDisplayName(chosen);
+
+      return {
+        puzzle: {
+          ...puzzle,
+          hintsUsed: puzzle.hintsUsed + 1,
+          activeHintCountryId: chosen.id,
+          lastInvalidCountryId: null,
+        },
+        valid: true,
+        mistakeMade: false,
+        feedback: `Hint: ${chosenName} connects to your group.`,
+        status: 'playing',
         scoreDelta: 0,
       };
     }
@@ -243,6 +357,7 @@ export const GROW_MODE: ModeDefinition<GrowPuzzle, GrowAction> = {
         group: nextGroup,
         score: nextScore,
         status: nextStatus,
+        activeHintCountryId: null,
         lastAddedCountryId: countryId,
         lastInvalidCountryId: null,
         didYouKnow,
@@ -271,6 +386,7 @@ export const GROW_MODE: ModeDefinition<GrowPuzzle, GrowAction> = {
       };
     }
 
+    // Wrong pick -> cost 1 mistake
     const outcome = recordMistake(puzzle.mistakesUsed, puzzle.mistakesAllowed);
     const nextStatus: GrowPuzzle['status'] = outcome.outOfLives
       ? 'lost'
@@ -278,8 +394,9 @@ export const GROW_MODE: ModeDefinition<GrowPuzzle, GrowAction> = {
     const didYouKnow = outcome.outOfLives
       ? buildGrowFact(puzzle, countryId)
       : undefined;
-    const pickedName = getCountryDisplayName(pickedCountry);
     const ruleLabel = RULES[puzzle.ruleId].label;
+    const pickedName = getCountryDisplayName(pickedCountry);
+    const feedback = `${pickedName} does not match any country in your group (${ruleLabel}).`;
 
     const nextPuzzle: GrowPuzzle = {
       ...puzzle,
@@ -293,7 +410,7 @@ export const GROW_MODE: ModeDefinition<GrowPuzzle, GrowAction> = {
       puzzle: nextPuzzle,
       valid: false,
       mistakeMade: true,
-      feedback: `${pickedName} does not match any country in your group (${ruleLabel}).`,
+      feedback,
       status: nextStatus,
       scoreDelta: 0,
       didYouKnow,

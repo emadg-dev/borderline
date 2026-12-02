@@ -125,4 +125,29 @@ describe('Chain mode', () => {
     const p2 = CHAIN_MODE.create(EUROPE_CONFIG, createSeededRng('DET99'));
     expect(p1).toEqual(p2);
   });
+
+  it('forces land_border, restricts paths to selected continents, and detects unavailable difficulties', async () => {
+    const {getPoolCountriesForSelection} = await import('../../game/poolValidation');
+    const {canCreateChainPuzzle} = await import('../chain');
+
+    const overridden = createValidatedPuzzle(
+      CHAIN_MODE,
+      {...EUROPE_CONFIG, ruleId: 'language'},
+      'CHAIN_FORCE'
+    );
+    expect(overridden.valid).toBe(true);
+    expect(overridden.puzzle.ruleId).toBe('land_border');
+    const poolSet = new Set(overridden.puzzle.poolCountryIds);
+    expect(overridden.puzzle.shortestPath.every((id) => poolSet.has(id))).toBe(true);
+
+    const saPool = getPoolCountriesForSelection(['South America']);
+    expect(canCreateChainPuzzle(saPool, 'easy')).toBe(true);
+    expect(canCreateChainPuzzle(saPool, 'hard')).toBe(false);
+    const saHard = createValidatedPuzzle(
+      CHAIN_MODE,
+      {...EUROPE_CONFIG, selectedContinents: ['South America'], difficulty: 'hard'},
+      'CHAIN_SA_HARD'
+    );
+    expect(saHard.valid).toBe(false);
+  });
 });

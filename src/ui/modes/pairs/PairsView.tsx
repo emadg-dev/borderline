@@ -290,18 +290,84 @@ export const PairsView: React.FC<PairsViewProps> = ({
             onPlayAgain={onRestart}
             onChangeMode={onChangeMode}
             extraSummary={
-              <div
-                className="p-3 border flex items-center justify-between text-xs"
-                style={{
-                  backgroundColor: 'var(--surface-muted)',
-                  borderColor: 'var(--border)',
-                  borderRadius: 'var(--radius)',
-                }}
-              >
-                <span style={{color: 'var(--text-muted)'}}>Pairs cleared</span>
-                <span className="font-semibold tabular-nums">
-                  {puzzle.matchedCountryIds.length} / {PAIRS_PAIR_COUNT} ({puzzle.attempts} attempts)
-                </span>
+              <div className="flex flex-col gap-2.5 text-xs">
+                <div
+                  className="p-3 border flex items-center justify-between"
+                  style={{
+                    backgroundColor: 'var(--surface-muted)',
+                    borderColor: 'var(--border)',
+                    borderRadius: 'var(--radius)',
+                  }}
+                >
+                  <span style={{color: 'var(--text-muted)'}}>
+                    Pairs cleared
+                  </span>
+                  <span className="font-semibold tabular-nums">
+                    {puzzle.matchedCountryIds.length} / {PAIRS_PAIR_COUNT} (
+                    {puzzle.attempts} attempts)
+                  </span>
+                </div>
+
+                <div
+                  className="p-3.5 border flex flex-col gap-2"
+                  style={{
+                    backgroundColor: 'var(--surface-muted)',
+                    borderColor: 'var(--border)',
+                    borderRadius: 'var(--radius)',
+                  }}
+                >
+                  <span
+                    className="font-semibold"
+                    style={{color: 'var(--text-muted)'}}
+                  >
+                    Pairs in this puzzle
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {puzzle.pairCountryIds.map((id) => {
+                      const country = COUNTRIES_BY_ID.get(id);
+                      if (!country) return null;
+                      const name = getCountryDisplayName(country);
+                      const isMatched = matchedSet.has(id);
+                      return (
+                        <div
+                          key={id}
+                          className="px-2.5 py-1.5 border flex items-center justify-between gap-2"
+                          style={{
+                            backgroundColor: isMatched
+                              ? 'var(--state-correct)'
+                              : 'var(--surface)',
+                            borderColor: isMatched
+                              ? 'var(--state-correct)'
+                              : 'var(--border)',
+                            borderRadius: 'var(--radius)',
+                          }}
+                        >
+                          <span className="flex items-center gap-1.5 min-w-0 font-semibold">
+                            <CountryFlag a2={country.a2} name={name} />
+                            <span className="truncate">
+                              {puzzle.cardFace === 'capital'
+                                ? `${name} (${country.cap})`
+                                : name}
+                            </span>
+                          </span>
+                          <span className="flex items-center gap-1 shrink-0 text-[11px] font-semibold">
+                            {isMatched ? (
+                              <>
+                                <CheckIcon className="w-3 h-3 shrink-0" />
+                                <span>Matched</span>
+                              </>
+                            ) : (
+                              <>
+                                <AlertIcon className="w-3 h-3 shrink-0" />
+                                <span>Missed</span>
+                              </>
+                            )}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             }
           />

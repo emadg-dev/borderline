@@ -6,15 +6,19 @@ import {
 } from '../game/poolValidation';
 import type {AtlasData} from '../maps/atlas';
 import {MODES, getModeById} from '../modes';
+import {canCreateChainPuzzle} from '../modes/chain';
 import {
   DEFAULT_GROW_GOAL,
-  GROW_GOAL_OPTIONS,
   type GrowGoal,
   canCreateGrowPuzzle,
+  getCappedGrowGoals,
 } from '../modes/grow';
 import {canCreateLocatePuzzle} from '../modes/locate';
 import {canCreateNeighborsPuzzle} from '../modes/neighbors';
-import {canCreateOddOneOutPuzzle} from '../modes/odd_one_out';
+import {
+  canCreateOddOneOutPuzzle,
+  getOddOneOutRuleAvailability,
+} from '../modes/odd_one_out';
 import {canCreatePairsPuzzle} from '../modes/pairs';
 import type {
   Continent,
@@ -277,48 +281,91 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     });
   };
 
+  const oddOneOutAvailability = useMemo(() => {
+    const map = {} as Record<
+      RuleId,
+      ReturnType<typeof getOddOneOutRuleAvailability>
+    >;
+    for (const id of RULE_ORDER) {
+      map[id] = getOddOneOutRuleAvailability(
+        basePoolCountries,
+        effectiveContinents,
+        id,
+        ruleSettings
+      );
+    }
+    return map;
+  }, [basePoolCountries, effectiveContinents, ruleSettings]);
+
+  const enabledSelectedRules = useMemo(
+    () =>
+      selectedRules.filter(
+        (id) => availableRules.includes(id) && oddOneOutAvailability[id]?.enabled
+      ),
+    [selectedRules, availableRules, oddOneOutAvailability]
+  );
+
+  const cappedGrowGoals = useMemo(
+    () => getCappedGrowGoals(baseValidation.largestComponentSize),
+    [baseValidation.largestComponentSize]
+  );
+
+  const effectiveGrowGoal: GrowGoal = cappedGrowGoals.includes(growGoal)
+    ? growGoal
+    : (cappedGrowGoals[cappedGrowGoals.length - 1] ?? DEFAULT_GROW_GOAL);
+
   const oddOneOutUnavailable =
     modeId === 'odd_one_out' &&
-    (selectedRules.length === 0 ||
-      !selectedRules.some((r) =>
-        canCreateOddOneOutPuzzle(basePoolCountries, r, ruleSettings)
+    (enabledSelectedRules.length === 0 ||
+      !canCreateOddOneOutPuzzle(
+        basePoolCountries,
+        enabledSelectedRules,
+        ruleSettings,
+        effectiveContinents
       ));
   const neighborsUnavailable =
     modeId === 'neighbors' &&
-    !canCreateNeighborsPuzzle(basePoolCountries, effectiveRuleId, ruleSettings);
+    !canCreateNeighborsPuzzle(
+      basePoolCountries,
+      settings.difficulty,
+      ruleSettings
+    );
   const growUnavailable =
     modeId === 'grow' &&
-    !canCreateGrowPuzzle(
-      basePoolCountries,
-      effectiveRuleId,
-      ruleSettings,
-      growGoal
-    );
+    (cappedGrowGoals.length === 0 ||
+      !canCreateGrowPuzzle(
+        basePoolCountries,
+        effectiveRuleId,
+        ruleSettings,
+        effectiveGrowGoal
+      ));
   const locateUnavailable =
     modeId === 'locate' &&
     !canCreateLocatePuzzle(basePoolCountries, settings.difficulty);
   const pairsUnavailable =
     modeId === 'pairs' && !canCreatePairsPuzzle(basePoolCountries);
   const noConnectedPair =
-    modeId === 'chain' && baseValidation.largestComponentSize < 2;
-  const canStart =
-    !atlasLoading &&
-    !atlasError &&
-    activePoolCount >= 2 &&
-    !noConnectedPair &&
-    !oddOneOutUnavailable &&
-    !neighborsUnavailable &&
-    !growUnavailable &&
-    !locateUnavailable &&
-    !pairsUnavailable;
+    modeId === 'chain' &&
+    !canCreateChainPuzzle(basePoolCountries, settings.difficulty);
+  const useDaily = caps.daily && isDaily;
+  const canStart = useDaily
+    ? !atlasLoading && !atlasError
+    : !atlasLoading &&
+      !atlasError &&
+      activePoolCount >= 2 &&
+      !noConnectedPair &&
+      !oddOneOutUnavailable &&
+      !neighborsUnavailable &&
+      !growUnavailable &&
+      !locateUnavailable &&
+      !pairsUnavailable;
 
-  const dailyCompleted = caps.daily && isDaily && Boolean(todayDailyResult);
+  const dailyCompleted = useDaily && Boolean(todayDailyResult);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!canStart || dailyCompleted) return;
     const trimmedSeed = customSeed.trim();
-    const useDaily = caps.daily && isDaily;
     const seedToUse = useDaily
       ? dailySeed
       : trimmedSeed.length > 0
@@ -329,13 +376,14 @@ export const StartScreen: React.FC<StartScreenProps> = ({
         modeId,
         selectedContinents: effectiveContinents,
         ruleId: effectiveRuleId,
-        selectedRules,
+        selectedRules:
+          modeId === 'odd_one_out' ? enabledSelectedRules : selectedRules,
         ruleSettings,
         winGoal,
         undoLimit,
-        growGoal,
+        growGoal: effectiveGrowGoal,
       },
-      removeIsolated ? isolatedIds : [],
+      useDaily ? [] : removeIsolated ? isolatedIds : [],
       seedToUse,
       useDaily
     );
@@ -510,13 +558,17 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                       className="tabular-nums"
                       style={{color: 'var(--text-muted)'}}
                     >
-                      {selectedRules.length} selected
+                      {enabledSelectedRules.length} selected
                     </span>
                     <button
                       type="button"
                       onClick={() => {
                         setRemoveIsolated(false);
-                        setSelectedRules([...availableRules]);
+                        setSelectedRules(
+                          availableRules.filter(
+                            (id) => oddOneOutAvailability[id]?.enabled
+                          )
+                        );
                       }}
                       className="font-semibold underline-offset-2 hover:underline"
                       style={{color: 'var(--accent)'}}
@@ -601,26 +653,33 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                 >
                   {availableRules.map((id) => {
                     const def = RULES[id];
-                    const checked = selectedRules.includes(id);
+                    const avail = oddOneOutAvailability[id];
+                    const isDisabled = !avail.enabled;
+                    const checked = !isDisabled && selectedRules.includes(id);
                     return (
                       <label
                         key={id}
-                        className="w-full min-h-[48px] px-3.5 py-2.5 flex items-start gap-3 text-start cursor-pointer transition-colors"
+                        className="w-full min-h-[48px] px-3.5 py-2.5 flex items-start gap-3 text-start transition-colors"
                         style={{
                           backgroundColor: checked
                             ? 'var(--surface-muted)'
                             : 'transparent',
                           borderColor: 'var(--border)',
+                          opacity: isDisabled ? 0.55 : 1,
+                          cursor: isDisabled ? 'not-allowed' : 'pointer',
                         }}
                       >
                         <input
                           type="checkbox"
                           checked={checked}
-                          onChange={() => toggleMultiRule(id)}
+                          disabled={isDisabled}
+                          onChange={() => {
+                            if (!isDisabled) toggleMultiRule(id);
+                          }}
                           className="mt-1 w-4 h-4 shrink-0"
                           style={{accentColor: 'var(--accent)'}}
                         />
-                        <span className="flex flex-col min-w-0">
+                        <span className="flex flex-col min-w-0 flex-1">
                           <span className="text-sm font-semibold leading-snug">
                             {def.label}
                           </span>
@@ -628,7 +687,9 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                             className="text-xs leading-snug mt-0.5"
                             style={{color: 'var(--text-muted)'}}
                           >
-                            {def.description}
+                            {isDisabled && avail.reason
+                              ? avail.reason
+                              : def.description}
                           </span>
                         </span>
                       </label>
@@ -1030,14 +1091,14 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               </div>
             )}
 
-            {modeId === 'grow' && (
+            {modeId === 'grow' && cappedGrowGoals.length > 0 && (
               <div className="sm:col-span-2">
                 <h2 className="text-sm font-semibold mb-2">
                   Group goal size (countries)
                 </h2>
                 <div className="grid grid-cols-3 gap-1.5">
-                  {GROW_GOAL_OPTIONS.map((goal) => {
-                    const active = growGoal === goal;
+                  {cappedGrowGoals.map((goal) => {
+                    const active = effectiveGrowGoal === goal;
                     return (
                       <button
                         key={goal}
@@ -1121,8 +1182,8 @@ export const StartScreen: React.FC<StartScreenProps> = ({
             >
               {pairsUnavailable && (
                 <p>
-                  Select at least 6 countries in your chosen continents to play
-                  Pairs.
+                  Select at least 6 non-microstate countries in your chosen
+                  continents to play Pairs.
                 </p>
               )}
 
@@ -1135,41 +1196,37 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 
               {growUnavailable && (
                 <p>
-                  No connected group of at least{' '}
-                  <span className="font-semibold tabular-nums">{growGoal}</span>{' '}
-                  countries exists under{' '}
+                  No connected group of at least 2 countries exists under{' '}
                   <span className="font-semibold">
                     {RULES[effectiveRuleId].label}
                   </span>
-                  . Lower the goal size, add continents, or change the rule.
+                  . Add another continent or change the rule.
                 </p>
               )}
 
               {neighborsUnavailable && (
                 <p>
-                  At least 4 countries with a compatible match under{' '}
-                  <span className="font-semibold">
-                    {RULES[effectiveRuleId].label}
-                  </span>{' '}
-                  are required for Neighbors.
+                  No eligible country with land borders exists for{' '}
+                  <span className="font-semibold">{settings.difficulty}</span>{' '}
+                  difficulty in this selection. Try another difficulty or add
+                  another continent.
                 </p>
               )}
 
               {oddOneOutUnavailable && (
                 <p>
-                  {selectedRules.length === 0
-                    ? 'Select at least one rule to play Odd One Out.'
-                    : 'Not enough countries form a group of 3 with an odd decoy for the selected rules. Add another continent or rule.'}
+                  {enabledSelectedRules.length === 0
+                    ? 'Select at least one available rule to play Odd One Out.'
+                    : 'Not enough countries form a unique group of 3 with an odd decoy for the selected rules. Add another continent or rule.'}
                 </p>
               )}
 
               {noConnectedPair && (
                 <p>
-                  No two countries in this selection connect under{' '}
-                  <span className="font-semibold">
-                    {RULES[effectiveRuleId].label}
-                  </span>
-                  . Add another continent.
+                  No valid land-border pair exists for{' '}
+                  <span className="font-semibold">{settings.difficulty}</span>{' '}
+                  difficulty in these continents. Try another difficulty or add
+                  another continent.
                 </p>
               )}
 
@@ -1317,6 +1374,26 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                   </span>
                 </button>
               </div>
+
+              {isDaily && !todayDailyResult && (
+                <p
+                  className="text-xs px-3 py-2 border"
+                  style={{
+                    backgroundColor: 'var(--surface-muted)',
+                    borderColor: 'var(--border)',
+                    borderRadius: 'var(--radius)',
+                    color: 'var(--text-muted)',
+                  }}
+                >
+                  Daily uses fixed settings: all non-Oceania continents, 3
+                  lives, medium difficulty
+                  {modeId === 'odd_one_out'
+                    ? ', and 6 rules (excluding Continent & Population).'
+                    : modeId === 'grow'
+                      ? ', and Land border (goal 6).'
+                      : '.'}
+                </p>
+              )}
 
               {isDaily && todayDailyResult && (
                 <div

@@ -47,7 +47,6 @@ export const ChainView: React.FC<ChainViewProps> = ({
   const [query, setQuery] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
   const [shakeKey, setShakeKey] = useState(0);
-  const [showShortestPath, setShowShortestPath] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -429,61 +428,60 @@ export const ChainView: React.FC<ChainViewProps> = ({
             onPlayAgain={onRestart}
             onChangeMode={onChangeMode}
             extraSummary={
-              <div className="flex flex-col gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowShortestPath((prev) => !prev)}
-                  className="min-h-[44px] px-3 border text-xs font-semibold text-start flex items-center justify-between focus-visible:outline-2 focus-visible:outline-offset-2"
-                  style={{
-                    backgroundColor: 'var(--surface-muted)',
-                    borderColor: 'var(--border)',
-                    borderRadius: 'var(--radius)',
-                    outlineColor: 'var(--accent)',
-                  }}
-                >
-                  <span>
-                    {showShortestPath ? 'Hide shortest path' : 'Show shortest path'}
-                  </span>
-                  <span className="tabular-nums" style={{color: 'var(--text-muted)'}}>
-                    {puzzle.shortestSteps} {puzzle.shortestSteps === 1 ? 'step' : 'steps'}
-                  </span>
-                </button>
-
-                {showShortestPath && (
-                  <div
-                    className="p-3 border flex flex-wrap items-center gap-1.5"
-                    style={{
-                      backgroundColor: 'var(--surface-muted)',
-                      borderColor: 'var(--border)',
-                      borderRadius: 'var(--radius)',
-                    }}
+              <div
+                className="p-3.5 border flex flex-col gap-2.5 text-xs"
+                style={{
+                  backgroundColor: 'var(--surface-muted)',
+                  borderColor: 'var(--border)',
+                  borderRadius: 'var(--radius)',
+                }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className="font-semibold"
+                    style={{color: 'var(--text-muted)'}}
                   >
-                    {puzzle.shortestPath.map((id, idx) => {
-                      const country = COUNTRIES_BY_ID.get(id);
-                      if (!country) return null;
-                      return (
-                        <React.Fragment key={id}>
+                    Shortest path
+                  </span>
+                  <span className="font-semibold tabular-nums">
+                    {puzzle.shortestSteps}{' '}
+                    {puzzle.shortestSteps === 1 ? 'step' : 'steps'} (yours:{' '}
+                    {stepsTaken})
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {puzzle.shortestPath.map((id, idx) => {
+                    const country = COUNTRIES_BY_ID.get(id);
+                    if (!country) return null;
+                    return (
+                      <React.Fragment key={id}>
+                        <span
+                          className="px-2 py-1 border flex items-center gap-1.5 text-xs font-semibold"
+                          style={{
+                            backgroundColor: 'var(--surface)',
+                            borderColor: 'var(--border)',
+                            borderRadius: 'var(--radius)',
+                          }}
+                        >
+                          <CountryFlag
+                            a2={country.a2}
+                            name={getCountryDisplayName(country)}
+                          />
+                          <span>{getCountryDisplayName(country)}</span>
+                        </span>
+                        {idx < puzzle.shortestPath.length - 1 && (
                           <span
-                            className="px-2 py-1 border flex items-center gap-1.5 text-xs font-semibold"
-                            style={{
-                              backgroundColor: 'var(--surface)',
-                              borderColor: 'var(--border)',
-                              borderRadius: 'var(--radius)',
-                            }}
+                            className="text-xs"
+                            style={{color: 'var(--text-muted)'}}
                           >
-                            <CountryFlag a2={country.a2} name={getCountryDisplayName(country)} />
-                            <span>{getCountryDisplayName(country)}</span>
+                            →
                           </span>
-                          {idx < puzzle.shortestPath.length - 1 && (
-                            <span className="text-xs" style={{color: 'var(--text-muted)'}}>
-                              →
-                            </span>
-                          )}
-                        </React.Fragment>
-                      );
-                    })}
-                  </div>
-                )}
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </div>
               </div>
             }
           />

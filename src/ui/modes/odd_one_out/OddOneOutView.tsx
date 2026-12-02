@@ -182,8 +182,9 @@ export const OddOneOutView: React.FC<OddOneOutViewProps> = ({
           style={{color: 'var(--text-muted)'}}
         >
           <span className="truncate">
-            {RULES[puzzle.ruleId].label} · Round{' '}
-            <span className="tabular-nums">{round.roundNumber}</span>
+            Round <span className="tabular-nums">{round.roundNumber}</span> ·{' '}
+            <span className="tabular-nums">{puzzle.selectedRules.length}</span>{' '}
+            {puzzle.selectedRules.length === 1 ? 'rule' : 'rules'}
           </span>
           <div className="flex items-center gap-3 shrink-0">
             {puzzle.status === 'playing' && puzzle.roundsCompleted > 0 && (
@@ -220,7 +221,11 @@ export const OddOneOutView: React.FC<OddOneOutViewProps> = ({
         {puzzle.status !== 'playing' ? (
           <ResultsScreen
             modeTitle="Odd One Out"
-            ruleLabel={RULES[puzzle.ruleId].label}
+            ruleLabel={
+              puzzle.selectedRules.length === 1
+                ? RULES[puzzle.selectedRules[0]].label
+                : `${puzzle.selectedRules.length} rules`
+            }
             result={puzzle.status}
             score={puzzle.score}
             bestScore={bestScore}
@@ -233,32 +238,137 @@ export const OddOneOutView: React.FC<OddOneOutViewProps> = ({
             onPlayAgain={onRestart}
             onChangeMode={onChangeMode}
             extraSummary={
-              <div
-                className="p-3 border flex items-center justify-between text-xs"
-                style={{
-                  backgroundColor: 'var(--surface-muted)',
-                  borderColor: 'var(--border)',
-                  borderRadius: 'var(--radius)',
-                }}
-              >
-                <span style={{color: 'var(--text-muted)'}}>
-                  Rounds solved
-                </span>
-                <span className="font-semibold tabular-nums">
-                  {puzzle.roundsCompleted}
-                </span>
+              <div className="flex flex-col gap-2.5 text-xs">
+                <div
+                  className="p-3 border flex items-center justify-between"
+                  style={{
+                    backgroundColor: 'var(--surface-muted)',
+                    borderColor: 'var(--border)',
+                    borderRadius: 'var(--radius)',
+                  }}
+                >
+                  <span style={{color: 'var(--text-muted)'}}>
+                    Rounds solved
+                  </span>
+                  <span className="font-semibold tabular-nums">
+                    {puzzle.roundsCompleted}
+                  </span>
+                </div>
+
+                <div
+                  className="p-3.5 border flex flex-col gap-2.5"
+                  style={{
+                    backgroundColor: 'var(--surface-muted)',
+                    borderColor: 'var(--border)',
+                    borderRadius: 'var(--radius)',
+                  }}
+                >
+                  <div>
+                    <div
+                      className="font-semibold"
+                      style={{color: 'var(--text-muted)'}}
+                    >
+                      Rule: {RULES[round.ruleId].label}
+                    </div>
+                    <div className="text-sm font-semibold mt-0.5">
+                      {round.propertyLabel}
+                    </div>
+                    <p className="mt-0.5" style={{color: 'var(--text-muted)'}}>
+                      {round.explanation}
+                    </p>
+                  </div>
+
+                  {round.hubId && COUNTRIES_BY_ID.get(round.hubId) && (
+                    <div className="flex items-center gap-2">
+                      <span style={{color: 'var(--text-muted)'}}>Hub:</span>
+                      {(() => {
+                        const hub = COUNTRIES_BY_ID.get(round.hubId!)!;
+                        const hubName = getCountryDisplayName(hub);
+                        return (
+                          <span
+                            className="px-2 py-1 border flex items-center gap-1.5 font-semibold"
+                            style={{
+                              backgroundColor: 'var(--surface)',
+                              borderColor: 'var(--accent)',
+                              borderRadius: 'var(--radius)',
+                            }}
+                          >
+                            <CountryFlag a2={hub.a2} name={hubName} />
+                            <span>{hubName}</span>
+                          </span>
+                        );
+                      })()}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {groupMembers.map((member) => {
+                      const mName = getCountryDisplayName(member);
+                      return (
+                        <span
+                          key={member.id}
+                          className="px-2 py-1 border flex items-center gap-1.5 font-semibold"
+                          style={{
+                            backgroundColor: 'var(--surface)',
+                            borderColor: 'var(--border)',
+                            borderRadius: 'var(--radius)',
+                          }}
+                        >
+                          <CountryFlag a2={member.a2} name={mName} />
+                          <span>{mName}</span>
+                        </span>
+                      );
+                    })}
+                    {COUNTRIES_BY_ID.get(round.oddId) && (() => {
+                      const oddCountry = COUNTRIES_BY_ID.get(round.oddId)!;
+                      const oddName = getCountryDisplayName(oddCountry);
+                      return (
+                        <span
+                          className="px-2 py-1 border flex items-center gap-1.5 font-semibold"
+                          style={{
+                            backgroundColor: 'var(--state-correct)',
+                            borderColor: 'var(--state-correct)',
+                            borderRadius: 'var(--radius)',
+                          }}
+                        >
+                          <CheckIcon className="w-3.5 h-3.5 shrink-0" />
+                          <CountryFlag a2={oddCountry.a2} name={oddName} />
+                          <span>{oddName} (Odd)</span>
+                        </span>
+                      );
+                    })()}
+                  </div>
+                </div>
               </div>
             }
           />
         ) : (
           <>
-            <p className="text-sm" style={{color: 'var(--text-muted)'}}>
-              Three countries share a hidden property under{' '}
-              <span className="font-semibold" style={{color: 'var(--text)'}}>
-                {RULES[puzzle.ruleId].label}
-              </span>
-              . Tap the odd one out.
-            </p>
+            <div className="flex flex-col gap-2">
+              <p className="text-sm" style={{color: 'var(--text-muted)'}}>
+                Three countries share a hidden property from one of these rules.
+                Tap the odd one out.
+              </p>
+              <div
+                aria-label="Possible rules"
+                className="flex flex-wrap gap-1.5"
+              >
+                {puzzle.selectedRules.map((rId) => (
+                  <span
+                    key={rId}
+                    className="px-2.5 py-1 border text-xs font-semibold"
+                    style={{
+                      backgroundColor: 'var(--surface)',
+                      borderColor: 'var(--border)',
+                      borderRadius: 'var(--radius)',
+                      color: 'var(--text-muted)',
+                    }}
+                  >
+                    {RULES[rId].label}
+                  </span>
+                ))}
+              </div>
+            </div>
 
             <div
               ref={gridRef}
@@ -354,7 +464,13 @@ export const OddOneOutView: React.FC<OddOneOutViewProps> = ({
                 <div className="flex items-start gap-2.5">
                   <CheckIcon className="w-5 h-5 shrink-0 mt-0.5" />
                   <div>
-                    <div className="text-sm font-semibold">
+                    <div
+                      className="text-xs font-semibold"
+                      style={{color: 'var(--text-muted)'}}
+                    >
+                      Rule: {RULES[round.ruleId].label}
+                    </div>
+                    <div className="text-sm font-semibold mt-0.5">
                       {round.propertyLabel}
                     </div>
                     <p
@@ -365,6 +481,29 @@ export const OddOneOutView: React.FC<OddOneOutViewProps> = ({
                     </p>
                   </div>
                 </div>
+
+                {round.hubId && COUNTRIES_BY_ID.get(round.hubId) && (
+                  <div className="flex items-center gap-2 text-xs">
+                    <span style={{color: 'var(--text-muted)'}}>Hub:</span>
+                    {(() => {
+                      const hub = COUNTRIES_BY_ID.get(round.hubId!)!;
+                      const hubName = getCountryDisplayName(hub);
+                      return (
+                        <span
+                          className="px-2.5 py-1 border flex items-center gap-1.5 font-semibold"
+                          style={{
+                            backgroundColor: 'var(--surface)',
+                            borderColor: 'var(--accent)',
+                            borderRadius: 'var(--radius)',
+                          }}
+                        >
+                          <CountryFlag a2={hub.a2} name={hubName} />
+                          <span>{hubName}</span>
+                        </span>
+                      );
+                    })()}
+                  </div>
+                )}
 
                 <div className="flex flex-wrap gap-1.5">
                   {groupMembers.map((member) => {

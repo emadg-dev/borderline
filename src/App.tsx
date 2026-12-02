@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {ConfirmDialog} from './components/ConfirmDialog';
+import {CountryFlag} from './components/CountryFlag';
 import {GameBoard} from './components/GameBoard';
 import {SettingsIcon, UndoIcon} from './components/Icons';
 import {SettingsSheet} from './components/SettingsSheet';
@@ -8,6 +9,8 @@ import {TileDetailModal} from './components/TileDetailModal';
 import {
   CONTINENTS,
   RULES,
+  getCountryDisplayName,
+  getDailyBestScoreStorageKey,
   getModeBestScoreStorageKey,
 } from './data';
 import {
@@ -23,6 +26,7 @@ import {type AtlasData, getCachedAtlas, loadWorldAtlas} from './maps/atlas';
 import {
   MODES,
   buildCountryFact,
+  buildDailyModeConfig,
   createValidatedPuzzle,
   getModeById,
   getUtcDateKey,
@@ -139,7 +143,7 @@ function readSavedSetup(): GameSetupConfig {
       winGoal: parsed.winGoal ?? DEFAULT_SETUP.winGoal,
       undoLimit: parsed.undoLimit ?? DEFAULT_SETUP.undoLimit,
       growGoal:
-        parsed.growGoal === 6 || parsed.growGoal === 8 || parsed.growGoal === 12
+        typeof parsed.growGoal === 'number' && parsed.growGoal >= 2
           ? parsed.growGoal
           : DEFAULT_SETUP.growGoal,
     };
@@ -205,6 +209,9 @@ export default function App() {
 
   const [setupConfig, setSetupConfig] = useState<GameSetupConfig>(() =>
     readSavedSetup()
+  );
+  const [activeModeId, setActiveModeId] = useState<ModeId>(
+    () => setupConfig.modeId
   );
   const [previewModeId, setPreviewModeId] = useState<ModeId>(
     () => setupConfig.modeId
@@ -293,45 +300,53 @@ export default function App() {
     }
   }, [atlas, fetchAtlas]);
 
-  const activeRuleId =
-    setupConfig.modeId === 'chain' && chainPuzzle
-      ? chainPuzzle.ruleId
-      : setupConfig.modeId === 'odd_one_out' && oddOneOutPuzzle
-        ? oddOneOutPuzzle.ruleId
-        : setupConfig.modeId === 'neighbors' && neighborsPuzzle
-          ? neighborsPuzzle.ruleId
-          : setupConfig.modeId === 'grow' && growPuzzle
-            ? growPuzzle.ruleId
-            : setupConfig.modeId === 'locate' && locatePuzzle
-              ? locatePuzzle.ruleId
-              : setupConfig.modeId === 'pairs' && pairsPuzzle
-                ? pairsPuzzle.ruleId
-                : game
-                  ? game.ruleId
-                  : setupConfig.ruleId;
+  const activeRuleOrRules: RuleId | readonly RuleId[] | 'none' =
+    activeModeId === 'chain'
+      ? chainPuzzle
+        ? chainPuzzle.ruleId
+        : 'land_border'
+      : activeModeId === 'odd_one_out'
+        ? oddOneOutPuzzle
+          ? oddOneOutPuzzle.selectedRules
+          : (setupConfig.selectedRules ?? [])
+        : activeModeId === 'neighbors'
+          ? neighborsPuzzle
+            ? neighborsPuzzle.ruleId
+            : 'land_border'
+          : activeModeId === 'grow'
+            ? growPuzzle
+              ? growPuzzle.ruleId
+              : setupConfig.ruleId
+            : activeModeId === 'locate' || activeModeId === 'pairs'
+              ? 'none'
+              : game
+                ? game.ruleId
+                : setupConfig.ruleId;
 
   const activeContinents =
-    setupConfig.modeId === 'chain' && chainPuzzle
+    activeModeId === 'chain' && chainPuzzle
       ? chainPuzzle.selectedContinents
-      : setupConfig.modeId === 'odd_one_out' && oddOneOutPuzzle
+      : activeModeId === 'odd_one_out' && oddOneOutPuzzle
         ? oddOneOutPuzzle.selectedContinents
-        : setupConfig.modeId === 'neighbors' && neighborsPuzzle
+        : activeModeId === 'neighbors' && neighborsPuzzle
           ? neighborsPuzzle.selectedContinents
-          : setupConfig.modeId === 'grow' && growPuzzle
+          : activeModeId === 'grow' && growPuzzle
             ? growPuzzle.selectedContinents
-            : setupConfig.modeId === 'locate' && locatePuzzle
+            : activeModeId === 'locate' && locatePuzzle
               ? locatePuzzle.selectedContinents
-              : setupConfig.modeId === 'pairs' && pairsPuzzle
+              : activeModeId === 'pairs' && pairsPuzzle
                 ? pairsPuzzle.selectedContinents
                 : game
                   ? game.selectedContinents
                   : setupConfig.selectedContinents;
 
-  const bestKey = getModeBestScoreStorageKey(
-    setupConfig.modeId,
-    activeRuleId,
-    activeContinents
-  );
+  const bestKey = isDailyRun
+    ? getDailyBestScoreStorageKey(activeModeId)
+    : getModeBestScoreStorageKey(
+        activeModeId,
+        activeRuleOrRules,
+        activeContinents
+      );
 
   const [bestScore, setBestScore] = useState<number>(() =>
     readBestScore(bestKey)
@@ -369,7 +384,7 @@ export default function App() {
       });
       setStats(nextStats);
 
-      if (isDailyRun) {
+      if (isDailyRun && getModeById(params.modeId)?.capabilities.daily) {
         const modeDef = getModeById(params.modeId);
         const entry: DailyResult = {
           dateKey: getUtcDateKey(),
@@ -471,7 +486,10 @@ export default function App() {
       recordCompletedRun({
         runId: activeRunId,
         modeId: 'odd_one_out',
-        ruleId: oddOneOutPuzzle.ruleId,
+        ruleId:
+          oddOneOutPuzzle.selectedRules.length === 1
+            ? oddOneOutPuzzle.selectedRules[0]
+            : null,
         won: oddOneOutPuzzle.status === 'won',
         score: oddOneOutPuzzle.score,
         mistakesUsed: oddOneOutPuzzle.mistakesUsed,
@@ -590,81 +608,87 @@ export default function App() {
     }
   }, [pairsPuzzle, bestScore, bestKey, activeRunId, recordCompletedRun]);
 
-  const handleSettingsChange = useCallback((next: UserSettings) => {
-    setUserSettings(next);
-    writeSavedSettings(next);
-    setGame((prev) => {
-      if (!prev) return prev;
-      const updated: GameState = {
-        ...prev,
-        smartSpawn: next.smartSpawn,
-        strictRule: next.strictRule,
-        wildcardEnabled: next.wildcardEnabled,
-      };
-      return {
-        ...updated,
-        isGameOver: !canAnyMove(updated),
-      };
-    });
-    setChainPuzzle((prev) => {
-      if (!prev || prev.status !== 'playing') return prev;
-      const out = isOutOfLives(prev.mistakesUsed, next.mistakesAllowed);
-      return {
-        ...prev,
-        freeUndoEnabled: next.chainFreeUndo,
-        hintLimit: next.modeHints,
-        mistakesAllowed: next.mistakesAllowed,
-        status: out ? 'lost' : prev.status,
-      };
-    });
-    setOddOneOutPuzzle((prev) => {
-      if (!prev || prev.status !== 'playing') return prev;
-      const out = isOutOfLives(prev.mistakesUsed, next.mistakesAllowed);
-      return {
-        ...prev,
-        mistakesAllowed: next.mistakesAllowed,
-        status: out ? 'lost' : prev.status,
-      };
-    });
-    setNeighborsPuzzle((prev) => {
-      if (!prev || prev.status !== 'playing') return prev;
-      const out = isOutOfLives(prev.mistakesUsed, next.mistakesAllowed);
-      return {
-        ...prev,
-        showCount: next.neighborsShowCount,
-        mistakesAllowed: next.mistakesAllowed,
-        status: out ? 'lost' : prev.status,
-      };
-    });
-    setGrowPuzzle((prev) => {
-      if (!prev || prev.status !== 'playing') return prev;
-      const out = isOutOfLives(prev.mistakesUsed, next.mistakesAllowed);
-      return {
-        ...prev,
-        mistakesAllowed: next.mistakesAllowed,
-        status: out ? 'lost' : prev.status,
-      };
-    });
-    setLocatePuzzle((prev) => {
-      if (!prev || prev.status !== 'playing') return prev;
-      const out = isOutOfLives(prev.mistakesUsed, next.mistakesAllowed);
-      return {
-        ...prev,
-        mistakesAllowed: next.mistakesAllowed,
-        status: out ? 'lost' : prev.status,
-      };
-    });
-    setPairsPuzzle((prev) => {
-      if (!prev || prev.status !== 'playing') return prev;
-      const out = isOutOfLives(prev.mistakesUsed, next.mistakesAllowed);
-      return {
-        ...prev,
-        cardFace: next.pairsCardFace,
-        mistakesAllowed: next.mistakesAllowed,
-        status: out ? 'lost' : prev.status,
-      };
-    });
-  }, []);
+  const handleSettingsChange = useCallback(
+    (next: UserSettings) => {
+      setUserSettings(next);
+      writeSavedSettings(next);
+      setGame((prev) => {
+        if (!prev) return prev;
+        const updated: GameState = {
+          ...prev,
+          smartSpawn: next.smartSpawn,
+          strictRule: next.strictRule,
+          wildcardEnabled: next.wildcardEnabled,
+        };
+        return {
+          ...updated,
+          isGameOver: !canAnyMove(updated),
+        };
+      });
+      if (isDailyRun) return;
+      setChainPuzzle((prev) => {
+        if (!prev || prev.status !== 'playing') return prev;
+        const out = isOutOfLives(prev.mistakesUsed, next.mistakesAllowed);
+        return {
+          ...prev,
+          freeUndoEnabled: next.chainFreeUndo,
+          hintLimit: next.modeHints,
+          mistakesAllowed: next.mistakesAllowed,
+          status: out ? 'lost' : prev.status,
+        };
+      });
+      setOddOneOutPuzzle((prev) => {
+        if (!prev || prev.status !== 'playing') return prev;
+        const out = isOutOfLives(prev.mistakesUsed, next.mistakesAllowed);
+        return {
+          ...prev,
+          mistakesAllowed: next.mistakesAllowed,
+          status: out ? 'lost' : prev.status,
+        };
+      });
+      setNeighborsPuzzle((prev) => {
+        if (!prev || prev.status !== 'playing') return prev;
+        const out = isOutOfLives(prev.mistakesUsed, next.mistakesAllowed);
+        return {
+          ...prev,
+          showCount: next.neighborsShowCount,
+          mistakesAllowed: next.mistakesAllowed,
+          status: out ? 'lost' : prev.status,
+        };
+      });
+      setGrowPuzzle((prev) => {
+        if (!prev || prev.status !== 'playing') return prev;
+        const out = isOutOfLives(prev.mistakesUsed, next.mistakesAllowed);
+        return {
+          ...prev,
+          hintLimit: next.modeHints,
+          mistakesAllowed: next.mistakesAllowed,
+          status: out ? 'lost' : prev.status,
+        };
+      });
+      setLocatePuzzle((prev) => {
+        if (!prev || prev.status !== 'playing') return prev;
+        const out = isOutOfLives(prev.mistakesUsed, next.mistakesAllowed);
+        return {
+          ...prev,
+          hintLimit: next.modeHints,
+          mistakesAllowed: next.mistakesAllowed,
+          status: out ? 'lost' : prev.status,
+        };
+      });
+      setPairsPuzzle((prev) => {
+        if (!prev || prev.status !== 'playing') return prev;
+        const out = isOutOfLives(prev.mistakesUsed, next.mistakesAllowed);
+        return {
+          ...prev,
+          cardFace: next.pairsCardFace,
+          mistakesAllowed: next.mistakesAllowed,
+          status: out ? 'lost' : prev.status,
+        };
+      });
+    },
+    [isDailyRun]
+  );
 
   const startGameWithConfig = useCallback(
     (
@@ -674,12 +698,19 @@ export default function App() {
       isDaily = false
     ) => {
       if (!atlas) return;
-      writeSavedSetup(config);
-      setSetupConfig(config);
-      setPreviewModeId(config.modeId);
-      setExcludedIds(excludedCountryIds);
+      const modeDef = getModeById(config.modeId);
+      const effectiveIsDaily = Boolean(isDaily && modeDef?.capabilities.daily);
 
-      const excludedSet = new Set(excludedCountryIds);
+      if (!effectiveIsDaily) {
+        writeSavedSetup(config);
+        setSetupConfig(config);
+        setExcludedIds(excludedCountryIds);
+      }
+      setActiveModeId(config.modeId);
+      setPreviewModeId(config.modeId);
+
+      const effectiveExcluded = effectiveIsDaily ? [] : excludedCountryIds;
+      const excludedSet = new Set(effectiveExcluded);
       const allowedCountryIds = atlas.matchedCountryIds.filter(
         (id) => !excludedSet.has(id)
       );
@@ -689,12 +720,16 @@ export default function App() {
       setConfirmRestartOpen(false);
       setConfirmSetupOpen(false);
       setModeIsNewBest(false);
-      setIsDailyRun(isDaily);
+      setIsDailyRun(effectiveIsDaily);
       setDailyShareText(undefined);
       setViewingDailyResult(null);
       setActiveRunId((id) => id + 1);
 
-      const modeDef = getModeById(config.modeId);
+      const dailyModeConfig = effectiveIsDaily
+        ? buildDailyModeConfig(config.modeId, allowedCountryIds)
+        : null;
+      const seedForRun = dailyModeConfig?.seed ?? customSeed;
+
       const effectiveRuleId: RuleId =
         modeDef?.capabilities.fixedRule ??
         (modeDef?.capabilities.excludedRules?.includes(config.ruleId)
@@ -704,19 +739,19 @@ export default function App() {
       if (config.modeId === 'chain') {
         const validated = createValidatedPuzzle(
           CHAIN_MODE,
-          {
+          dailyModeConfig ?? {
             selectedContinents: config.selectedContinents,
             ruleId: effectiveRuleId,
             ruleSettings: config.ruleSettings,
             allowedCountryIds,
-            excludedCountryIds,
+            excludedCountryIds: effectiveExcluded,
             mistakesAllowed: userSettings.mistakesAllowed,
             difficulty: userSettings.difficulty,
             hintLimit: userSettings.modeHints,
             chainFreeUndo: userSettings.chainFreeUndo,
-            seed: customSeed,
+            seed: seedForRun,
           },
-          customSeed
+          seedForRun
         );
         setGame(null);
         setOddOneOutPuzzle(null);
@@ -732,18 +767,18 @@ export default function App() {
       if (config.modeId === 'odd_one_out') {
         const validated = createValidatedPuzzle(
           ODD_ONE_OUT_MODE,
-          {
+          dailyModeConfig ?? {
             selectedContinents: config.selectedContinents,
             ruleId: config.selectedRules?.[0] ?? effectiveRuleId,
             selectedRules: config.selectedRules,
             ruleSettings: config.ruleSettings,
             allowedCountryIds,
-            excludedCountryIds,
+            excludedCountryIds: effectiveExcluded,
             mistakesAllowed: userSettings.mistakesAllowed,
             difficulty: userSettings.difficulty,
-            seed: customSeed,
+            seed: seedForRun,
           },
-          customSeed
+          seedForRun
         );
         setGame(null);
         setChainPuzzle(null);
@@ -759,18 +794,18 @@ export default function App() {
       if (config.modeId === 'neighbors') {
         const validated = createValidatedPuzzle(
           NEIGHBORS_MODE,
-          {
+          dailyModeConfig ?? {
             selectedContinents: config.selectedContinents,
             ruleId: effectiveRuleId,
             ruleSettings: config.ruleSettings,
             allowedCountryIds,
-            excludedCountryIds,
+            excludedCountryIds: effectiveExcluded,
             mistakesAllowed: userSettings.mistakesAllowed,
             difficulty: userSettings.difficulty,
             neighborsShowCount: userSettings.neighborsShowCount,
-            seed: customSeed,
+            seed: seedForRun,
           },
-          customSeed
+          seedForRun
         );
         setGame(null);
         setChainPuzzle(null);
@@ -786,18 +821,19 @@ export default function App() {
       if (config.modeId === 'grow') {
         const validated = createValidatedPuzzle(
           GROW_MODE,
-          {
+          dailyModeConfig ?? {
             selectedContinents: config.selectedContinents,
             ruleId: effectiveRuleId,
             ruleSettings: config.ruleSettings,
             allowedCountryIds,
-            excludedCountryIds,
+            excludedCountryIds: effectiveExcluded,
             mistakesAllowed: userSettings.mistakesAllowed,
             difficulty: userSettings.difficulty,
+            hintLimit: userSettings.modeHints,
             growGoal: config.growGoal ?? DEFAULT_GROW_GOAL,
-            seed: customSeed,
+            seed: seedForRun,
           },
-          customSeed
+          seedForRun
         );
         setGame(null);
         setChainPuzzle(null);
@@ -813,17 +849,18 @@ export default function App() {
       if (config.modeId === 'locate') {
         const validated = createValidatedPuzzle(
           LOCATE_MODE,
-          {
+          dailyModeConfig ?? {
             selectedContinents: config.selectedContinents,
             ruleId: config.ruleId,
             ruleSettings: config.ruleSettings,
             allowedCountryIds,
-            excludedCountryIds,
+            excludedCountryIds: effectiveExcluded,
             mistakesAllowed: userSettings.mistakesAllowed,
             difficulty: userSettings.difficulty,
-            seed: customSeed,
+            hintLimit: userSettings.modeHints,
+            seed: seedForRun,
           },
-          customSeed
+          seedForRun
         );
         setGame(null);
         setChainPuzzle(null);
@@ -839,18 +876,18 @@ export default function App() {
       if (config.modeId === 'pairs') {
         const validated = createValidatedPuzzle(
           PAIRS_MODE,
-          {
+          dailyModeConfig ?? {
             selectedContinents: config.selectedContinents,
             ruleId: config.ruleId,
             ruleSettings: config.ruleSettings,
             allowedCountryIds,
-            excludedCountryIds,
+            excludedCountryIds: effectiveExcluded,
             mistakesAllowed: userSettings.mistakesAllowed,
             difficulty: userSettings.difficulty,
             pairsCardFace: userSettings.pairsCardFace,
-            seed: customSeed,
+            seed: seedForRun,
           },
-          customSeed
+          seedForRun
         );
         setGame(null);
         setChainPuzzle(null);
@@ -1043,9 +1080,9 @@ export default function App() {
   }
 
   if (screen === 'dailyResult' && viewingDailyResult) {
-    const modeBest =
-      stats.byMode[viewingDailyResult.modeId]?.bestScore ??
-      viewingDailyResult.score;
+    const modeDailyBest = readBestScore(
+      getDailyBestScoreStorageKey(viewingDailyResult.modeId)
+    );
     return (
       <div
         className="min-h-dvh flex flex-col items-center px-4 py-6 sm:py-8"
@@ -1096,7 +1133,7 @@ export default function App() {
             ruleLabel={viewingDailyResult.ruleLabel ?? 'No merge rule'}
             result={viewingDailyResult.result}
             score={viewingDailyResult.score}
-            bestScore={Math.max(modeBest, viewingDailyResult.score)}
+            bestScore={Math.max(modeDailyBest, viewingDailyResult.score)}
             isDaily
             dailyShareText={buildDailyShareText(viewingDailyResult)}
             mistakesUsed={viewingDailyResult.mistakesUsed}
@@ -1157,7 +1194,7 @@ export default function App() {
     );
   }
 
-  if (setupConfig.modeId === 'chain' && chainPuzzle && atlas) {
+  if (activeModeId === 'chain' && chainPuzzle && atlas) {
     return (
       <>
         <ChainView
@@ -1235,7 +1272,7 @@ export default function App() {
     );
   }
 
-  if (setupConfig.modeId === 'odd_one_out' && oddOneOutPuzzle && atlas) {
+  if (activeModeId === 'odd_one_out' && oddOneOutPuzzle && atlas) {
     return (
       <>
         <OddOneOutView
@@ -1307,7 +1344,7 @@ export default function App() {
     );
   }
 
-  if (setupConfig.modeId === 'neighbors' && neighborsPuzzle && atlas) {
+  if (activeModeId === 'neighbors' && neighborsPuzzle && atlas) {
     return (
       <>
         <NeighborsView
@@ -1385,7 +1422,7 @@ export default function App() {
     );
   }
 
-  if (setupConfig.modeId === 'grow' && growPuzzle && atlas) {
+  if (activeModeId === 'grow' && growPuzzle && atlas) {
     return (
       <>
         <GrowView
@@ -1463,7 +1500,7 @@ export default function App() {
     );
   }
 
-  if (setupConfig.modeId === 'locate' && locatePuzzle && atlas) {
+  if (activeModeId === 'locate' && locatePuzzle && atlas) {
     return (
       <>
         <LocateView
@@ -1535,7 +1572,7 @@ export default function App() {
     );
   }
 
-  if (setupConfig.modeId === 'pairs' && pairsPuzzle && atlas) {
+  if (activeModeId === 'pairs' && pairsPuzzle && atlas) {
     return (
       <>
         <PairsView
@@ -1753,21 +1790,109 @@ export default function App() {
           </div>
         </div>
 
-        {isDailyRun && (showWinDialog || showGameOverDialog) ? (
+        {showWinDialog || showGameOverDialog ? (
           <ResultsScreen
             modeTitle="Merge"
             ruleLabel={RULES[game.ruleId].label}
             result={game.hasWon ? 'won' : 'lost'}
+            heading={
+              showWinDialog
+                ? `Goal reached: ${game.winGoal} countries`
+                : 'No moves left'
+            }
             score={game.score}
             bestScore={bestScore}
             isNewBest={game.score >= bestScore && game.score > 0}
-            isDaily
-            dailyShareText={dailyShareText}
             mistakesUsed={0}
             mistakesAllowed={userSettings.mistakesAllowed}
+            showMistakes={false}
             didYouKnow={mergeDidYouKnow}
+            playAgainLabel="New game"
+            extraAction={
+              showWinDialog
+                ? {label: 'Keep playing', onClick: handleKeepPlaying}
+                : undoAvailable
+                  ? {label: 'Undo last move', onClick: handleUndo}
+                  : undefined
+            }
             onPlayAgain={handleNewGame}
             onChangeMode={handleReturnToSetup}
+            extraSummary={
+              <div className="flex flex-col gap-2.5 text-xs">
+                <div
+                  className="p-3 border flex items-center justify-between"
+                  style={{
+                    backgroundColor: 'var(--surface-muted)',
+                    borderColor: 'var(--border)',
+                    borderRadius: 'var(--radius)',
+                  }}
+                >
+                  <span style={{color: 'var(--text-muted)'}}>
+                    Largest group
+                  </span>
+                  <span className="font-semibold tabular-nums">
+                    {largestGroup}{' '}
+                    {largestGroup === 1 ? 'country' : 'countries'}
+                  </span>
+                </div>
+
+                {(() => {
+                  const mergedGroups = [...mergeBoardTiles]
+                    .filter((t) => t.countries.length > 1)
+                    .sort((a, b) => b.countries.length - a.countries.length);
+                  if (mergedGroups.length === 0) return null;
+                  return (
+                    <div
+                      className="p-3.5 border flex flex-col gap-2"
+                      style={{
+                        backgroundColor: 'var(--surface-muted)',
+                        borderColor: 'var(--border)',
+                        borderRadius: 'var(--radius)',
+                      }}
+                    >
+                      <span
+                        className="font-semibold"
+                        style={{color: 'var(--text-muted)'}}
+                      >
+                        Merged groups and reasons
+                      </span>
+                      <div className="flex flex-col gap-1.5">
+                        {mergedGroups.map((tile) => (
+                          <div
+                            key={tile.uid}
+                            className="p-2.5 border flex flex-col gap-1.5"
+                            style={{
+                              backgroundColor: 'var(--surface)',
+                              borderColor: 'var(--border)',
+                              borderRadius: 'var(--radius)',
+                            }}
+                          >
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {tile.countries.map((c) => {
+                                const name = getCountryDisplayName(c);
+                                return (
+                                  <span
+                                    key={c.id}
+                                    className="inline-flex items-center gap-1 font-semibold"
+                                  >
+                                    <CountryFlag a2={c.a2} name={name} />
+                                    <span>{name}</span>
+                                  </span>
+                                );
+                              })}
+                            </div>
+                            <div style={{color: 'var(--text-muted)'}}>
+                              {tile.lastMergeReason ??
+                                `Merged under ${RULES[game.ruleId].label}`}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+            }
           />
         ) : (
           <>
@@ -1843,28 +1968,6 @@ export default function App() {
         onPrimary={handleReturnToSetup}
         onSecondary={() => setConfirmSetupOpen(false)}
         onClose={() => setConfirmSetupOpen(false)}
-      />
-
-      <ConfirmDialog
-        open={!isDailyRun && showWinDialog}
-        title={`Goal reached: ${game.winGoal} countries`}
-        description={`You built a group of ${game.winGoal} countries. Keep playing for a higher score or start a new game.`}
-        primaryLabel="Keep playing"
-        secondaryLabel="New game"
-        onPrimary={handleKeepPlaying}
-        onSecondary={handleNewGame}
-        onClose={handleKeepPlaying}
-      />
-
-      <ConfirmDialog
-        open={!isDailyRun && showGameOverDialog}
-        title="No moves left"
-        description={`Final score: ${game.score}. No adjacent tiles can merge under ${RULES[game.ruleId].label}.`}
-        primaryLabel="New game"
-        secondaryLabel={undoAvailable ? 'Undo' : 'Change setup'}
-        onPrimary={handleNewGame}
-        onSecondary={undoAvailable ? handleUndo : handleReturnToSetup}
-        onClose={handleNewGame}
       />
     </div>
   );

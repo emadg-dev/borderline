@@ -1,5 +1,6 @@
 import {
   CONTINENTS,
+  COUNTRIES,
   COUNTRIES_BY_ID,
   GROUPS,
   RULES,
@@ -7,15 +8,15 @@ import {
   getCountryDisplayName,
 } from '../../data';
 import {getPoolCountriesForSelection} from '../../game/poolValidation';
-import {getPopulationTierIndex} from '../../rules/populationTier';
 import {compatible} from '../../rules';
+import {getPopulationTierIndex} from '../../rules/populationTier';
 import type {
+  Continent,
   Country,
   Difficulty,
   RuleId,
   RuleSettings,
 } from '../../types/game';
-import {getCompatibilityGraph} from '../graph';
 import {recordMistake} from '../lives';
 import {createSeededRng, type SeededRng} from '../rng';
 import type {
@@ -27,14 +28,18 @@ import type {
 
 export interface PropertyBucket {
   key: string;
+  ruleId: RuleId;
   label: string;
   explanation: string;
   memberIds: string[];
+  hubId?: string;
 }
 
 export interface OddOneOutRound {
   roundNumber: number;
+  ruleId: RuleId;
   bucketKey: string;
+  hubId?: string;
   tileIds: string[];
   memberIds: string[];
   oddId: string;
@@ -47,6 +52,7 @@ export interface OddOneOutRound {
 
 export interface OddOneOutPuzzle extends BasePuzzle {
   modeId: 'odd_one_out';
+  selectedRules: RuleId[];
   difficulty: Difficulty;
   roundsCompleted: number;
   correctFirstTry: number;
@@ -59,6 +65,11 @@ export type OddOneOutAction =
   | {type: 'pick'; countryId: string}
   | {type: 'nextRound'}
   | {type: 'finish'};
+
+export interface RuleAvailability {
+  enabled: boolean;
+  reason?: string;
+}
 
 const FLAG_COLOR_NAMES: Record<string, string> = {
   R: 'red',
@@ -98,6 +109,7 @@ export function buildPropertyBuckets(
         if (memberIds.length >= 3) {
           buckets.push({
             key: `lang:${key}`,
+            ruleId: 'language',
             label: entry.label,
             explanation: `All three share ${entry.label}.`,
             memberIds,
@@ -115,6 +127,7 @@ export function buildPropertyBuckets(
         if (memberIds.length >= 3) {
           buckets.push({
             key: `org:${key}`,
+            ruleId: 'organization',
             label: entry.label,
             explanation: `All three are members of ${entry.label}.`,
             memberIds,
@@ -130,6 +143,7 @@ export function buildPropertyBuckets(
         if (memberIds.length >= 3) {
           buckets.push({
             key: `cur-exact:${key}`,
+            ruleId: 'currency',
             label: entry.label,
             explanation: `All three use the ${entry.label}.`,
             memberIds,
@@ -142,6 +156,7 @@ export function buildPropertyBuckets(
           if (memberIds.length >= 3) {
             buckets.push({
               key: `cur-fam:${key}`,
+              ruleId: 'currency',
               label: `${entry.label} currency`,
               explanation: `All three use a ${entry.label.toLowerCase()} currency.`,
               memberIds,
@@ -160,6 +175,7 @@ export function buildPropertyBuckets(
         if (memberIds.length >= 3) {
           buckets.push({
             key: `cont:${cont}`,
+            ruleId: 'continent',
             label: cont,
             explanation: `All three are located in ${cont}.`,
             memberIds,
@@ -182,6 +198,7 @@ export function buildPropertyBuckets(
         if (memberIds.length >= 3) {
           buckets.push({
             key: `cap:${letter}`,
+            ruleId: 'capital_initial',
             label: `Capitals starting with ${letter}`,
             explanation: `All three capitals start with ${letter}.`,
             memberIds,
@@ -213,6 +230,7 @@ export function buildPropertyBuckets(
           const tierLabel = labels[tier] ?? `Tier ${tier + 1}`;
           buckets.push({
             key: `pop:${tier}`,
+            ruleId: 'population_tier',
             label: `${tierLabel} population`,
             explanation: `All three are in the ${tierLabel} population tier.`,
             memberIds,
@@ -223,26 +241,19 @@ export function buildPropertyBuckets(
     }
 
     case 'flag_colors': {
-      const minShared = Math.max(
-        1,
-        Math.min(3, ruleSettings.minSharedColors || 2)
-      );
+      // Flag colors bucket uses a specific pair of colors shared by all three
       const colorCodes = Object.keys(FLAG_COLOR_NAMES);
-      const combos = getColorCombinations(colorCodes, minShared);
+      const combos = getColorCombinations(colorCodes, 2);
       for (const combo of combos) {
         const memberIds = poolCountries
           .filter((c) => combo.every((code) => c.flag.includes(code)))
           .map((c) => c.id);
         if (memberIds.length >= 3) {
           const names = combo.map((c) => FLAG_COLOR_NAMES[c]);
-          const joined =
-            names.length === 1
-              ? names[0]
-              : names.length === 2
-                ? `${names[0]} and ${names[1]}`
-                : `${names[0]}, ${names[1]}, and ${names[2]}`;
+          const joined = `${names[0]} and ${names[1]}`;
           buckets.push({
             key: `flag:${combo.join('')}`,
+            ruleId: 'flag_colors',
             label: `Flag colors: ${joined}`,
             explanation: `All three flags include ${joined}.`,
             memberIds,
@@ -253,54 +264,25 @@ export function buildPropertyBuckets(
     }
 
     case 'land_border': {
-      const graph = getCompatibilityGraph(
-        poolCountries,
-        'land_border',
-        ruleSettings
-      );
-      const seenTriples = new Set<string>();
-
-      for (const aId of graph.poolIds) {
-        const neighborsA = graph.adjacency.get(aId) ?? [];
-        const neighborsASet = new Set(neighborsA);
-        for (let i = 0; i < neighborsA.length; i++) {
-          const bId = neighborsA[i];
-          if (bId <= aId) continue;
-          for (let j = i + 1; j < neighborsA.length; j++) {
-            const cId = neighborsA[j];
-            if (cId <= bId) continue;
-            const neighborsB = graph.adjacency.get(bId) ?? [];
-            if (neighborsB.includes(cId) && neighborsASet.has(cId)) {
-              const triple = [aId, bId, cId].sort();
-              const key = `tri:${triple.join('-')}`;
-              if (!seenTriples.has(key)) {
-                seenTriples.add(key);
-                buckets.push({
-                  key,
-                  label: 'Mutually bordering trio',
-                  explanation: 'All three mutually share land borders.',
-                  memberIds: triple,
-                });
-              }
-            }
-          }
-        }
-      }
-
-      // Fallback if pool has no land-border triangles: countries sharing a common border hub
-      if (buckets.length === 0) {
-        for (const hubId of graph.poolIds) {
-          const neighbors = [...(graph.adjacency.get(hubId) ?? [])];
-          if (neighbors.length >= 3) {
-            const hubCountry = COUNTRIES_BY_ID.get(hubId);
-            const hubName = hubCountry ? getCountryDisplayName(hubCountry) : hubId;
-            buckets.push({
-              key: `hub:${hubId}`,
-              label: `Borders ${hubName}`,
-              explanation: `All three share a land border with ${hubName}.`,
-              memberIds: neighbors,
-            });
-          }
+      // Bucket = all countries in the pool that border one hub country
+      for (const hub of COUNTRIES) {
+        const memberIds = poolCountries
+          .filter(
+            (c) =>
+              c.id !== hub.id &&
+              compatible(c, hub, 'land_border', ruleSettings)
+          )
+          .map((c) => c.id);
+        if (memberIds.length >= 3) {
+          const hubName = getCountryDisplayName(hub);
+          buckets.push({
+            key: `hub:${hub.id}`,
+            ruleId: 'land_border',
+            label: `Borders ${hubName}`,
+            explanation: `All three share a land border with ${hubName}.`,
+            memberIds,
+            hubId: hub.id,
+          });
         }
       }
       break;
@@ -310,40 +292,51 @@ export function buildPropertyBuckets(
   return buckets;
 }
 
-function isAmbiguousDecoy(
-  odd: Country,
-  members: Country[],
-  bucket: PropertyBucket,
+export function getOddOneOutRuleAvailability(
+  poolCountries: readonly Country[],
+  selectedContinents: readonly Continent[],
   ruleId: RuleId,
   ruleSettings: RuleSettings
-): boolean {
-  if (bucket.memberIds.includes(odd.id)) {
-    return true;
+): RuleAvailability {
+  if (ruleId === 'continent' && selectedContinents.length <= 1) {
+    return {
+      enabled: false,
+      reason: 'Select at least 2 continents.',
+    };
+  }
+  if (poolCountries.length < 4) {
+    return {
+      enabled: false,
+      reason: 'Needs at least 4 countries in pool.',
+    };
+  }
+  if (
+    ruleId === 'organization' &&
+    ruleSettings.activeOrganizations.length === 0
+  ) {
+    return {
+      enabled: false,
+      reason: 'No active organizations selected.',
+    };
   }
 
-  // Ensure the odd country is not simultaneously compatible with >= 2 of the 3 members
-  // in a way that could form an alternative valid 3-country property group.
-  let compatCount = 0;
-  for (const member of members) {
-    if (compatible(odd, member, ruleId, ruleSettings)) {
-      compatCount++;
-    }
+  const buckets = buildPropertyBuckets(poolCountries, ruleId, ruleSettings);
+  const hasPlayableBucket = buckets.some((bucket) => {
+    if (bucket.memberIds.length < 3) return false;
+    const memberSet = new Set(bucket.memberIds);
+    return poolCountries.some(
+      (c) => !memberSet.has(c.id) && c.id !== bucket.hubId
+    );
+  });
+
+  if (!hasPlayableBucket) {
+    return {
+      enabled: false,
+      reason: 'Needs 3+ matching and 1 non-matching country in pool.',
+    };
   }
 
-  if (ruleId === 'land_border') {
-    // For land_border trios, reject decoys that border 2+ members (could form a second trio)
-    // or border the hub in hub mode.
-    if (bucket.key.startsWith('hub:')) {
-      const hubId = bucket.key.slice(4);
-      if (odd.id === hubId || odd.b.includes(hubId)) return true;
-    }
-    return compatCount >= 2;
-  }
-
-  // For bucketed property rules (language, organization, currency, continent, flag_colors,
-  // capital_initial, population_tier), reject decoys compatible with >= 2 members
-  // to avoid alternate ambiguous 3-of-4 interpretations.
-  return compatCount >= 2;
+  return {enabled: true};
 }
 
 function getTargetTier(
@@ -359,33 +352,62 @@ function getTargetTier(
   return roundNumber <= 1 ? 'medium' : 'hard';
 }
 
-function scoreMemberFame(country: Country, targetTier: 'easy' | 'medium' | 'hard'): number {
-  // Higher score = better match for targetTier.
-  // Easy prefers larger population (more famous); hard prefers smaller population (less famous).
-  const logPop = Math.log10(Math.max(0.05, country.pop));
-  if (targetTier === 'easy') return logPop;
-  if (targetTier === 'hard') return -logPop;
-  return -Math.abs(logPop - 1.1);
+function scoreCountryFamiliarity(
+  country: Country,
+  targetTier: 'easy' | 'medium' | 'hard'
+): number {
+  const familiarity =
+    Math.log10(Math.max(0.05, country.pop)) + country.b.length * 0.2;
+  if (targetTier === 'easy') return familiarity;
+  if (targetTier === 'hard') return -familiarity;
+  return -Math.abs(familiarity - 1.5);
 }
 
-function generateRound(
+function hasUniqueBucketForTiles(
+  tileIds: readonly string[],
+  expectedBucketKey: string,
+  allBucketSets: ReadonlyArray<{key: string; memberSet: ReadonlySet<string>}>
+): boolean {
+  let matchCount = 0;
+  let matchedExpected = false;
+
+  for (const entry of allBucketSets) {
+    let inBucket = 0;
+    for (const id of tileIds) {
+      if (entry.memberSet.has(id)) {
+        inBucket++;
+      }
+    }
+    if (inBucket === 3) {
+      matchCount++;
+      if (entry.key === expectedBucketKey) {
+        matchedExpected = true;
+      }
+      if (matchCount > 1) {
+        return false;
+      }
+    }
+  }
+
+  return matchCount === 1 && matchedExpected;
+}
+
+function generateRoundForRule(
   poolCountries: readonly Country[],
   ruleId: RuleId,
-  ruleSettings: RuleSettings,
+  bucketsForRule: readonly PropertyBucket[],
+  allBucketSets: ReadonlyArray<{key: string; memberSet: ReadonlySet<string>}>,
   difficulty: Difficulty,
   roundNumber: number,
   usedBucketKeys: readonly string[],
   rng: SeededRng
 ): OddOneOutRound | null {
-  if (poolCountries.length < 4) return null;
-
-  const allBuckets = buildPropertyBuckets(poolCountries, ruleId, ruleSettings);
-  if (allBuckets.length === 0) return null;
+  if (poolCountries.length < 4 || bucketsForRule.length === 0) return null;
 
   const usedSet = new Set(usedBucketKeys);
-  const freshBuckets = allBuckets.filter((b) => !usedSet.has(b.key));
+  const freshBuckets = bucketsForRule.filter((b) => !usedSet.has(b.key));
   const candidateBuckets = rng.shuffle(
-    freshBuckets.length > 0 ? freshBuckets : allBuckets
+    freshBuckets.length > 0 ? freshBuckets : bucketsForRule
   );
   const targetTier = getTargetTier(difficulty, roundNumber);
 
@@ -397,64 +419,129 @@ function generateRound(
 
     if (poolMembers.length < 3) continue;
 
-    // Sort members according to fame/difficulty curve with slight randomness
-    const rankedMembers = [...poolMembers].sort((a, b) => {
-      const diff =
-        scoreMemberFame(b, targetTier) - scoreMemberFame(a, targetTier);
-      return diff;
-    });
-    const topSliceSize = Math.min(rankedMembers.length, 6);
-    const chosenMembers = rng.shuffle(rankedMembers.slice(0, topSliceSize)).slice(0, 3);
-    const memberContinents = new Set(chosenMembers.map((m) => m.cont));
-
-    const nonMembers = poolCountries.filter((c) => !bucketMemberSet.has(c.id));
+    const nonMembers = poolCountries.filter(
+      (c) => !bucketMemberSet.has(c.id) && c.id !== bucket.hubId
+    );
     if (nonMembers.length === 0) continue;
 
-    const strictDecoys = nonMembers.filter(
-      (c) => !isAmbiguousDecoy(c, chosenMembers, bucket, ruleId, ruleSettings)
+    const rankedMembers = [...poolMembers].sort(
+      (a, b) =>
+        scoreCountryFamiliarity(b, targetTier) -
+        scoreCountryFamiliarity(a, targetTier)
     );
-    const decoyPool = strictDecoys.length > 0 ? strictDecoys : nonMembers;
-
-    // Ramp decoy closeness: easy prefers different continent, medium/hard prefer same continent
-    const sameContinentDecoys = decoyPool.filter((c) =>
-      memberContinents.has(c.cont)
-    );
-    const diffContinentDecoys = decoyPool.filter(
-      (c) => !memberContinents.has(c.cont)
+    const memberTopPool = rankedMembers.slice(
+      0,
+      Math.min(rankedMembers.length, 8)
     );
 
-    let orderedDecoys: Country[];
-    if (targetTier === 'easy' && diffContinentDecoys.length > 0) {
-      orderedDecoys = diffContinentDecoys;
-    } else if (targetTier !== 'easy' && sameContinentDecoys.length > 0) {
-      orderedDecoys = sameContinentDecoys;
-    } else {
-      orderedDecoys = decoyPool;
+    const rankedDecoys = [...nonMembers].sort(
+      (a, b) =>
+        scoreCountryFamiliarity(b, targetTier) -
+        scoreCountryFamiliarity(a, targetTier)
+    );
+
+    const memberAttempts = Math.min(10, Math.max(3, poolMembers.length * 2));
+    for (let mAttempt = 0; mAttempt < memberAttempts; mAttempt++) {
+      const sourceMembers =
+        mAttempt < 5 ? memberTopPool : rankedMembers;
+      const chosenMembers = rng.shuffle(sourceMembers).slice(0, 3);
+      const memberContinents = new Set(chosenMembers.map((m) => m.cont));
+
+      const sameContDecoys = rankedDecoys.filter((c) =>
+        memberContinents.has(c.cont)
+      );
+      const diffContDecoys = rankedDecoys.filter(
+        (c) => !memberContinents.has(c.cont)
+      );
+
+      let orderedDecoys: Country[];
+      if (targetTier === 'easy' && diffContDecoys.length > 0) {
+        orderedDecoys = [...diffContDecoys, ...sameContDecoys];
+      } else if (targetTier !== 'easy' && sameContDecoys.length > 0) {
+        orderedDecoys = [...sameContDecoys, ...diffContDecoys];
+      } else {
+        orderedDecoys = rankedDecoys;
+      }
+
+      const decoyPool = orderedDecoys.slice(
+        0,
+        Math.min(orderedDecoys.length, 16)
+      );
+
+      for (const oddCountry of rng.shuffle(decoyPool)) {
+        const candidateTiles = [
+          ...chosenMembers.map((m) => m.id),
+          oddCountry.id,
+        ];
+        if (
+          hasUniqueBucketForTiles(candidateTiles, bucket.key, allBucketSets)
+        ) {
+          const tileIds = rng.shuffle(candidateTiles);
+          return {
+            roundNumber,
+            ruleId,
+            bucketKey: bucket.key,
+            hubId: bucket.hubId,
+            tileIds,
+            memberIds: chosenMembers.map((m) => m.id),
+            oddId: oddCountry.id,
+            propertyLabel: bucket.label,
+            explanation: bucket.explanation,
+            eliminatedIds: [],
+            mistakesThisRound: 0,
+            answeredCorrectly: false,
+          };
+        }
+      }
     }
+  }
 
-    const sortedDecoys = [...orderedDecoys].sort(
-      (a, b) => scoreMemberFame(b, targetTier) - scoreMemberFame(a, targetTier)
-    );
-    const decoySlice = sortedDecoys.slice(0, Math.min(sortedDecoys.length, 6));
-    const oddCountry = rng.pick(decoySlice);
+  return null;
+}
 
-    const tileIds = rng.shuffle([
-      ...chosenMembers.map((m) => m.id),
-      oddCountry.id,
-    ]);
+function generateRoundAcrossRules(
+  poolCountries: readonly Country[],
+  selectedRules: readonly RuleId[],
+  ruleSettings: RuleSettings,
+  difficulty: Difficulty,
+  roundNumber: number,
+  usedBucketKeys: readonly string[],
+  rng: SeededRng
+): OddOneOutRound | null {
+  if (poolCountries.length < 4 || selectedRules.length === 0) return null;
 
-    return {
+  const bucketsByRule = new Map<RuleId, PropertyBucket[]>();
+  const allBucketSets: Array<{key: string; memberSet: ReadonlySet<string>}> =
+    [];
+
+  for (const r of selectedRules) {
+    const buckets = buildPropertyBuckets(poolCountries, r, ruleSettings);
+    bucketsByRule.set(r, buckets);
+    for (const bucket of buckets) {
+      allBucketSets.push({
+        key: bucket.key,
+        memberSet: new Set(bucket.memberIds),
+      });
+    }
+  }
+
+  // Pick a rule uniformly at random; if it fails to find a unique bucket, try remaining rules
+  const orderedRules = rng.shuffle(selectedRules);
+  for (const chosenRule of orderedRules) {
+    const buckets = bucketsByRule.get(chosenRule) ?? [];
+    const round = generateRoundForRule(
+      poolCountries,
+      chosenRule,
+      buckets,
+      allBucketSets,
+      difficulty,
       roundNumber,
-      bucketKey: bucket.key,
-      tileIds,
-      memberIds: chosenMembers.map((m) => m.id),
-      oddId: oddCountry.id,
-      propertyLabel: bucket.label,
-      explanation: bucket.explanation,
-      eliminatedIds: [],
-      mistakesThisRound: 0,
-      answeredCorrectly: false,
-    };
+      usedBucketKeys,
+      rng.fork(chosenRule)
+    );
+    if (round) {
+      return round;
+    }
   }
 
   return null;
@@ -462,12 +549,27 @@ function generateRound(
 
 export function canCreateOddOneOutPuzzle(
   poolCountries: readonly Country[],
-  ruleId: RuleId,
-  ruleSettings: RuleSettings
+  ruleOrRules: RuleId | readonly RuleId[],
+  ruleSettings: RuleSettings,
+  selectedContinents?: readonly Continent[]
 ): boolean {
   if (poolCountries.length < 4) return false;
-  const buckets = buildPropertyBuckets(poolCountries, ruleId, ruleSettings);
-  return buckets.some((b) => b.memberIds.length < poolCountries.length);
+  const rules = Array.isArray(ruleOrRules) ? ruleOrRules : [ruleOrRules];
+  if (rules.length === 0) return false;
+
+  const continents =
+    selectedContinents ??
+    Array.from(new Set(poolCountries.map((c) => c.cont)));
+
+  return rules.some(
+    (r) =>
+      getOddOneOutRuleAvailability(
+        poolCountries,
+        continents,
+        r,
+        ruleSettings
+      ).enabled
+  );
 }
 
 function buildOddOneOutFact(round: OddOneOutRound): string {
@@ -477,7 +579,8 @@ function buildOddOneOutFact(round: OddOneOutRound): string {
     .map(getCountryDisplayName);
   const oddCountry = COUNTRIES_BY_ID.get(round.oddId);
   const oddName = oddCountry ? getCountryDisplayName(oddCountry) : round.oddId;
-  return `${round.explanation} (${names.join(', ')}; odd one out: ${oddName}).`;
+  const ruleLabel = RULES[round.ruleId].label;
+  return `${ruleLabel} (${round.propertyLabel}): ${round.explanation} (${names.join(', ')}; odd one out: ${oddName}).`;
 }
 
 export const ODD_ONE_OUT_MODE: ModeDefinition<
@@ -504,9 +607,24 @@ export const ODD_ONE_OUT_MODE: ModeDefinition<
       config.excludedCountryIds
     );
 
-    const round = generateRound(
+    const rawRules =
+      config.selectedRules && config.selectedRules.length > 0
+        ? config.selectedRules
+        : [config.ruleId];
+
+    const selectedRules = rawRules.filter(
+      (r) =>
+        getOddOneOutRuleAvailability(
+          poolCountries,
+          config.selectedContinents,
+          r,
+          config.ruleSettings
+        ).enabled
+    );
+
+    const round = generateRoundAcrossRules(
       poolCountries,
-      config.ruleId,
+      selectedRules,
       config.ruleSettings,
       config.difficulty,
       1,
@@ -514,8 +632,11 @@ export const ODD_ONE_OUT_MODE: ModeDefinition<
       rng
     );
 
+    const effectiveRoundRule = round?.ruleId ?? selectedRules[0] ?? config.ruleId;
+
     const fallbackRound: OddOneOutRound = round ?? {
       roundNumber: 1,
+      ruleId: effectiveRoundRule,
       bucketKey: '',
       tileIds: [],
       memberIds: [],
@@ -530,7 +651,8 @@ export const ODD_ONE_OUT_MODE: ModeDefinition<
     return {
       modeId: 'odd_one_out',
       seed: rng.seed,
-      ruleId: config.ruleId,
+      ruleId: effectiveRoundRule,
+      selectedRules,
       ruleSettings: config.ruleSettings,
       selectedContinents: config.selectedContinents,
       poolCountryIds: poolCountries.map((c) => c.id),
@@ -551,6 +673,7 @@ export const ODD_ONE_OUT_MODE: ModeDefinition<
   validate(puzzle: OddOneOutPuzzle): boolean {
     const {currentRound} = puzzle;
     return (
+      puzzle.selectedRules.length >= 1 &&
       puzzle.poolCountryIds.length >= 4 &&
       currentRound.tileIds.length === 4 &&
       currentRound.memberIds.length === 3 &&
@@ -616,9 +739,9 @@ export const ODD_ONE_OUT_MODE: ModeDefinition<
         .map((id) => COUNTRIES_BY_ID.get(id))
         .filter((c): c is Country => Boolean(c));
       const roundRng = createSeededRng(`${puzzle.seed}:r${nextRoundNumber}`);
-      const nextRound = generateRound(
+      const nextRound = generateRoundAcrossRules(
         poolCountries,
-        puzzle.ruleId,
+        puzzle.selectedRules,
         puzzle.ruleSettings,
         puzzle.difficulty,
         nextRoundNumber,
@@ -645,6 +768,7 @@ export const ODD_ONE_OUT_MODE: ModeDefinition<
 
       const nextPuzzle: OddOneOutPuzzle = {
         ...puzzle,
+        ruleId: nextRound.ruleId,
         currentRound: nextRound,
         usedBucketKeys: nextRound.bucketKey
           ? [...puzzle.usedBucketKeys, nextRound.bucketKey]
@@ -698,7 +822,7 @@ export const ODD_ONE_OUT_MODE: ModeDefinition<
         puzzle: nextPuzzle,
         valid: true,
         mistakeMade: false,
-        feedback: round.explanation,
+        feedback: `${RULES[round.ruleId].label}: ${round.explanation}`,
         status: 'playing',
         scoreDelta: points,
       };
@@ -728,7 +852,7 @@ export const ODD_ONE_OUT_MODE: ModeDefinition<
         puzzle: nextPuzzle,
         valid: false,
         mistakeMade: true,
-        feedback: `${pickedName} belongs to the group. ${round.explanation}`,
+        feedback: `${pickedName} belongs to the group. ${RULES[round.ruleId].label}: ${round.explanation}`,
         status: 'lost',
         scoreDelta: 0,
         didYouKnow,
