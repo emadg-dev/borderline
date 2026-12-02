@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <style>
+    .a{fill:#5E7FA3}
+    .b{fill:#C5D2E1}
+    @media (prefers-color-scheme:dark){
+      .a{fill:#8FADD1}
+      .b{fill:#55677D}
+    }
+  </style>
+  <defs>
+    <clipPath id="t">
+      <rect x="32" y="32" width="448" height="448" rx="68"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#t)">
+    <path class="a" d="M32 32L260.8 32L213 163.4A16 16 0 0 0 215.2 178.4L280.5 266.6L226.5 363.3A16 16 0 0 0 225.4 376.7L263.8 480L32 480Z"/>
+    <path class="b" d="M294.8 32L246 166.3L312.4 255.8A16 16 0 0 1 313.5 273.1L258 372.5L298 480L480 480L480 32Z"/>
+  </g>
+</svg>
