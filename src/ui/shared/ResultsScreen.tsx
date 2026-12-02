@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState} from 'react';
 import {AlertIcon, CheckIcon} from '../../components/Icons';
 import type {MistakesLimit} from '../../types/game';
 
@@ -9,6 +9,8 @@ interface ResultsScreenProps {
   score: number;
   bestScore: number;
   isNewBest?: boolean;
+  isDaily?: boolean;
+  dailyShareText?: string;
   mistakesUsed: number;
   mistakesAllowed: MistakesLimit;
   didYouKnow: string;
@@ -24,6 +26,8 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
   score,
   bestScore,
   isNewBest = false,
+  isDaily = false,
+  dailyShareText,
   mistakesUsed,
   mistakesAllowed,
   didYouKnow,
@@ -31,11 +35,23 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
   onPlayAgain,
   onChangeMode,
 }) => {
+  const [copiedShare, setCopiedShare] = useState(false);
   const isWin = result === 'won';
   const mistakesText =
     mistakesAllowed === 'unlimited'
       ? `${mistakesUsed}`
       : `${mistakesUsed} / ${mistakesAllowed}`;
+
+  const handleCopyShare = () => {
+    if (!dailyShareText || !navigator.clipboard?.writeText) return;
+    navigator.clipboard
+      .writeText(dailyShareText)
+      .then(() => {
+        setCopiedShare(true);
+        window.setTimeout(() => setCopiedShare(false), 1800);
+      })
+      .catch(() => {});
+  };
 
   return (
     <section
@@ -54,6 +70,7 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
             className="text-xs font-semibold"
             style={{color: 'var(--text-muted)'}}
           >
+            {isDaily ? 'Daily · ' : ''}
             {modeTitle} · {ruleLabel}
           </div>
           <h2
@@ -154,34 +171,78 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
 
       {extraSummary}
 
-      <div className="grid grid-cols-2 gap-2.5 pt-1">
+      {dailyShareText && (
+        <div
+          className="p-3.5 border flex flex-col gap-2.5"
+          style={{
+            backgroundColor: 'var(--surface-muted)',
+            borderColor: 'var(--border)',
+            borderRadius: 'var(--radius)',
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className="text-xs font-semibold"
+              style={{color: 'var(--text-muted)'}}
+            >
+              Daily share summary
+            </span>
+            <button
+              type="button"
+              onClick={handleCopyShare}
+              className="min-h-[36px] px-3 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border)',
+                borderRadius: 'var(--radius)',
+                color: 'var(--text)',
+                outlineColor: 'var(--accent)',
+              }}
+            >
+              {copiedShare ? 'Copied' : 'Copy summary'}
+            </button>
+          </div>
+          <pre
+            className="text-xs whitespace-pre-wrap font-sans leading-relaxed"
+            style={{color: 'var(--text)'}}
+          >
+            {dailyShareText}
+          </pre>
+        </div>
+      )}
+
+      <div
+        className={`grid gap-2.5 pt-1 ${isDaily ? 'grid-cols-1' : 'grid-cols-2'}`}
+      >
         <button
           type="button"
           onClick={onChangeMode}
           className="min-h-[44px] px-4 py-2 border text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
           style={{
-            backgroundColor: 'var(--surface)',
-            borderColor: 'var(--border)',
+            backgroundColor: isDaily ? 'var(--accent)' : 'var(--surface)',
+            borderColor: isDaily ? 'var(--accent)' : 'var(--border)',
             borderRadius: 'var(--radius)',
-            color: 'var(--text)',
+            color: isDaily ? 'var(--accent-text)' : 'var(--text)',
             outlineColor: 'var(--accent)',
           }}
         >
           Change mode
         </button>
-        <button
-          type="button"
-          onClick={onPlayAgain}
-          className="min-h-[44px] px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
-          style={{
-            backgroundColor: 'var(--accent)',
-            borderRadius: 'var(--radius)',
-            color: 'var(--accent-text)',
-            outlineColor: 'var(--accent)',
-          }}
-        >
-          Play again
-        </button>
+        {!isDaily && (
+          <button
+            type="button"
+            onClick={onPlayAgain}
+            className="min-h-[44px] px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+            style={{
+              backgroundColor: 'var(--accent)',
+              borderRadius: 'var(--radius)',
+              color: 'var(--accent-text)',
+              outlineColor: 'var(--accent)',
+            }}
+          >
+            Play again
+          </button>
+        )}
       </div>
     </section>
   );

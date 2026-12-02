@@ -28,9 +28,11 @@ import type {
   UserSettings,
   WinGoal,
 } from '../types/game';
+import {getUtcDateKey, getUtcDailySeed} from '../modes';
+import {type DailyResult, readDailyResult} from '../modes/storage';
 import {ModeGlyph} from '../ui/shared/ModeGlyph';
 import {ContinentMapSelector} from './ContinentMapSelector';
-import {SettingsIcon} from './Icons';
+import {CalendarIcon, SettingsIcon, StatsIcon} from './Icons';
 
 export interface GameSetupConfig {
   modeId: ModeId;
@@ -51,11 +53,14 @@ interface StartScreenProps {
   atlasError: string | null;
   onRetryAtlas: () => void;
   onOpenSettings: () => void;
+  onOpenStats: () => void;
+  onViewDailyResult: (result: DailyResult) => void;
   onChangeSettings: (next: UserSettings) => void;
   onStart: (
     config: GameSetupConfig,
     excludedCountryIds: string[],
-    customSeed?: string
+    customSeed?: string,
+    isDaily?: boolean
   ) => void;
 }
 
@@ -111,6 +116,8 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   atlasError,
   onRetryAtlas,
   onOpenSettings,
+  onOpenStats,
+  onViewDailyResult,
   onChangeSettings,
   onStart,
 }) => {
@@ -129,8 +136,12 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   );
   const [removeIsolated, setRemoveIsolated] = useState(false);
   const [customSeed, setCustomSeed] = useState('');
+  const [isDaily, setIsDaily] = useState(false);
 
   const activeMode = getModeById(modeId) ?? MODES[0];
+  const todayKey = getUtcDateKey();
+  const dailySeed = getUtcDailySeed(modeId);
+  const todayDailyResult = isDaily ? readDailyResult(modeId, todayKey) : null;
 
   const matchedSet = useMemo(
     () => (matchedCountryIds ? new Set(matchedCountryIds) : null),
@@ -245,10 +256,17 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     !locateUnavailable &&
     !pairsUnavailable;
 
+  const dailyCompleted = isDaily && Boolean(todayDailyResult);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canStart) return;
+    if (!canStart || dailyCompleted) return;
     const trimmedSeed = customSeed.trim();
+    const seedToUse = isDaily
+      ? dailySeed
+      : trimmedSeed.length > 0
+        ? trimmedSeed
+        : undefined;
     onStart(
       {
         modeId,
@@ -260,7 +278,8 @@ export const StartScreen: React.FC<StartScreenProps> = ({
         growGoal,
       },
       removeIsolated ? isolatedIds : [],
-      trimmedSeed.length > 0 ? trimmedSeed : undefined
+      seedToUse,
+      isDaily
     );
   };
 
@@ -277,22 +296,40 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               Slide and merge countries that share a geographic or cultural link.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            aria-label="Open settings"
-            title="Settings"
-            className="min-w-[44px] min-h-[44px] border flex items-center justify-center shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
-            style={{
-              backgroundColor: 'var(--surface)',
-              borderColor: 'var(--border)',
-              borderRadius: 'var(--radius)',
-              color: 'var(--text)',
-              outlineColor: 'var(--accent)',
-            }}
-          >
-            <SettingsIcon />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenStats}
+              aria-label="Open statistics"
+              title="Statistics"
+              className="min-w-[44px] min-h-[44px] border flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border)',
+                borderRadius: 'var(--radius)',
+                color: 'var(--text)',
+                outlineColor: 'var(--accent)',
+              }}
+            >
+              <StatsIcon />
+            </button>
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              aria-label="Open settings"
+              title="Settings"
+              className="min-w-[44px] min-h-[44px] border flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border)',
+                borderRadius: 'var(--radius)',
+                color: 'var(--text)',
+                outlineColor: 'var(--accent)',
+              }}
+            >
+              <SettingsIcon />
+            </button>
+          </div>
         </header>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
@@ -1003,34 +1040,150 @@ export const StartScreen: React.FC<StartScreenProps> = ({
             </div>
           )}
 
-          <div>
-            <label
-              htmlFor="seed-input"
-              className="block text-xs font-semibold mb-1.5"
-              style={{color: 'var(--text-muted)'}}
-            >
-              Seed (optional)
-            </label>
-            <input
-              id="seed-input"
-              type="text"
-              value={customSeed}
-              onChange={(e) => setCustomSeed(e.target.value)}
-              placeholder="Leave blank for random seed"
-              className="w-full min-h-[44px] px-3 py-2 border text-base sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
-              style={{
-                backgroundColor: 'var(--surface)',
-                borderColor: 'var(--border)',
-                borderRadius: 'var(--radius)',
-                color: 'var(--text)',
-                outlineColor: 'var(--accent)',
-              }}
-            />
-          </div>
+          {/* Daily challenge toggle */}
+          <section
+            aria-labelledby="daily-heading"
+            className="p-3.5 border flex flex-col gap-3"
+            style={{
+              backgroundColor: 'var(--surface)',
+              borderColor: isDaily ? 'var(--accent)' : 'var(--border)',
+              borderRadius: 'var(--radius)',
+            }}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <span
+                  className="w-8 h-8 border flex items-center justify-center shrink-0 mt-0.5"
+                  style={{
+                    backgroundColor: isDaily
+                      ? 'var(--accent)'
+                      : 'var(--surface-muted)',
+                    borderColor: isDaily ? 'var(--accent)' : 'var(--border)',
+                    borderRadius: 'var(--radius)',
+                    color: isDaily ? 'var(--accent-text)' : 'var(--text)',
+                  }}
+                >
+                  <CalendarIcon className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <h2 id="daily-heading" className="text-sm font-semibold">
+                    Daily challenge
+                  </h2>
+                  <p
+                    className="text-xs mt-0.5"
+                    style={{color: 'var(--text-muted)'}}
+                  >
+                    {todayKey} UTC · One attempt per mode each day
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={isDaily}
+                aria-label="Daily challenge"
+                onClick={() => setIsDaily((prev) => !prev)}
+                className="min-w-[48px] min-h-[44px] flex items-center justify-end shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
+                style={{outlineColor: 'var(--accent)'}}
+              >
+                <span
+                  className="w-11 h-6 rounded-full border p-0.5 flex items-center transition-colors"
+                  style={{
+                    backgroundColor: isDaily
+                      ? 'var(--accent)'
+                      : 'var(--surface-muted)',
+                    borderColor: isDaily ? 'var(--accent)' : 'var(--border)',
+                    justifyContent: isDaily ? 'flex-end' : 'flex-start',
+                  }}
+                >
+                  <span
+                    className="w-4 h-4 rounded-full"
+                    style={{
+                      backgroundColor: isDaily
+                        ? 'var(--accent-text)'
+                        : 'var(--text-muted)',
+                    }}
+                  />
+                </span>
+              </button>
+            </div>
+
+            {isDaily && todayDailyResult && (
+              <div
+                className="p-3 border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+                style={{
+                  backgroundColor: 'var(--surface-muted)',
+                  borderColor: 'var(--border)',
+                  borderRadius: 'var(--radius)',
+                }}
+              >
+                <div className="min-w-0">
+                  <div className="font-semibold">
+                    Today&apos;s {activeMode.title} Daily:{' '}
+                    {todayDailyResult.result === 'won'
+                      ? 'Solved'
+                      : 'Out of lives'}
+                  </div>
+                  <div
+                    className="mt-0.5 tabular-nums"
+                    style={{color: 'var(--text-muted)'}}
+                  >
+                    Score {todayDailyResult.score} · Mistakes{' '}
+                    {todayDailyResult.mistakesAllowed === 'unlimited'
+                      ? todayDailyResult.mistakesUsed
+                      : `${todayDailyResult.mistakesUsed}/${todayDailyResult.mistakesAllowed}`}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => onViewDailyResult(todayDailyResult)}
+                  className="min-h-[44px] px-3 border text-xs font-semibold shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
+                  style={{
+                    backgroundColor: 'var(--surface)',
+                    borderColor: 'var(--border)',
+                    borderRadius: 'var(--radius)',
+                    color: 'var(--text)',
+                    outlineColor: 'var(--accent)',
+                  }}
+                >
+                  View daily summary
+                </button>
+              </div>
+            )}
+          </section>
+
+          {!isDaily && (
+            <div>
+              <label
+                htmlFor="seed-input"
+                className="block text-xs font-semibold mb-1.5"
+                style={{color: 'var(--text-muted)'}}
+              >
+                Seed (optional)
+              </label>
+              <input
+                id="seed-input"
+                type="text"
+                value={customSeed}
+                onChange={(e) => setCustomSeed(e.target.value)}
+                placeholder="Leave blank for random seed"
+                className="w-full min-h-[44px] px-3 py-2 border text-base sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+                style={{
+                  backgroundColor: 'var(--surface)',
+                  borderColor: 'var(--border)',
+                  borderRadius: 'var(--radius)',
+                  color: 'var(--text)',
+                  outlineColor: 'var(--accent)',
+                }}
+              />
+            </div>
+          )}
 
           <button
             type="submit"
-            disabled={!canStart}
+            disabled={!canStart || dailyCompleted}
             className="w-full min-h-[48px] px-5 py-3 text-sm font-semibold disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2"
             style={{
               backgroundColor: 'var(--accent)',
@@ -1039,7 +1192,13 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               outlineColor: 'var(--accent)',
             }}
           >
-            {atlasLoading ? 'Loading world map...' : `Start ${activeMode.title}`}
+            {atlasLoading
+              ? 'Loading world map...'
+              : dailyCompleted
+                ? 'Daily completed today'
+                : isDaily
+                  ? `Start Daily ${activeMode.title}`
+                  : `Start ${activeMode.title}`}
           </button>
         </form>
       </main>

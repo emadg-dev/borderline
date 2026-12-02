@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useState} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 import {ConfirmDialog} from './components/ConfirmDialog';
 import {GameBoard} from './components/GameBoard';
 import {SettingsIcon, UndoIcon} from './components/Icons';
@@ -22,7 +22,10 @@ import {
 import {type AtlasData, getCachedAtlas, loadWorldAtlas} from './maps/atlas';
 import {
   MODES,
+  buildCountryFact,
   createValidatedPuzzle,
+  getModeById,
+  getUtcDateKey,
   isOutOfLives,
 } from './modes';
 import {CHAIN_MODE, type ChainPuzzle} from './modes/chain';
@@ -41,14 +44,33 @@ import {
   type OddOneOutPuzzle,
 } from './modes/odd_one_out';
 import {PAIRS_MODE, type PairsPuzzle} from './modes/pairs';
+import {
+  type BorderlineStats,
+  type DailyResult,
+  buildDailyShareText,
+  eraseAllUserData,
+  readStats,
+  saveStatsRun,
+  writeDailyResult,
+} from './modes/storage';
 import {DEFAULT_RULE_SETTINGS} from './rules';
-import type {GameState, MoveDirection, Tile, UserSettings} from './types/game';
+import type {
+  GameState,
+  MistakesLimit,
+  ModeId,
+  MoveDirection,
+  RuleId,
+  Tile,
+  UserSettings,
+} from './types/game';
+import {StatsView} from './ui/StatsView';
 import {ChainView} from './ui/modes/chain/ChainView';
 import {GrowView} from './ui/modes/grow/GrowView';
 import {LocateView} from './ui/modes/locate/LocateView';
 import {NeighborsView} from './ui/modes/neighbors/NeighborsView';
 import {OddOneOutView} from './ui/modes/odd_one_out/OddOneOutView';
 import {PairsView} from './ui/modes/pairs/PairsView';
+import {ResultsScreen} from './ui/shared/ResultsScreen';
 
 const SETUP_STORAGE_KEY = 'borderline:setup:v1';
 const SETTINGS_STORAGE_KEY = 'borderline:settings:v1';
@@ -176,7 +198,19 @@ export default function App() {
     readSavedSettings()
   );
   const [excludedIds, setExcludedIds] = useState<string[]>([]);
-  const [screen, setScreen] = useState<'start' | 'playing'>('start');
+  const [screen, setScreen] = useState<
+    'start' | 'playing' | 'stats' | 'dailyResult'
+  >('start');
+  const [stats, setStats] = useState<BorderlineStats>(() => readStats());
+  const [isDailyRun, setIsDailyRun] = useState(false);
+  const [dailyShareText, setDailyShareText] = useState<string | undefined>(
+    undefined
+  );
+  const [viewingDailyResult, setViewingDailyResult] =
+    useState<DailyResult | null>(null);
+  const [activeRunId, setActiveRunId] = useState(0);
+  const recordedRunIdsRef = useRef<Set<number>>(new Set());
+
   const [game, setGame] = useState<GameState | null>(null);
   const [chainPuzzle, setChainPuzzle] = useState<ChainPuzzle | null>(null);
   const [oddOneOutPuzzle, setOddOneOutPuzzle] =
@@ -292,6 +326,56 @@ export default function App() {
     setBestScore(readBestScore(bestKey));
   }, [bestKey]);
 
+  const recordCompletedRun = useCallback(
+    (params: {
+      runId: number;
+      modeId: ModeId;
+      ruleId: RuleId | null;
+      won: boolean;
+      score: number;
+      mistakesUsed: number;
+      mistakesAllowed: MistakesLimit;
+      correctActions: number;
+      totalActions: number;
+      didYouKnow: string;
+      detailLine?: string;
+    }) => {
+      if (recordedRunIdsRef.current.has(params.runId)) return;
+      recordedRunIdsRef.current.add(params.runId);
+
+      const nextStats = saveStatsRun({
+        modeId: params.modeId,
+        ruleId: params.ruleId,
+        won: params.won,
+        score: params.score,
+        mistakesUsed: params.mistakesUsed,
+        correctActions: params.correctActions,
+        totalActions: params.totalActions,
+      });
+      setStats(nextStats);
+
+      if (isDailyRun) {
+        const modeDef = getModeById(params.modeId);
+        const entry: DailyResult = {
+          dateKey: getUtcDateKey(),
+          modeId: params.modeId,
+          modeTitle: modeDef?.title ?? params.modeId,
+          ruleLabel: params.ruleId ? RULES[params.ruleId].label : undefined,
+          result: params.won ? 'won' : 'lost',
+          score: params.score,
+          mistakesUsed: params.mistakesUsed,
+          mistakesAllowed: params.mistakesAllowed,
+          didYouKnow: params.didYouKnow,
+          detailLine: params.detailLine,
+          completedAt: Date.now(),
+        };
+        writeDailyResult(entry);
+        setDailyShareText(buildDailyShareText(entry));
+      }
+    },
+    [isDailyRun]
+  );
+
   useEffect(() => {
     if (game && game.score > bestScore) {
       setBestScore(game.score);
@@ -300,20 +384,67 @@ export default function App() {
   }, [game, bestScore, bestKey]);
 
   useEffect(() => {
-    if (
-      chainPuzzle &&
-      chainPuzzle.status === 'won' &&
-      chainPuzzle.score > bestScore
-    ) {
+    if (!game) return;
+    const finished = (game.hasWon && !game.keepPlaying) || game.isGameOver;
+    if (!finished) return;
+    const tiles = getBoardTiles(game.board).filter((t) => !t.isWildcard);
+    const largest = tiles.reduce<(typeof tiles)[number] | null>(
+      (best, tile) =>
+        !best || tile.countries.length > best.countries.length ? tile : best,
+      null
+    );
+    const sampleId = largest?.countries[0]?.id;
+    const didYouKnow = sampleId
+      ? buildCountryFact(sampleId)
+      : 'Borderline includes countries from six continents.';
+    const largestCount = largest?.countries.length ?? 0;
+
+    recordCompletedRun({
+      runId: activeRunId,
+      modeId: 'merge',
+      ruleId: game.ruleId,
+      won: game.hasWon,
+      score: game.score,
+      mistakesUsed: 0,
+      mistakesAllowed: userSettings.mistakesAllowed,
+      correctActions: game.hasWon ? 1 : 0,
+      totalActions: 1,
+      didYouKnow,
+      detailLine: `Largest ${largestCount}`,
+    });
+  }, [game, activeRunId, userSettings.mistakesAllowed, recordCompletedRun]);
+
+  useEffect(() => {
+    if (!chainPuzzle) return;
+    if (chainPuzzle.status === 'won' && chainPuzzle.score > bestScore) {
       setBestScore(chainPuzzle.score);
       writeBestScore(bestKey, chainPuzzle.score);
       setModeIsNewBest(true);
     }
-  }, [chainPuzzle, bestScore, bestKey]);
+    if (chainPuzzle.status !== 'playing') {
+      const stepsTaken = Math.max(0, chainPuzzle.chain.length - 1);
+      recordCompletedRun({
+        runId: activeRunId,
+        modeId: 'chain',
+        ruleId: chainPuzzle.ruleId,
+        won: chainPuzzle.status === 'won',
+        score: chainPuzzle.score,
+        mistakesUsed: chainPuzzle.mistakesUsed,
+        mistakesAllowed: chainPuzzle.mistakesAllowed,
+        correctActions: stepsTaken,
+        totalActions: stepsTaken + chainPuzzle.mistakesUsed,
+        didYouKnow: chainPuzzle.didYouKnow ?? '',
+        detailLine:
+          chainPuzzle.status === 'won'
+            ? `${stepsTaken} steps (shortest ${chainPuzzle.shortestSteps})`
+            : undefined,
+      });
+    }
+  }, [chainPuzzle, bestScore, bestKey, activeRunId, recordCompletedRun]);
 
   useEffect(() => {
+    if (!oddOneOutPuzzle) return;
     if (
-      oddOneOutPuzzle &&
       oddOneOutPuzzle.status !== 'playing' &&
       oddOneOutPuzzle.score > bestScore
     ) {
@@ -321,55 +452,128 @@ export default function App() {
       writeBestScore(bestKey, oddOneOutPuzzle.score);
       setModeIsNewBest(true);
     }
-  }, [oddOneOutPuzzle, bestScore, bestKey]);
+    if (oddOneOutPuzzle.status !== 'playing') {
+      recordCompletedRun({
+        runId: activeRunId,
+        modeId: 'odd_one_out',
+        ruleId: oddOneOutPuzzle.ruleId,
+        won: oddOneOutPuzzle.status === 'won',
+        score: oddOneOutPuzzle.score,
+        mistakesUsed: oddOneOutPuzzle.mistakesUsed,
+        mistakesAllowed: oddOneOutPuzzle.mistakesAllowed,
+        correctActions: oddOneOutPuzzle.roundsCompleted,
+        totalActions:
+          oddOneOutPuzzle.roundsCompleted + oddOneOutPuzzle.mistakesUsed,
+        didYouKnow: oddOneOutPuzzle.didYouKnow ?? '',
+        detailLine: `${oddOneOutPuzzle.roundsCompleted} rounds`,
+      });
+    }
+  }, [oddOneOutPuzzle, bestScore, bestKey, activeRunId, recordCompletedRun]);
 
   useEffect(() => {
-    if (
-      neighborsPuzzle &&
-      neighborsPuzzle.status !== 'playing' &&
-      neighborsPuzzle.score > bestScore
-    ) {
+    if (!neighborsPuzzle) return;
+    if (neighborsPuzzle.status !== 'playing' && neighborsPuzzle.score > bestScore) {
       setBestScore(neighborsPuzzle.score);
       writeBestScore(bestKey, neighborsPuzzle.score);
       setModeIsNewBest(true);
     }
-  }, [neighborsPuzzle, bestScore, bestKey]);
+    if (neighborsPuzzle.status !== 'playing') {
+      const correctChips = Math.max(
+        0,
+        Math.round(
+          (neighborsPuzzle.score - neighborsPuzzle.perfectRounds * 25) / 10
+        )
+      );
+      recordCompletedRun({
+        runId: activeRunId,
+        modeId: 'neighbors',
+        ruleId: neighborsPuzzle.ruleId,
+        won: neighborsPuzzle.status === 'won',
+        score: neighborsPuzzle.score,
+        mistakesUsed: neighborsPuzzle.mistakesUsed,
+        mistakesAllowed: neighborsPuzzle.mistakesAllowed,
+        correctActions: correctChips,
+        totalActions: correctChips + neighborsPuzzle.mistakesUsed,
+        didYouKnow: neighborsPuzzle.didYouKnow ?? '',
+        detailLine: `${neighborsPuzzle.roundsCompleted}/${neighborsPuzzle.totalRounds} rounds`,
+      });
+    }
+  }, [neighborsPuzzle, bestScore, bestKey, activeRunId, recordCompletedRun]);
 
   useEffect(() => {
-    if (
-      growPuzzle &&
-      growPuzzle.status !== 'playing' &&
-      growPuzzle.score > bestScore
-    ) {
+    if (!growPuzzle) return;
+    if (growPuzzle.status !== 'playing' && growPuzzle.score > bestScore) {
       setBestScore(growPuzzle.score);
       writeBestScore(bestKey, growPuzzle.score);
       setModeIsNewBest(true);
     }
-  }, [growPuzzle, bestScore, bestKey]);
+    if (growPuzzle.status !== 'playing') {
+      const addedCount = Math.max(0, growPuzzle.group.length - 1);
+      recordCompletedRun({
+        runId: activeRunId,
+        modeId: 'grow',
+        ruleId: growPuzzle.ruleId,
+        won: growPuzzle.status === 'won',
+        score: growPuzzle.score,
+        mistakesUsed: growPuzzle.mistakesUsed,
+        mistakesAllowed: growPuzzle.mistakesAllowed,
+        correctActions: addedCount,
+        totalActions: addedCount + growPuzzle.mistakesUsed,
+        didYouKnow: growPuzzle.didYouKnow ?? '',
+        detailLine: `${growPuzzle.group.length}/${growPuzzle.goalSize} countries`,
+      });
+    }
+  }, [growPuzzle, bestScore, bestKey, activeRunId, recordCompletedRun]);
 
   useEffect(() => {
-    if (
-      locatePuzzle &&
-      locatePuzzle.status !== 'playing' &&
-      locatePuzzle.score > bestScore
-    ) {
+    if (!locatePuzzle) return;
+    if (locatePuzzle.status !== 'playing' && locatePuzzle.score > bestScore) {
       setBestScore(locatePuzzle.score);
       writeBestScore(bestKey, locatePuzzle.score);
       setModeIsNewBest(true);
     }
-  }, [locatePuzzle, bestScore, bestKey]);
+    if (locatePuzzle.status !== 'playing') {
+      recordCompletedRun({
+        runId: activeRunId,
+        modeId: 'locate',
+        ruleId: null,
+        won: locatePuzzle.status === 'won',
+        score: locatePuzzle.score,
+        mistakesUsed: locatePuzzle.mistakesUsed,
+        mistakesAllowed: locatePuzzle.mistakesAllowed,
+        correctActions: locatePuzzle.roundsCompleted,
+        totalActions:
+          locatePuzzle.roundsCompleted + locatePuzzle.mistakesUsed,
+        didYouKnow: locatePuzzle.didYouKnow ?? '',
+        detailLine: `${locatePuzzle.roundsCompleted}/${locatePuzzle.totalRounds} rounds`,
+      });
+    }
+  }, [locatePuzzle, bestScore, bestKey, activeRunId, recordCompletedRun]);
 
   useEffect(() => {
-    if (
-      pairsPuzzle &&
-      pairsPuzzle.status !== 'playing' &&
-      pairsPuzzle.score > bestScore
-    ) {
+    if (!pairsPuzzle) return;
+    if (pairsPuzzle.status !== 'playing' && pairsPuzzle.score > bestScore) {
       setBestScore(pairsPuzzle.score);
       writeBestScore(bestKey, pairsPuzzle.score);
       setModeIsNewBest(true);
     }
-  }, [pairsPuzzle, bestScore, bestKey]);
+    if (pairsPuzzle.status !== 'playing') {
+      const matched = pairsPuzzle.matchedCountryIds.length;
+      recordCompletedRun({
+        runId: activeRunId,
+        modeId: 'pairs',
+        ruleId: null,
+        won: pairsPuzzle.status === 'won',
+        score: pairsPuzzle.score,
+        mistakesUsed: pairsPuzzle.mistakesUsed,
+        mistakesAllowed: pairsPuzzle.mistakesAllowed,
+        correctActions: matched,
+        totalActions: Math.max(matched, pairsPuzzle.attempts),
+        didYouKnow: pairsPuzzle.didYouKnow ?? '',
+        detailLine: `${matched}/6 pairs`,
+      });
+    }
+  }, [pairsPuzzle, bestScore, bestKey, activeRunId, recordCompletedRun]);
 
   const handleSettingsChange = useCallback((next: UserSettings) => {
     setUserSettings(next);
@@ -451,7 +655,8 @@ export default function App() {
     (
       config: GameSetupConfig,
       excludedCountryIds: string[],
-      customSeed?: string
+      customSeed?: string,
+      isDaily = false
     ) => {
       if (!atlas) return;
       writeSavedSetup(config);
@@ -468,6 +673,10 @@ export default function App() {
       setConfirmRestartOpen(false);
       setConfirmSetupOpen(false);
       setModeIsNewBest(false);
+      setIsDailyRun(isDaily);
+      setDailyShareText(undefined);
+      setViewingDailyResult(null);
+      setActiveRunId((id) => id + 1);
 
       if (config.modeId === 'chain') {
         const validated = createValidatedPuzzle(
@@ -690,7 +899,24 @@ export default function App() {
     setConfirmRestartOpen(false);
     setConfirmSetupOpen(false);
     setSelectedTile(null);
+    setViewingDailyResult(null);
     setScreen('start');
+  }, []);
+
+  const handleEraseData = useCallback(() => {
+    eraseAllUserData();
+    setStats(readStats());
+    setBestScore(0);
+    setViewingDailyResult(null);
+    setGame(null);
+    setChainPuzzle(null);
+    setOddOneOutPuzzle(null);
+    setNeighborsPuzzle(null);
+    setGrowPuzzle(null);
+    setLocatePuzzle(null);
+    setPairsPuzzle(null);
+    setIsDailyRun(false);
+    setDailyShareText(undefined);
   }, []);
 
   const handleKeepPlaying = useCallback(() => {
@@ -772,6 +998,99 @@ export default function App() {
     selectedTile,
   ]);
 
+  if (screen === 'stats') {
+    return (
+      <>
+        <StatsView
+          stats={stats}
+          onBack={() => setScreen('start')}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onEraseData={handleEraseData}
+        />
+        <SettingsSheet
+          open={settingsOpen}
+          settings={userSettings}
+          onChange={handleSettingsChange}
+          onClose={() => setSettingsOpen(false)}
+        />
+      </>
+    );
+  }
+
+  if (screen === 'dailyResult' && viewingDailyResult) {
+    const modeBest =
+      stats.byMode[viewingDailyResult.modeId]?.bestScore ??
+      viewingDailyResult.score;
+    return (
+      <div
+        className="min-h-dvh flex flex-col items-center px-4 py-6 sm:py-8"
+        style={{backgroundColor: 'var(--bg)', color: 'var(--text)'}}
+      >
+        <main className="w-full max-w-[520px] flex flex-col gap-5">
+          <header className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                onClick={handleReturnToSetup}
+                className="min-h-[44px] px-3 border text-xs font-semibold shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
+                style={{
+                  backgroundColor: 'var(--surface)',
+                  borderColor: 'var(--border)',
+                  borderRadius: 'var(--radius)',
+                  color: 'var(--text)',
+                  outlineColor: 'var(--accent)',
+                }}
+              >
+                Back
+              </button>
+              <h1 className="text-xl font-semibold tracking-tight truncate">
+                Daily summary
+              </h1>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              aria-label="Open settings"
+              title="Settings"
+              className="min-w-[44px] min-h-[44px] border flex items-center justify-center shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: 'var(--border)',
+                borderRadius: 'var(--radius)',
+                color: 'var(--text)',
+                outlineColor: 'var(--accent)',
+              }}
+            >
+              <SettingsIcon />
+            </button>
+          </header>
+
+          <ResultsScreen
+            modeTitle={viewingDailyResult.modeTitle}
+            ruleLabel={viewingDailyResult.ruleLabel ?? 'No merge rule'}
+            result={viewingDailyResult.result}
+            score={viewingDailyResult.score}
+            bestScore={Math.max(modeBest, viewingDailyResult.score)}
+            isDaily
+            dailyShareText={buildDailyShareText(viewingDailyResult)}
+            mistakesUsed={viewingDailyResult.mistakesUsed}
+            mistakesAllowed={viewingDailyResult.mistakesAllowed}
+            didYouKnow={viewingDailyResult.didYouKnow}
+            onPlayAgain={() => {}}
+            onChangeMode={handleReturnToSetup}
+          />
+        </main>
+        <SettingsSheet
+          open={settingsOpen}
+          settings={userSettings}
+          onChange={handleSettingsChange}
+          onClose={() => setSettingsOpen(false)}
+        />
+      </div>
+    );
+  }
+
   if (
     screen === 'start' ||
     (!game &&
@@ -793,6 +1112,11 @@ export default function App() {
           atlasError={atlasError}
           onRetryAtlas={fetchAtlas}
           onOpenSettings={() => setSettingsOpen(true)}
+          onOpenStats={() => setScreen('stats')}
+          onViewDailyResult={(result) => {
+            setViewingDailyResult(result);
+            setScreen('dailyResult');
+          }}
           onChangeSettings={handleSettingsChange}
           onStart={startGameWithConfig}
         />
@@ -814,6 +1138,8 @@ export default function App() {
           atlas={atlas}
           bestScore={bestScore}
           isNewBest={modeIsNewBest}
+          isDaily={isDailyRun}
+          dailyShareText={dailyShareText}
           haptics={userSettings.haptics}
           onUpdatePuzzle={setChainPuzzle}
           onOpenSettings={() => setSettingsOpen(true)}
@@ -843,10 +1169,14 @@ export default function App() {
           settings={userSettings}
           seed={chainPuzzle.seed}
           onChange={handleSettingsChange}
-          onRestart={() => {
-            setSettingsOpen(false);
-            setConfirmRestartOpen(true);
-          }}
+          onRestart={
+            isDailyRun
+              ? undefined
+              : () => {
+                  setSettingsOpen(false);
+                  setConfirmRestartOpen(true);
+                }
+          }
           onChangeSetup={() => {
             setSettingsOpen(false);
             setConfirmSetupOpen(true);
@@ -885,6 +1215,8 @@ export default function App() {
           atlas={atlas}
           bestScore={bestScore}
           isNewBest={modeIsNewBest}
+          isDaily={isDailyRun}
+          dailyShareText={dailyShareText}
           haptics={userSettings.haptics}
           onUpdatePuzzle={setOddOneOutPuzzle}
           onOpenSettings={() => setSettingsOpen(true)}
@@ -908,10 +1240,14 @@ export default function App() {
           settings={userSettings}
           seed={oddOneOutPuzzle.seed}
           onChange={handleSettingsChange}
-          onRestart={() => {
-            setSettingsOpen(false);
-            setConfirmRestartOpen(true);
-          }}
+          onRestart={
+            isDailyRun
+              ? undefined
+              : () => {
+                  setSettingsOpen(false);
+                  setConfirmRestartOpen(true);
+                }
+          }
           onChangeSetup={() => {
             setSettingsOpen(false);
             setConfirmSetupOpen(true);
@@ -950,6 +1286,8 @@ export default function App() {
           atlas={atlas}
           bestScore={bestScore}
           isNewBest={modeIsNewBest}
+          isDaily={isDailyRun}
+          dailyShareText={dailyShareText}
           haptics={userSettings.haptics}
           onUpdatePuzzle={setNeighborsPuzzle}
           onOpenSettings={() => setSettingsOpen(true)}
@@ -979,10 +1317,14 @@ export default function App() {
           settings={userSettings}
           seed={neighborsPuzzle.seed}
           onChange={handleSettingsChange}
-          onRestart={() => {
-            setSettingsOpen(false);
-            setConfirmRestartOpen(true);
-          }}
+          onRestart={
+            isDailyRun
+              ? undefined
+              : () => {
+                  setSettingsOpen(false);
+                  setConfirmRestartOpen(true);
+                }
+          }
           onChangeSetup={() => {
             setSettingsOpen(false);
             setConfirmSetupOpen(true);
@@ -1021,6 +1363,8 @@ export default function App() {
           atlas={atlas}
           bestScore={bestScore}
           isNewBest={modeIsNewBest}
+          isDaily={isDailyRun}
+          dailyShareText={dailyShareText}
           haptics={userSettings.haptics}
           onUpdatePuzzle={setGrowPuzzle}
           onOpenSettings={() => setSettingsOpen(true)}
@@ -1050,10 +1394,14 @@ export default function App() {
           settings={userSettings}
           seed={growPuzzle.seed}
           onChange={handleSettingsChange}
-          onRestart={() => {
-            setSettingsOpen(false);
-            setConfirmRestartOpen(true);
-          }}
+          onRestart={
+            isDailyRun
+              ? undefined
+              : () => {
+                  setSettingsOpen(false);
+                  setConfirmRestartOpen(true);
+                }
+          }
           onChangeSetup={() => {
             setSettingsOpen(false);
             setConfirmSetupOpen(true);
@@ -1092,6 +1440,8 @@ export default function App() {
           atlas={atlas}
           bestScore={bestScore}
           isNewBest={modeIsNewBest}
+          isDaily={isDailyRun}
+          dailyShareText={dailyShareText}
           haptics={userSettings.haptics}
           onUpdatePuzzle={setLocatePuzzle}
           onOpenSettings={() => setSettingsOpen(true)}
@@ -1115,10 +1465,14 @@ export default function App() {
           settings={userSettings}
           seed={locatePuzzle.seed}
           onChange={handleSettingsChange}
-          onRestart={() => {
-            setSettingsOpen(false);
-            setConfirmRestartOpen(true);
-          }}
+          onRestart={
+            isDailyRun
+              ? undefined
+              : () => {
+                  setSettingsOpen(false);
+                  setConfirmRestartOpen(true);
+                }
+          }
           onChangeSetup={() => {
             setSettingsOpen(false);
             setConfirmSetupOpen(true);
@@ -1157,6 +1511,8 @@ export default function App() {
           atlas={atlas}
           bestScore={bestScore}
           isNewBest={modeIsNewBest}
+          isDaily={isDailyRun}
+          dailyShareText={dailyShareText}
           haptics={userSettings.haptics}
           onUpdatePuzzle={setPairsPuzzle}
           onOpenSettings={() => setSettingsOpen(true)}
@@ -1180,10 +1536,14 @@ export default function App() {
           settings={userSettings}
           seed={pairsPuzzle.seed}
           onChange={handleSettingsChange}
-          onRestart={() => {
-            setSettingsOpen(false);
-            setConfirmRestartOpen(true);
-          }}
+          onRestart={
+            isDailyRun
+              ? undefined
+              : () => {
+                  setSettingsOpen(false);
+                  setConfirmRestartOpen(true);
+                }
+          }
           onChangeSetup={() => {
             setSettingsOpen(false);
             setConfirmSetupOpen(true);
@@ -1224,6 +1584,17 @@ export default function App() {
   );
   const showWinDialog = game.hasWon && !game.keepPlaying;
   const showGameOverDialog = game.isGameOver && !showWinDialog;
+  const mergeBoardTiles = getBoardTiles(game.board).filter((t) => !t.isWildcard);
+  const largestMergeTile = mergeBoardTiles.reduce<
+    (typeof mergeBoardTiles)[number] | null
+  >(
+    (best, tile) =>
+      !best || tile.countries.length > best.countries.length ? tile : best,
+    null
+  );
+  const mergeDidYouKnow = largestMergeTile?.countries[0]?.id
+    ? buildCountryFact(largestMergeTile.countries[0].id)
+    : 'Borderline includes countries from six continents.';
 
   return (
     <div
@@ -1233,7 +1604,7 @@ export default function App() {
       <main className="w-full max-w-[480px] flex flex-col gap-4">
         <header className="flex items-center justify-between gap-2.5">
           <h1 className="text-xl font-semibold tracking-tight whitespace-nowrap">
-            Borderline
+            {isDailyRun ? 'Borderline Daily' : 'Borderline'}
           </h1>
 
           <div className="flex items-center gap-2">
@@ -1328,14 +1699,16 @@ export default function App() {
             · <span className="tabular-nums">Largest: {largestGroup}</span>
           </span>
           <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => setConfirmRestartOpen(true)}
-              className="font-semibold underline-offset-2 hover:underline py-1 focus-visible:outline-2 focus-visible:outline-offset-2"
-              style={{color: 'var(--text)', outlineColor: 'var(--accent)'}}
-            >
-              Restart
-            </button>
+            {!isDailyRun && (
+              <button
+                type="button"
+                onClick={() => setConfirmRestartOpen(true)}
+                className="font-semibold underline-offset-2 hover:underline py-1 focus-visible:outline-2 focus-visible:outline-offset-2"
+                style={{color: 'var(--text)', outlineColor: 'var(--accent)'}}
+              >
+                Restart
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setConfirmSetupOpen(true)}
@@ -1347,27 +1720,47 @@ export default function App() {
           </div>
         </div>
 
-        <GameBoard
-          board={game.board}
-          atlas={atlas}
-          atlasLoading={atlasLoading}
-          atlasError={atlasError}
-          onRetryAtlas={fetchAtlas}
-          lastMergedTileUids={game.lastMergedTileUids}
-          lastSpawnedTileUid={game.lastSpawnedTileUid}
-          hintMode={userSettings.hints}
-          ruleId={game.ruleId}
-          ruleSettings={game.ruleSettings}
-          onMove={handleMove}
-          onTileTap={setSelectedTile}
-        />
+        {isDailyRun && (showWinDialog || showGameOverDialog) ? (
+          <ResultsScreen
+            modeTitle="Merge"
+            ruleLabel={RULES[game.ruleId].label}
+            result={game.hasWon ? 'won' : 'lost'}
+            score={game.score}
+            bestScore={bestScore}
+            isNewBest={game.score >= bestScore && game.score > 0}
+            isDaily
+            dailyShareText={dailyShareText}
+            mistakesUsed={0}
+            mistakesAllowed={userSettings.mistakesAllowed}
+            didYouKnow={mergeDidYouKnow}
+            onPlayAgain={handleNewGame}
+            onChangeMode={handleReturnToSetup}
+          />
+        ) : (
+          <>
+            <GameBoard
+              board={game.board}
+              atlas={atlas}
+              atlasLoading={atlasLoading}
+              atlasError={atlasError}
+              onRetryAtlas={fetchAtlas}
+              lastMergedTileUids={game.lastMergedTileUids}
+              lastSpawnedTileUid={game.lastSpawnedTileUid}
+              hintMode={userSettings.hints}
+              ruleId={game.ruleId}
+              ruleSettings={game.ruleSettings}
+              onMove={handleMove}
+              onTileTap={setSelectedTile}
+            />
 
-        <p
-          className="text-xs text-center"
-          style={{color: 'var(--text-muted)'}}
-        >
-          Swipe or use arrow keys / WASD to merge. Tap any tile to inspect it.
-        </p>
+            <p
+              className="text-xs text-center"
+              style={{color: 'var(--text-muted)'}}
+            >
+              Swipe or use arrow keys / WASD to merge. Tap any tile to inspect it.
+            </p>
+          </>
+        )}
       </main>
 
       <TileDetailModal
@@ -1381,10 +1774,14 @@ export default function App() {
         settings={userSettings}
         seed={game.seed}
         onChange={handleSettingsChange}
-        onRestart={() => {
-          setSettingsOpen(false);
-          setConfirmRestartOpen(true);
-        }}
+        onRestart={
+          isDailyRun
+            ? undefined
+            : () => {
+                setSettingsOpen(false);
+                setConfirmRestartOpen(true);
+              }
+        }
         onChangeSetup={() => {
           setSettingsOpen(false);
           setConfirmSetupOpen(true);
@@ -1415,7 +1812,7 @@ export default function App() {
       />
 
       <ConfirmDialog
-        open={showWinDialog}
+        open={!isDailyRun && showWinDialog}
         title={`Goal reached: ${game.winGoal} countries`}
         description={`You built a group of ${game.winGoal} countries. Keep playing for a higher score or start a new game.`}
         primaryLabel="Keep playing"
@@ -1426,7 +1823,7 @@ export default function App() {
       />
 
       <ConfirmDialog
-        open={showGameOverDialog}
+        open={!isDailyRun && showGameOverDialog}
         title="No moves left"
         description={`Final score: ${game.score}. No adjacent tiles can merge under ${RULES[game.ruleId].label}.`}
         primaryLabel="New game"

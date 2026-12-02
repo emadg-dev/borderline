@@ -113,3 +113,41 @@ export const AlertIcon: React.FC<IconProps> = ({className}) => (
   </svg>
 );
 
+export const StatsIcon: React.FC<IconProps> = ({className}) => (
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 20 20"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className={className}
+  >
+    <path d="M4.5 16V10.5" />
+    <path d="M10 16V4.5" />
+    <path d="M15.5 16V7.5" />
+  </svg>
+);
+
+export const CalendarIcon: React.FC<IconProps> = ({className}) => (
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 20 20"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    className={className}
+  >
+    <rect x="3" y="4.5" width="14" height="12.5" rx="2" />
+    <path d="M3 8.5H17" />
+    <path d="M6.75 2.75V5.5M13.25 2.75V5.5" />
+  </svg>
+);
+

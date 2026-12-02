@@ -24,6 +24,8 @@ interface PairsViewProps {
   atlas: AtlasData;
   bestScore: number;
   isNewBest: boolean;
+  isDaily?: boolean;
+  dailyShareText?: string;
   haptics: boolean;
   onUpdatePuzzle: (next: PairsPuzzle) => void;
   onOpenSettings: () => void;
@@ -87,6 +89,8 @@ export const PairsView: React.FC<PairsViewProps> = ({
   atlas,
   bestScore,
   isNewBest,
+  isDaily = false,
+  dailyShareText,
   haptics,
   onUpdatePuzzle,
   onOpenSettings,
@@ -258,14 +262,16 @@ export const PairsView: React.FC<PairsViewProps> = ({
             {continentSummary}
           </span>
           <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={onRestart}
-              className="font-semibold underline-offset-2 hover:underline py-1 focus-visible:outline-2 focus-visible:outline-offset-2"
-              style={{color: 'var(--text)', outlineColor: 'var(--accent)'}}
-            >
-              Restart
-            </button>
+            {!isDaily && (
+              <button
+                type="button"
+                onClick={onRestart}
+                className="font-semibold underline-offset-2 hover:underline py-1 focus-visible:outline-2 focus-visible:outline-offset-2"
+                style={{color: 'var(--text)', outlineColor: 'var(--accent)'}}
+              >
+                Restart
+              </button>
+            )}
             <button
               type="button"
               onClick={onChangeMode}
@@ -285,6 +291,8 @@ export const PairsView: React.FC<PairsViewProps> = ({
             score={puzzle.score}
             bestScore={bestScore}
             isNewBest={isNewBest}
+            isDaily={isDaily}
+            dailyShareText={dailyShareText}
             mistakesUsed={puzzle.mistakesUsed}
             mistakesAllowed={puzzle.mistakesAllowed}
             didYouKnow={puzzle.didYouKnow ?? ''}
