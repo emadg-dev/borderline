@@ -170,9 +170,10 @@ export const MapTile: React.FC<MapTileProps> = ({
                   <path
                     key={item.countryId}
                     d={item.d}
+                    transform={mapData.transform}
                     fill={getCountryShadeFill(bg, idx, count === 1)}
                     stroke="var(--map-stroke)"
-                    strokeWidth={count === 1 ? 0.75 : 0.9}
+                    strokeWidth={0.75}
                     strokeLinejoin="round"
                     vectorEffect="non-scaling-stroke"
                   />

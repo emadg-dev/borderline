@@ -63,9 +63,10 @@ const PairMapFace: React.FC<{country: Country; atlas: AtlasData}> = ({
             <path
               key={item.countryId}
               d={item.d}
+              transform={mapData.transform}
               fill={getCountryShadeFill(bg, 0, true)}
               stroke="var(--map-stroke)"
-              strokeWidth={0.85}
+              strokeWidth={0.75}
               strokeLinejoin="round"
               vectorEffect="non-scaling-stroke"
             />

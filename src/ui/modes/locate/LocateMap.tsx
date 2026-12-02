@@ -261,6 +261,7 @@ export const LocateMap: React.FC<LocateMapProps> = ({
             <path
               key={`ctx-${idx}`}
               d={d}
+              transform={mapData.transform}
               fill="var(--surface-muted)"
               fillOpacity={0.45}
               stroke="var(--border)"
@@ -309,6 +310,7 @@ export const LocateMap: React.FC<LocateMapProps> = ({
             <path
               key={isShaking ? `${item.countryId}-${shakeKey}` : item.countryId}
               d={item.d}
+              transform={mapData.transform}
               fill={fill}
               stroke={stroke}
               strokeWidth={strokeWidth}

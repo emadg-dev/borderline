@@ -1,212 +1,151 @@
-import type {Feature, MultiPolygon} from 'geojson';
-import {beforeEach, describe, expect, it} from 'vitest';
-import {COUNTRIES_BY_ID} from '../../data';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {COUNTRIES, COUNTRIES_BY_ID} from '../../data';
 import {
   type AtlasData,
-  buildAtlasFromTopology,
   clearMapPathCacheForTests,
   getGroupCacheKey,
-  processCountryGeometry,
+  loadWorldAtlas,
   renderGroupMapPaths,
+  renderPoolCountryMap,
   renderWorldContinentMap,
+  type CountryShape,
 } from '../atlas';
 
-function rectRing(lonMin: number, latMin: number, lonMax: number, latMax: number) {
-  return [
-    [lonMin, latMin],
-    [lonMax, latMin],
-    [lonMax, latMax],
-    [lonMin, latMax],
-    [lonMin, latMin],
-  ];
+const shape = (
+  d: string,
+  b: [number, number, number, number],
+  c: [number, number],
+  single?: CountryShape['single']
+): CountryShape => ({d, b, c, single});
+
+function makeAtlas(): AtlasData {
+  const shapesById = new Map<string, CountryShape>([
+    ['FRA', shape('M0 0L10 0L10 10Z', [0, 0, 10, 10], [5, 5])],
+    ['ESP', shape('M12 0L22 0L22 10Z', [12, 0, 22, 10], [17, 5])],
+    [
+      'RUS',
+      shape(
+        'M100 0L200 0L200 30Z',
+        [100, 0, 200, 30],
+        [150, 15],
+        {d: 'M0 0L30 0L30 20Z', b: [0, 0, 30, 20]}
+      ),
+    ],
+    ['IDN', shape('M40 40L60 40L60 50Z', [40, 40, 60, 50], [50, 45])],
+  ]);
+
+  return {
+    shapesById,
+    matchedCountryIds: [...shapesById.keys()],
+    unmatchedCountries: [],
+    contextPaths: ['M-10 -10L-5 -10L-5 -5Z'],
+    bounds: [-20, -20, 220, 80],
+    labelCoords: {
+      Africa: [20, 20],
+      Asia: [140, 10],
+      Europe: [10, 5],
+      'North America': [-100, 0],
+      'South America': [-60, 50],
+    },
+  };
 }
 
-describe('map geometry pipeline and hints', () => {
+describe('precomputed local SVG map pipeline', () => {
   beforeEach(() => {
     clearMapPathCacheForTests();
   });
 
-  it('applies clip box for FRA and drops overseas polygons', () => {
-    const fraFeature: Feature<MultiPolygon> = {
-      type: 'Feature',
-      properties: {name: 'France'},
-      geometry: {
-        type: 'MultiPolygon',
-        coordinates: [
-          [rectRing(0, 43, 6, 49)], // Mainland France
-          [rectRing(-54, 2, -52, 5)], // French Guiana
-        ],
+  it('fetches the local precomputed shape store once and shares the in-flight load', async () => {
+    const shapes = Object.fromEntries(
+      COUNTRIES.map((country) => [
+        country.id,
+        shape('M0 0L1 0L1 1Z', [0, 0, 1, 1], [0.5, 0.5]),
+      ])
+    );
+    const responseBody = {
+      meta: {
+        bounds: [-10, -10, 10, 10] as [number, number, number, number],
+        labelCoords: {},
       },
+      shapes,
+      context: [],
     };
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(responseBody), {status: 200})
+    );
+    vi.stubGlobal('fetch', fetchMock);
 
-    const processed = processCountryGeometry(fraFeature, 'FRA');
-    expect(processed?.geometry.type).toBe('Polygon');
+    try {
+      const [first, second] = await Promise.all([
+        loadWorldAtlas(),
+        loadWorldAtlas(),
+      ]);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock).toHaveBeenCalledWith('/data/country-shapes.json');
+      expect(first).toBe(second);
+      expect(first.matchedCountryIds).toHaveLength(154);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
-  it('drops polygons smaller than 5 percent of the largest polygon', () => {
-    const feature: Feature<MultiPolygon> = {
-      type: 'Feature',
-      properties: {name: 'Spain'},
-      geometry: {
-        type: 'MultiPolygon',
-        coordinates: [
-          [rectRing(-8, 36, 3, 43)], // Large mainland (11 x 7 deg)
-          [rectRing(-18, 28, -17.5, 28.5)], // Tiny island (< 5%)
-        ],
-      },
-    };
-
-    const processed = processCountryGeometry(feature, 'ESP');
-    expect(processed?.geometry.type).toBe('Polygon');
-  });
-
-  it('matches countries by mapName when present and reports unmatched countries', () => {
-    const usa = COUNTRIES_BY_ID.get('USA')!;
-    const fra = COUNTRIES_BY_ID.get('FRA')!;
-    const vat = COUNTRIES_BY_ID.get('VAT')!;
-
-    // Minimal valid Topology with USA ("United States of America") and France, missing Vatican City
-    const fakeTopology = {
-      type: 'Topology' as const,
-      objects: {
-        countries: {
-          type: 'GeometryCollection' as const,
-          geometries: [
-            {
-              type: 'Polygon' as const,
-              properties: {name: 'United States of America'},
-              arcs: [[0]],
-            },
-            {
-              type: 'Polygon' as const,
-              properties: {name: 'France'},
-              arcs: [[1]],
-            },
-          ],
-        },
-      },
-      arcs: [
-        [
-          [-100, 35],
-          [-90, 35],
-          [-90, 42],
-          [-100, 42],
-          [-100, 35],
-        ],
-        [
-          [0, 43],
-          [5, 43],
-          [5, 48],
-          [0, 48],
-          [0, 43],
-        ],
-      ],
-    };
-
-    const atlas = buildAtlasFromTopology(fakeTopology, [usa, fra, vat]);
-    expect(atlas.matchedCountryIds).toEqual(['USA', 'FRA']);
-    expect(atlas.unmatchedCountries).toEqual([
-      {id: 'VAT', expectedName: 'Vatican City'},
-    ]);
-  });
-
-  it('memoizes rendered SVG paths per sorted group key and handles RUS rotation', () => {
+  it('uses stable sorted country keys for merged tiles', () => {
     const fra = COUNTRIES_BY_ID.get('FRA')!;
     const esp = COUNTRIES_BY_ID.get('ESP')!;
-    const rus = COUNTRIES_BY_ID.get('RUS')!;
-
-    const featuresById = new Map<string, Feature<MultiPolygon>>([
-      [
-        'FRA',
-        {
-          type: 'Feature',
-          id: 'FRA',
-          properties: {},
-          geometry: {type: 'MultiPolygon', coordinates: [[rectRing(0, 43, 6, 49)]]},
-        },
-      ],
-      [
-        'ESP',
-        {
-          type: 'Feature',
-          id: 'ESP',
-          properties: {},
-          geometry: {type: 'MultiPolygon', coordinates: [[rectRing(-8, 37, 2, 43)]]},
-        },
-      ],
-      [
-        'RUS',
-        {
-          type: 'Feature',
-          id: 'RUS',
-          properties: {},
-          geometry: {
-            type: 'MultiPolygon',
-            coordinates: [
-              [rectRing(30, 50, 178, 70)],
-              [rectRing(-179, 64, -170, 68)],
-            ],
-          },
-        },
-      ],
-    ]);
-
-    const atlas: AtlasData = {
-      featuresById,
-      matchedCountryIds: ['FRA', 'ESP', 'RUS'],
-      unmatchedCountries: [],
-    };
-
     expect(getGroupCacheKey([esp, fra])).toBe('ESP+FRA');
+  });
+
+  it('renders merged countries in a shared coordinate space and memoizes the result', () => {
+    const atlas = makeAtlas();
+    const fra = COUNTRIES_BY_ID.get('FRA')!;
+    const esp = COUNTRIES_BY_ID.get('ESP')!;
+
     const first = renderGroupMapPaths([fra, esp], atlas);
     const second = renderGroupMapPaths([esp, fra], atlas);
 
     expect(first).toBe(second);
     expect(first.paths).toHaveLength(2);
-
-    const rusPaths = renderGroupMapPaths([rus], atlas);
-    expect(rusPaths.paths).toHaveLength(1);
-    expect(rusPaths.paths[0].d.length).toBeGreaterThan(10);
+    expect(first.viewBox).toBe('0 0 100 76');
+    expect(first.transform).toContain('translate(');
+    expect(first.paths.map((item) => item.countryId).sort()).toEqual(['ESP', 'FRA']);
   });
 
-  it('builds and memoizes world continent map paths grouped by continent', () => {
+  it('uses the precomputed centered Russia variant for a single-country tile', () => {
+    const atlas = makeAtlas();
+    const russia = COUNTRIES_BY_ID.get('RUS')!;
+    const result = renderGroupMapPaths([russia], atlas);
+
+    expect(result.paths).toHaveLength(1);
+    expect(result.paths[0].d).toContain('30 0');
+    expect(result.transform).toContain('scale(');
+  });
+
+  it('fits a selectable pool into a fixed viewBox and returns transformed tiny-country hit targets', () => {
+    const atlas = makeAtlas();
     const fra = COUNTRIES_BY_ID.get('FRA')!;
-    const png = COUNTRIES_BY_ID.get('PNG')!;
+    const esp = COUNTRIES_BY_ID.get('ESP')!;
+    const result = renderPoolCountryMap(atlas, [fra, esp], 480, 260, 10);
 
-    const featuresById = new Map<string, Feature<MultiPolygon>>([
-      [
-        'FRA',
-        {
-          type: 'Feature',
-          id: 'FRA',
-          properties: {},
-          geometry: {type: 'MultiPolygon', coordinates: [[rectRing(0, 43, 6, 49)]]},
-        },
-      ],
-      [
-        'PNG',
-        {
-          type: 'Feature',
-          id: 'PNG',
-          properties: {},
-          geometry: {type: 'MultiPolygon', coordinates: [[rectRing(141, -9, 150, -3)]]},
-        },
-      ],
-    ]);
+    expect(result.viewBox).toBe('0 0 480 260');
+    expect(result.paths).toHaveLength(2);
+    expect(result.paths.every((item) => item.centroid?.every(Number.isFinite))).toBe(true);
+    expect(result.paths.every((item) => (item.size ?? 0) > 0)).toBe(true);
+    expect(result.contextPaths.length).toBeGreaterThan(0);
+  });
 
-    const atlas: AtlasData = {
-      featuresById,
-      matchedCountryIds: ['FRA', 'PNG'],
-      unmatchedCountries: [],
-      contextFeatures: [],
-      oceaniaContextFeatures: [],
-    };
+  it('groups world shapes by continent and memoizes the generated world map', () => {
+    const atlas = makeAtlas();
+    const fra = COUNTRIES_BY_ID.get('FRA')!;
+    const indonesia = COUNTRIES_BY_ID.get('IDN')!;
 
-    const world1 = renderWorldContinentMap(atlas, [fra, png]);
-    const world2 = renderWorldContinentMap(atlas, [fra, png]);
-    expect(world1).toBe(world2);
-    expect(world1.continentPaths.Europe).toHaveLength(1);
-    expect(world1.continentPaths.Oceania).toHaveLength(1);
-    expect(world1.continentPaths.Africa).toHaveLength(0);
+    const first = renderWorldContinentMap(atlas, [fra, indonesia]);
+    const second = renderWorldContinentMap(atlas, [fra, indonesia]);
+
+    expect(first).toBe(second);
+    expect(first.continentPaths.Europe).toHaveLength(1);
+    expect(first.continentPaths.Asia).toHaveLength(1);
+    expect(first.continentPaths.Africa).toHaveLength(0);
+    expect(first.transform).toContain('translate(');
+    expect(first.labelCoords.Europe.every(Number.isFinite)).toBe(true);
   });
 });

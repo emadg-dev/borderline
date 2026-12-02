@@ -18,7 +18,6 @@ import {LivesIndicator} from '../../shared/LivesIndicator';
 import {MistakeNotice} from '../../shared/MistakeNotice';
 import {ResultsScreen} from '../../shared/ResultsScreen';
 import {GrowMapPicker} from './GrowMapPicker';
-
 interface GrowViewProps {
   puzzle: GrowPuzzle;
   atlas: AtlasData;
@@ -33,7 +32,6 @@ interface GrowViewProps {
   onRestart: () => void;
   onChangeMode: () => void;
 }
-
 export const GrowView: React.FC<GrowViewProps> = ({
   puzzle,
   atlas,
@@ -55,7 +53,6 @@ export const GrowView: React.FC<GrowViewProps> = ({
   );
   const [shakeKey, setShakeKey] = useState(0);
   const [highlightedIndex, setHighlightedIndex] = useState(0);
-
   const poolCountries = useMemo(
     () =>
       puzzle.poolCountryIds
@@ -66,7 +63,6 @@ export const GrowView: React.FC<GrowViewProps> = ({
         ),
     [puzzle.poolCountryIds]
   );
-
   const groupCountries = useMemo(
     () =>
       puzzle.group
@@ -74,14 +70,11 @@ export const GrowView: React.FC<GrowViewProps> = ({
         .filter((c): c is Country => Boolean(c)),
     [puzzle.group]
   );
-
   const groupSet = useMemo(() => new Set(puzzle.group), [puzzle.group]);
-
   const groupMapData = useMemo(() => {
     if (groupCountries.length === 0) return null;
     return renderGroupMapPaths(groupCountries, atlas, 360, 150, 8);
   }, [groupCountries, atlas]);
-
   const groupBg = useMemo(
     () =>
       getTileBackgroundColor({
@@ -90,7 +83,6 @@ export const GrowView: React.FC<GrowViewProps> = ({
       }),
     [groupCountries]
   );
-
   const filteredCandidates = useMemo(() => {
     const trimmed = query.trim().toLowerCase();
     return poolCountries.filter((c) => {
@@ -103,13 +95,11 @@ export const GrowView: React.FC<GrowViewProps> = ({
       );
     });
   }, [poolCountries, groupSet, query]);
-
   const handlePickCountry = (countryId: string) => {
     const res = GROW_MODE.check(puzzle, {type: 'pick', countryId});
     onUpdatePuzzle(res.puzzle);
     setFeedback(res.feedback ?? null);
     setFeedbackTone(res.valid ? 'success' : 'neutral');
-
     if (res.mistakeMade) {
       setShakeKey((k) => k + 1);
       if (
@@ -124,7 +114,6 @@ export const GrowView: React.FC<GrowViewProps> = ({
       setHighlightedIndex(0);
     }
   };
-
   const handleHint = () => {
     const res = GROW_MODE.check(puzzle, {type: 'hint'});
     onUpdatePuzzle(res.puzzle);
@@ -133,19 +122,16 @@ export const GrowView: React.FC<GrowViewProps> = ({
       setFeedbackTone('neutral');
     }
   };
-
   const hintsRemaining =
     puzzle.hintLimit === 'unlimited'
       ? '∞'
       : puzzle.hintLimit === 'off'
         ? 0
         : Math.max(0, 2 - puzzle.hintsUsed);
-
   const canUseHint =
     puzzle.status === 'playing' &&
     puzzle.hintLimit !== 'off' &&
     (puzzle.hintLimit === 'unlimited' || puzzle.hintsUsed < 2);
-
   const handleListKeyDown = (e: React.KeyboardEvent) => {
     if (filteredCandidates.length === 0) return;
     if (e.key === 'ArrowDown') {
@@ -164,7 +150,6 @@ export const GrowView: React.FC<GrowViewProps> = ({
       }
     }
   };
-
   return (
     <div
       className="min-h-dvh flex flex-col items-center px-4 py-5 sm:py-6"
@@ -176,13 +161,11 @@ export const GrowView: React.FC<GrowViewProps> = ({
             <BrandMark size={20} className="inline-block align-middle me-2" />
             Grow
           </h1>
-
           <div className="flex items-center gap-2">
             <LivesIndicator
               mistakesUsed={puzzle.mistakesUsed}
               mistakesAllowed={puzzle.mistakesAllowed}
             />
-
             <div
               className="px-3 py-1.5 border text-end"
               style={{
@@ -201,7 +184,6 @@ export const GrowView: React.FC<GrowViewProps> = ({
                 {puzzle.group.length}/{puzzle.goalSize}
               </div>
             </div>
-
             <div
               className="px-3 py-1.5 border text-end"
               style={{
@@ -220,7 +202,6 @@ export const GrowView: React.FC<GrowViewProps> = ({
                 {puzzle.score}
               </div>
             </div>
-
             {puzzle.hintLimit !== 'off' && (
               <button
                 type="button"
@@ -239,7 +220,6 @@ export const GrowView: React.FC<GrowViewProps> = ({
                 Hint ({hintsRemaining})
               </button>
             )}
-
             <button
               type="button"
               onClick={onOpenSettings}
@@ -258,7 +238,6 @@ export const GrowView: React.FC<GrowViewProps> = ({
             </button>
           </div>
         </header>
-
         <div
           className="flex items-center justify-between gap-2 text-xs px-0.5"
           style={{color: 'var(--text-muted)'}}
@@ -288,7 +267,6 @@ export const GrowView: React.FC<GrowViewProps> = ({
             </button>
           </div>
         </div>
-
         {/* Growing combined map card while playing */}
         {puzzle.status === 'playing' && (
           <section
@@ -307,7 +285,6 @@ export const GrowView: React.FC<GrowViewProps> = ({
                 {puzzle.group.length} / {puzzle.goalSize} countries
               </span>
             </div>
-
             <button
               type="button"
               onClick={() =>
@@ -331,13 +308,14 @@ export const GrowView: React.FC<GrowViewProps> = ({
                     <path
                       key={item.countryId}
                       d={item.d}
+                      transform={groupMapData.transform}
                       fill={getCountryShadeFill(
                         groupBg,
                         idx,
                         groupCountries.length === 1
                       )}
                       stroke="var(--map-stroke)"
-                      strokeWidth={0.85}
+                      strokeWidth={0.75}
                       strokeLinejoin="round"
                       vectorEffect="non-scaling-stroke"
                     />
@@ -345,7 +323,6 @@ export const GrowView: React.FC<GrowViewProps> = ({
                 </svg>
               )}
             </button>
-
             <div
               className="flex flex-wrap items-center gap-1.5 pt-2 border-t"
               style={{borderColor: 'var(--border)'}}
@@ -380,7 +357,6 @@ export const GrowView: React.FC<GrowViewProps> = ({
             </div>
           </section>
         )}
-
         {puzzle.status !== 'playing' ? (
           <ResultsScreen
             modeTitle="Grow"
@@ -416,7 +392,6 @@ export const GrowView: React.FC<GrowViewProps> = ({
                     {puzzle.group.length} / {puzzle.goalSize}
                   </span>
                 </div>
-
                 {groupMapData && groupMapData.paths.length > 0 && (
                   <div
                     className="w-full h-36 border p-2 flex items-center justify-center"
@@ -436,13 +411,14 @@ export const GrowView: React.FC<GrowViewProps> = ({
                         <path
                           key={item.countryId}
                           d={item.d}
+                          transform={groupMapData.transform}
                           fill={getCountryShadeFill(
                             groupBg,
                             idx,
                             groupCountries.length === 1
                           )}
                           stroke="var(--map-stroke)"
-                          strokeWidth={0.85}
+                          strokeWidth={0.75}
                           strokeLinejoin="round"
                           vectorEffect="non-scaling-stroke"
                         />
@@ -450,7 +426,6 @@ export const GrowView: React.FC<GrowViewProps> = ({
                     </svg>
                   </div>
                 )}
-
                 <div className="flex flex-wrap items-center gap-1.5">
                   {groupCountries.map((country) => {
                     const name = getCountryDisplayName(country);
@@ -479,20 +454,15 @@ export const GrowView: React.FC<GrowViewProps> = ({
               Pick any country compatible with at least one country in your group
               under <span className="font-semibold">{RULES[puzzle.ruleId].label}</span>.
             </p>
-
             <GrowMapPicker
               atlas={atlas}
-              poolCountries={poolCountries}
               groupIds={puzzle.group}
               hintCountryId={puzzle.activeHintCountryId}
               lastAddedCountryId={puzzle.lastAddedCountryId}
               invalidCountryId={puzzle.lastInvalidCountryId}
               shakeKey={shakeKey}
-              onPickCountry={handlePickCountry}
             />
-
             <MistakeNotice message={feedback} tone={feedbackTone} />
-
             {/* Searchable keyboard-accessible country list */}
             <section
               aria-label="Searchable country list"
@@ -527,7 +497,6 @@ export const GrowView: React.FC<GrowViewProps> = ({
                   }}
                 />
               </div>
-
               <div
                 role="listbox"
                 aria-label="Available countries"
@@ -548,7 +517,6 @@ export const GrowView: React.FC<GrowViewProps> = ({
                     const isActiveKeyboard = idx === highlightedIndex;
                     const isShaking =
                       shakeKey > 0 && puzzle.lastInvalidCountryId === country.id;
-
                     return (
                       <button
                         key={isShaking ? `${country.id}-${shakeKey}` : country.id}

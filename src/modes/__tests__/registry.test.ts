@@ -1,6 +1,8 @@
 import {describe, expect, it} from 'vitest';
 import {
   CONTINENTS,
+  COUNTRIES,
+  COUNTRIES_BY_ID,
   MODE_HINTS,
   getDailyBestScoreStorageKey,
   getModeBestScoreStorageKey,
@@ -33,6 +35,14 @@ const BASE_CONFIG: ModeConfig = {
 };
 
 describe('mode registry, lives, and validation', () => {
+  it('excludes Oceania and recalculates the playable country and border pools', () => {
+    expect(CONTINENTS).not.toContain('Oceania');
+    expect(COUNTRIES).toHaveLength(154);
+    expect(COUNTRIES.every((country) => country.cont !== 'Oceania')).toBe(true);
+    expect(COUNTRIES_BY_ID.has('PNG')).toBe(false);
+    expect(COUNTRIES_BY_ID.get('IDN')?.b).not.toContain('PNG');
+  });
+
   it('registers Merge mode in MODES and resolves by id', () => {
     expect(MODES.length).toBeGreaterThanOrEqual(1);
     const merge = getModeById('merge');

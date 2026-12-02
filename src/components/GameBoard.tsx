@@ -228,8 +228,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({
           className="text-xs max-w-xs leading-relaxed"
           style={{color: 'var(--text-muted)'}}
         >
-          Country shapes could not be fetched. Check your connection and try
-          again.
+          The local country map could not be loaded. Retry to load the
+          precomputed map data.
         </p>
         <button
           type="button"

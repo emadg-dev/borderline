@@ -1,4 +1,5 @@
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import type {InfoRequest} from '../content/info';
 import {preloadCountryFlags, scheduleCountryFlagPreload} from '../utils/flagCache';
 import {CONTINENTS, COUNTRIES, GROUPS, RULES} from '../data';
 import {
@@ -6,6 +7,7 @@ import {
   validateCountryPool,
 } from '../game/poolValidation';
 import type {AtlasData} from '../maps/atlas';
+import {useMotion} from '../motion';
 import {MODES, getModeById, validateModePool} from '../modes';
 import {
   DEFAULT_GROW_GOAL,
@@ -28,9 +30,10 @@ import type {
 import {getUtcDateKey, getUtcDailySeed} from '../modes';
 import {type DailyResult, readDailyResult} from '../modes/storage';
 import {ModeGlyph} from '../ui/shared/ModeGlyph';
-import {BrandMark, Wordmark} from '../brand/BrandMark';
 import {ContinentMapSelector} from './ContinentMapSelector';
 import {CalendarIcon, SettingsIcon, StatsIcon} from './Icons';
+import {InfoButton} from './InfoButton';
+import {InfoPopup} from './InfoPopup';
 
 export interface GameSetupConfig {
   modeId: ModeId;
@@ -151,13 +154,62 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   const [customSeed, setCustomSeed] = useState('');
   const [isDaily, setIsDaily] = useState(false);
   const [isPreparingFlags, setIsPreparingFlags] = useState(false);
+  const [infoRequest, setInfoRequest] = useState<InfoRequest | null>(null);
+  const infoReturnFocusRef = useRef<HTMLElement | null>(null);
+  const modesGridRef = useRef<HTMLDivElement>(null);
+  const rulesListRef = useRef<HTMLDivElement>(null);
+  const {mode: motionMode, tokens, animate, finishAll} = useMotion();
+
+  const openInfo = (request: InfoRequest, triggerEl: HTMLElement) => {
+    infoReturnFocusRef.current = triggerEl;
+    setInfoRequest(request);
+  };
 
   const activeMode = getModeById(modeId) ?? MODES[0];
   const caps = activeMode.capabilities;
-  const effectiveContinents = useMemo(
-    () => selectedContinents.filter((c) => c !== 'Oceania'),
-    [selectedContinents]
-  );
+
+  useLayoutEffect(() => {
+    const container = modesGridRef.current;
+    if (!container || motionMode === 'off') return;
+    const items = Array.from(container.children) as HTMLElement[];
+    items.forEach((item, idx) => {
+      finishAll(item);
+      const delay = motionMode === 'full' && idx < 6 ? idx * 20 : motionMode === 'full' ? 100 : 0;
+      animate(item, [
+        {opacity: 0, transform: 'translate3d(0, 6px, 0)'},
+        {opacity: 1, transform: 'translate3d(0, 0, 0)'},
+      ], {
+        duration: tokens.dFast,
+        delay,
+        easing: tokens.easeOut,
+        fill: 'backwards',
+        reducedKeyframes: [{opacity: 0}, {opacity: 1}],
+        reducedDuration: tokens.dFast,
+      });
+    });
+  }, [motionMode, tokens, animate, finishAll]);
+
+  useLayoutEffect(() => {
+    const container = rulesListRef.current;
+    if (!container || motionMode === 'off') return;
+    const items = Array.from(container.children) as HTMLElement[];
+    items.forEach((item, idx) => {
+      finishAll(item);
+      const delay = motionMode === 'full' && idx < 6 ? idx * 20 : motionMode === 'full' ? 100 : 0;
+      animate(item, [
+        {opacity: 0, transform: 'translate3d(0, 6px, 0)'},
+        {opacity: 1, transform: 'translate3d(0, 0, 0)'},
+      ], {
+        duration: tokens.dFast,
+        delay,
+        easing: tokens.easeOut,
+        fill: 'backwards',
+        reducedKeyframes: [{opacity: 0}, {opacity: 1}],
+        reducedDuration: tokens.dFast,
+      });
+    });
+  }, [modeId, caps.ruleSelection, motionMode, tokens, animate, finishAll]);
+  const effectiveContinents = selectedContinents;
   const availableRules = useMemo(
     () => RULE_ORDER.filter((id) => !(caps.excludedRules ?? []).includes(id)),
     [caps.excludedRules]
@@ -247,9 +299,6 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   };
 
   const toggleContinent = (continent: Continent) => {
-    if (continent === 'Oceania') {
-      return;
-    }
     setRemoveIsolated(false);
     setSelectedContinents((prev) =>
       prev.includes(continent)
@@ -372,7 +421,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     setIsPreparingFlags(true);
     try {
       await preloadCountryFlags(
-        useDaily ? COUNTRIES.filter((country) => country.cont !== 'Oceania') : basePoolCountries
+        useDaily ? COUNTRIES : basePoolCountries
       );
     } finally {
       setIsPreparingFlags(false);
@@ -402,13 +451,8 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     >
       <main className="w-full max-w-[520px]">
         <header className="mb-6 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2.5">
-              <BrandMark size={28} />
-              <h1 className="text-2xl font-semibold tracking-tight">
-                <Wordmark />
-              </h1>
-            </div>
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">Borderline</h1>
             <p className="text-sm mt-1" style={{color: 'var(--text-muted)'}}>
               Slide and merge countries that share a geographic or cultural link.
             </p>
@@ -455,16 +499,16 @@ export const StartScreen: React.FC<StartScreenProps> = ({
             <h2 id="modes-heading" className="text-sm font-semibold mb-2.5">
               Game mode
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div ref={modesGridRef} className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {MODES.map((mode) => {
                 const active = mode.id === modeId;
                 return (
+                  <div key={mode.id} className="relative">
                   <button
-                    key={mode.id}
                     type="button"
                     aria-pressed={active}
                     onClick={() => handleModeChange(mode.id)}
-                    className="min-h-[68px] p-3 border text-start flex items-start gap-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+                    className="w-full min-h-[68px] p-3 pe-12 border text-start flex items-start gap-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
                     style={{
                       backgroundColor: active
                         ? 'var(--surface-muted)'
@@ -491,14 +535,14 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                       <span className="text-sm font-semibold leading-snug">
                         {mode.title}
                       </span>
-                      <span
-                        className="text-xs leading-snug mt-0.5"
-                        style={{color: 'var(--text-muted)'}}
-                      >
-                        {mode.description}
-                      </span>
                     </span>
                   </button>
+                  <InfoButton
+                    title={mode.title}
+                    className="absolute right-1 top-1/2 -translate-y-1/2"
+                    onOpen={(el) => openInfo({kind: 'mode', id: mode.id}, el)}
+                  />
+                  </div>
                 );
               })}
             </div>
@@ -528,7 +572,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               onToggle={toggleContinent}
               onSelectAll={() => {
                 setRemoveIsolated(false);
-                setSelectedContinents(CONTINENTS.filter((c) => c !== 'Oceania'));
+                setSelectedContinents(CONTINENTS);
               }}
               onClearAll={() => {
                 setRemoveIsolated(false);
@@ -536,11 +580,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               }}
             />
 
-            <p className="text-xs mt-2" style={{color: 'var(--text-muted)'}}>
-              Oceania is disabled because it has only one land-bordered country
-              in this dataset.
-            </p>
-          </section>
+           </section>
 
           {/* Rules (single or multi-select when declared by mode capabilities) */}
           {caps.ruleSelection !== 'none' && (
@@ -582,6 +622,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 
               {caps.ruleSelection === 'single' ? (
                 <div
+                  ref={rulesListRef}
                   role="radiogroup"
                   aria-labelledby="rule-heading"
                   className="border divide-y overflow-hidden"
@@ -599,14 +640,14 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                       effectiveContinents.length <= 1;
                     const active = !ruleDisabled && effectiveRuleId === id;
                     return (
+                      <div key={id} className="relative">
                       <button
-                        key={id}
                         type="button"
                         role="radio"
                         aria-checked={active}
                         disabled={ruleDisabled}
                         onClick={() => handleRuleChange(id)}
-                        className="w-full min-h-[48px] px-3.5 py-2.5 flex items-start gap-3 text-start transition-colors focus-visible:outline-2 focus-visible:outline-inset disabled:cursor-not-allowed"
+                        className="w-full min-h-[48px] px-3.5 pe-12 py-2.5 flex items-start gap-3 text-start transition-colors focus-visible:outline-2 focus-visible:outline-inset disabled:cursor-not-allowed"
                         style={{
                           backgroundColor: active
                             ? 'var(--surface-muted)'
@@ -636,21 +677,20 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                           <span className="text-sm font-semibold leading-snug">
                             {def.label}
                           </span>
-                          <span
-                            className="text-xs leading-snug mt-0.5"
-                            style={{color: 'var(--text-muted)'}}
-                          >
-                            {ruleDisabled
-                              ? 'Select at least 2 continents.'
-                              : def.description}
-                          </span>
                         </span>
                       </button>
+                      <InfoButton
+                        title={def.label}
+                        className="absolute right-1 top-1/2 -translate-y-1/2"
+                        onOpen={(el) => openInfo({kind: 'rule', id, unavailableReason: ruleDisabled ? 'Select at least 2 continents.' : undefined}, el)}
+                      />
+                      </div>
                     );
                   })}
                 </div>
               ) : (
                 <div
+                  ref={rulesListRef}
                   role="group"
                   aria-labelledby="rule-heading"
                   className="border divide-y overflow-hidden"
@@ -666,9 +706,9 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                     const isDisabled = !avail.enabled;
                     const checked = !isDisabled && selectedRules.includes(id);
                     return (
+                      <div key={id} className="relative">
                       <label
-                        key={id}
-                        className="w-full min-h-[48px] px-3.5 py-2.5 flex items-start gap-3 text-start transition-colors"
+                        className="w-full min-h-[48px] pe-12 px-3.5 py-2.5 flex items-start gap-3 text-start transition-colors"
                         style={{
                           backgroundColor: checked
                             ? 'var(--surface-muted)'
@@ -692,16 +732,14 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                           <span className="text-sm font-semibold leading-snug">
                             {def.label}
                           </span>
-                          <span
-                            className="text-xs leading-snug mt-0.5"
-                            style={{color: 'var(--text-muted)'}}
-                          >
-                            {isDisabled && avail.reason
-                              ? avail.reason
-                              : def.description}
-                          </span>
                         </span>
                       </label>
+                      <InfoButton
+                        title={def.label}
+                        className="absolute right-1 top-1/2 -translate-y-1/2"
+                        onOpen={(el) => openInfo({kind: 'rule', id, unavailableReason: isDisabled ? avail.reason : undefined}, el)}
+                      />
+                      </div>
                     );
                   })}
                 </div>
@@ -1006,7 +1044,14 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                 </div>
 
                 <div>
-                  <h2 className="text-sm font-semibold mb-2">Mistakes allowed</h2>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <h2 className="text-sm font-semibold">Mistakes allowed</h2>
+                    <InfoButton
+                      title="Mistakes allowed"
+                      onOpen={(el) => openInfo({kind: 'setting', id: 'mistakes_allowed'}, el)}
+                      className="-me-2"
+                    />
+                  </div>
                   <div className="grid grid-cols-4 gap-1.5">
                     {MISTAKES_OPTIONS.map((opt) => {
                       const active = settings.mistakesAllowed === opt.value;
@@ -1328,7 +1373,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                     color: 'var(--text-muted)',
                   }}
                 >
-                  Daily uses fixed settings: all non-Oceania continents, 3
+                  Daily uses fixed settings: all available continents, 3
                   lives, medium difficulty
                   {modeId === 'odd_one_out'
                     ? ', and 6 rules (excluding Continent & Population).'
@@ -1434,6 +1479,11 @@ export const StartScreen: React.FC<StartScreenProps> = ({
           </button>
         </form>
       </main>
+      <InfoPopup
+        request={infoRequest}
+        returnFocusRef={infoReturnFocusRef}
+        onClose={() => setInfoRequest(null)}
+      />
     </div>
   );
 };

@@ -1,253 +1,80 @@
 import React, {useMemo, useRef, useState} from 'react';
-import {getCountryDisplayName} from '../../../data';
+import {COUNTRIES} from '../../../data';
 import {type AtlasData, renderPoolCountryMap} from '../../../maps/atlas';
-import type {Country} from '../../../types/game';
-import {isTapGesture} from '../../../utils/format';
 
 interface GrowMapPickerProps {
   atlas: AtlasData;
-  poolCountries: Country[];
   groupIds: string[];
   hintCountryId: string | null;
   lastAddedCountryId: string | null;
   invalidCountryId: string | null;
   shakeKey: number;
-  onPickCountry: (countryId: string) => void;
 }
 
 export const GrowMapPicker: React.FC<GrowMapPickerProps> = ({
-  atlas,
-  poolCountries,
-  groupIds,
-  hintCountryId,
-  lastAddedCountryId,
-  invalidCountryId,
-  shakeKey,
-  onPickCountry,
+  atlas, groupIds, hintCountryId, lastAddedCountryId, invalidCountryId, shakeKey,
 }) => {
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
-  const [pan, setPan] = useState({x: 0, y: 0});
-  const dragRef = useRef<{
-    pointerId: number;
-    startX: number;
-    startY: number;
-    startPanX: number;
-    startPanY: number;
-    startTime: number;
-  } | null>(null);
-
-  const mapData = useMemo(
-    () => renderPoolCountryMap(atlas, poolCountries, 480, 240, 10),
-    [atlas, poolCountries]
-  );
-
-  const countryById = useMemo(
-    () => new Map(poolCountries.map((c) => [c.id, c])),
-    [poolCountries]
-  );
-
+  const pointers = useRef(new Map<number, {x: number; y: number}>());
+  const pinchStart = useRef<{distance: number; zoom: number} | null>(null);
+  const mapData = useMemo(() => renderPoolCountryMap(atlas, COUNTRIES, 480, 240, 10), [atlas]);
   const groupSet = useMemo(() => new Set(groupIds), [groupIds]);
-  const hoveredCountry = hoveredId ? countryById.get(hoveredId) : null;
-
-  const adjustZoom = (delta: number) => {
-    setZoom((prev) => {
-      const next = Math.min(4, Math.max(1, Number((prev + delta).toFixed(2))));
-      if (next === 1) setPan({x: 0, y: 0});
-      return next;
-    });
-  };
-
-  const resetView = () => {
-    setZoom(1);
-    setPan({x: 0, y: 0});
-  };
-
   const viewWidth = 480 / zoom;
   const viewHeight = 240 / zoom;
-  const minX = Math.max(
-    0,
-    Math.min(480 - viewWidth, (480 - viewWidth) / 2 - pan.x)
-  );
-  const minY = Math.max(
-    0,
-    Math.min(240 - viewHeight, (240 - viewHeight) / 2 - pan.y)
-  );
-  const activeViewBox = `${minX} ${minY} ${viewWidth} ${viewHeight}`;
+  const viewBox = `${(480 - viewWidth) / 2} ${(240 - viewHeight) / 2} ${viewWidth} ${viewHeight}`;
+
+  const updatePointer = (id: number, x: number, y: number) => {
+    pointers.current.set(id, {x, y});
+    if (pointers.current.size === 2) {
+      const [a, b] = Array.from(pointers.current.values());
+      const distance = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinchStart.current) setZoom(Math.max(1, Math.min(5, pinchStart.current.zoom * distance / pinchStart.current.distance)));
+    }
+  };
 
   return (
-    <div
-      className="border overflow-hidden"
-      style={{
-        backgroundColor: 'var(--surface)',
-        borderColor: 'var(--border)',
-        borderRadius: 'var(--radius)',
-      }}
-    >
-      <div
-        className="px-3 py-1.5 border-b flex items-center justify-between gap-2 text-xs"
-        style={{
-          borderColor: 'var(--border)',
-          backgroundColor: 'var(--surface-muted)',
+    <div className="border overflow-hidden" style={{backgroundColor:'var(--surface)', borderColor:'var(--border)', borderRadius:'var(--radius)'}}>
+      <svg viewBox={viewBox} className="w-full h-auto block select-none" role="img" aria-label="World map showing growth progress"
+        style={{touchAction:'none'}}
+        onWheel={(event) => {
+          event.preventDefault();
+          setZoom((value) => Math.max(1, Math.min(5, value * (event.deltaY < 0 ? 1.12 : 0.89))));
         }}
+        onPointerDown={(event) => {
+          pointers.current.set(event.pointerId, {x:event.clientX, y:event.clientY});
+          if (pointers.current.size === 2) {
+            const [a,b] = Array.from(pointers.current.values());
+            pinchStart.current = {distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)), zoom};
+          }
+        }}
+        onPointerMove={(event) => {
+          if (pointers.current.has(event.pointerId)) updatePointer(event.pointerId,event.clientX,event.clientY);
+        }}
+        onPointerUp={(event) => {pointers.current.delete(event.pointerId); pinchStart.current = null;}}
+        onPointerCancel={(event) => {pointers.current.delete(event.pointerId); pinchStart.current = null;}}
       >
-        <span className="truncate" style={{color: 'var(--text-muted)'}}>
-          {hoveredCountry
-            ? getCountryDisplayName(hoveredCountry)
-            : 'Tap a country on the map to add it'}
-        </span>
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onClick={() => adjustZoom(-0.5)}
-            disabled={zoom <= 1}
-            aria-label="Zoom out map"
-            className="min-w-[36px] min-h-[36px] border text-xs font-semibold disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2"
-            style={{
-              backgroundColor: 'var(--surface)',
-              borderColor: 'var(--border)',
-              borderRadius: 'var(--radius)',
-              outlineColor: 'var(--accent)',
-            }}
-          >
-            -
-          </button>
-          <button
-            type="button"
-            onClick={() => adjustZoom(0.5)}
-            disabled={zoom >= 4}
-            aria-label="Zoom in map"
-            className="min-w-[36px] min-h-[36px] border text-xs font-semibold disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2"
-            style={{
-              backgroundColor: 'var(--surface)',
-              borderColor: 'var(--border)',
-              borderRadius: 'var(--radius)',
-              outlineColor: 'var(--accent)',
-            }}
-          >
-            +
-          </button>
-          {zoom > 1 && (
-            <button
-              type="button"
-              onClick={resetView}
-              aria-label="Reset map zoom"
-              className="min-h-[36px] px-2 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
-              style={{
-                backgroundColor: 'var(--surface)',
-                borderColor: 'var(--border)',
-                borderRadius: 'var(--radius)',
-                outlineColor: 'var(--accent)',
-              }}
-            >
-              Reset
-            </button>
-          )}
-        </div>
-      </div>
-
-      <svg
-        viewBox={activeViewBox}
-        className="w-full h-auto block select-none touch-none"
-        role="group"
-        aria-label="Grow country map picker"
-        onPointerDown={(e) => {
-          dragRef.current = {
-            pointerId: e.pointerId,
-            startX: e.clientX,
-            startY: e.clientY,
-            startPanX: pan.x,
-            startPanY: pan.y,
-            startTime: performance.now(),
-          };
-        }}
-        onPointerMove={(e) => {
-          const drag = dragRef.current;
-          if (!drag || drag.pointerId !== e.pointerId || zoom <= 1) return;
-          const dx = (e.clientX - drag.startX) / zoom;
-          const dy = (e.clientY - drag.startY) / zoom;
-          const maxPanX = (480 - viewWidth) / 2;
-          const maxPanY = (240 - viewHeight) / 2;
-          setPan({
-            x: Math.max(-maxPanX, Math.min(maxPanX, drag.startPanX + dx)),
-            y: Math.max(-maxPanY, Math.min(maxPanY, drag.startPanY + dy)),
-          });
-        }}
-        onPointerUp={() => {
-          dragRef.current = null;
-        }}
-        onPointerCancel={() => {
-          dragRef.current = null;
-        }}
-      >
+        {mapData.contextPaths.map((d, index) => (
+          <path key={`context-${index}`} d={d} transform={mapData.transform} fill="var(--surface-muted)" stroke="var(--border)" strokeWidth={0.55 / Math.sqrt(zoom)} pointerEvents="none" />
+        ))}
         {mapData.paths.map((item) => {
-          const country = countryById.get(item.countryId);
-          if (!country) return null;
-
           const inGroup = groupSet.has(item.countryId);
           const isHint = item.countryId === hintCountryId;
-          const isLastAdded = item.countryId === lastAddedCountryId;
-          const isHovered = item.countryId === hoveredId;
-          const isShaking =
-            shakeKey > 0 && item.countryId === invalidCountryId;
-
-          let fill = 'var(--surface-muted)';
-          if (inGroup) {
-            fill = 'var(--map-shape)';
-          } else if (isHint) {
-            fill = 'color-mix(in srgb, var(--accent) 45%, var(--map-shape))';
-          } else if (isHovered) {
-            fill = 'var(--map-shape-alt)';
-          }
-
-          let stroke = 'var(--border)';
-          let strokeWidth = 0.7 / Math.sqrt(zoom);
-          if (isLastAdded || isHint) {
-            stroke = 'var(--accent)';
-            strokeWidth = 1.6 / Math.sqrt(zoom);
-          } else if (inGroup) {
-            stroke = 'var(--text)';
-            strokeWidth = 1.1 / Math.sqrt(zoom);
-          } else if (isHovered) {
-            stroke = 'var(--accent)';
-            strokeWidth = 1.4 / Math.sqrt(zoom);
-          }
-
-          const name = getCountryDisplayName(country);
-
-          return (
-            <path
-              key={isShaking ? `${item.countryId}-${shakeKey}` : item.countryId}
-              d={item.d}
-              fill={fill}
-              stroke={stroke}
-              strokeWidth={strokeWidth}
-              strokeLinejoin="round"
-              className={isShaking ? 'animate-mistake-shake' : undefined}
-              style={{
-                cursor: inGroup ? 'default' : 'pointer',
-              }}
-              aria-label={name}
-              onPointerEnter={() => setHoveredId(item.countryId)}
-              onPointerLeave={() =>
-                setHoveredId((prev) => (prev === item.countryId ? null : prev))
-              }
-              onClick={(e) => {
-                const drag = dragRef.current;
-                if (drag) {
-                  const elapsed = performance.now() - drag.startTime;
-                  const dx = e.clientX - drag.startX;
-                  const dy = e.clientY - drag.startY;
-                  if (!isTapGesture(dx, dy, elapsed)) return;
-                }
-                if (!inGroup) {
-                  onPickCountry(item.countryId);
-                }
-              }}
-            />
-          );
+          const isLast = item.countryId === lastAddedCountryId;
+          const isInvalid = item.countryId === invalidCountryId;
+          const fill = isInvalid ? '#D95C59' : isHint ? '#6A9FCB' : inGroup ? '#75A98B' : 'var(--surface-muted)';
+          return <path key={item.countryId} d={item.d} transform={mapData.transform} fill={fill}
+            stroke={isInvalid || isHint || isLast || inGroup ? 'var(--text)' : 'var(--border)'}
+            strokeWidth={(isInvalid || isHint || isLast || inGroup ? 1.1 : 0.65) / Math.sqrt(zoom)}
+            strokeLinejoin="round" className={isInvalid && shakeKey > 0 ? 'animate-mistake-shake' : undefined}
+            pointerEvents="none"/>;
         })}
       </svg>
+      <div className="px-3 py-2 border-t flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]" style={{borderColor:'var(--border)', color:'var(--text-muted)'}}>
+        <span className="inline-flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-sm" style={{background:'#75A98B'}}/> In group</span>
+        <span className="inline-flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-sm" style={{background:'#6A9FCB'}}/> Hint</span>
+        <span className="inline-flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-sm" style={{background:'#D95C59'}}/> Incorrect</span>
+        <span className="ms-auto">Scroll or pinch to zoom</span>
+      </div>
     </div>
   );
 };

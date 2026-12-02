@@ -2,7 +2,6 @@ import React, {useMemo, useRef, useState} from 'react';
 import {BrandMark} from '../../../brand/BrandMark';
 import {CountryFlag} from '../../../components/CountryFlag';
 import {CheckIcon, SettingsIcon, UndoIcon} from '../../../components/Icons';
-import {MapTile} from '../../../components/MapTile';
 import {
   COUNTRIES_BY_ID,
   RULES,
@@ -287,7 +286,7 @@ export const ChainView: React.FC<ChainViewProps> = ({
           </div>
         </div>
 
-        {/* Start and Target end tiles + chain track */}
+        {/* Chain track */}
         <section
           aria-label="Chain track"
           className="p-3 border flex flex-col gap-3"
@@ -297,57 +296,6 @@ export const ChainView: React.FC<ChainViewProps> = ({
             borderRadius: 'var(--radius)',
           }}
         >
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2.5">
-            {startCountry && (
-              <div className="flex flex-col gap-1">
-                <span
-                  className="text-[11px] font-semibold"
-                  style={{color: 'var(--text-muted)'}}
-                >
-                  Start
-                </span>
-                <div className="aspect-[5/4] w-full">
-                  <MapTile
-                    tile={{uid: `start-${startCountry.id}`, countries: [startCountry]}}
-                    atlas={atlas}
-                    isMerged={false}
-                    isSpawned={false}
-                    onActivate={onInspectCountry}
-                  />
-                </div>
-              </div>
-            )}
-
-            <div
-              aria-hidden="true"
-              className="text-xs font-semibold pt-4"
-              style={{color: 'var(--text-muted)'}}
-            >
-              to
-            </div>
-
-            {targetCountry && (
-              <div className="flex flex-col gap-1">
-                <span
-                  className="text-[11px] font-semibold text-end"
-                  style={{color: 'var(--text-muted)'}}
-                >
-                  Target
-                </span>
-                <div className="aspect-[5/4] w-full">
-                  <MapTile
-                    tile={{uid: `target-${targetCountry.id}`, countries: [targetCountry]}}
-                    atlas={atlas}
-                    isMerged={false}
-                    isSpawned={false}
-                    hintVisual={puzzle.status === 'won' ? 'match' : 'source'}
-                    onActivate={onInspectCountry}
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-
           {/* Appended chain steps */}
           <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t" style={{borderColor: 'var(--border)'}}>
             <span
@@ -491,13 +439,11 @@ export const ChainView: React.FC<ChainViewProps> = ({
           <>
             <ChainMapPicker
               atlas={atlas}
-              poolCountries={poolCountries}
               chainIds={puzzle.chain}
               targetId={puzzle.targetId}
               hintCountryId={puzzle.activeHintCountryId}
               invalidCountryId={puzzle.lastInvalidCountryId}
               shakeKey={shakeKey}
-              onPickCountry={handlePickCountry}
             />
 
             <MistakeNotice message={feedback} />

@@ -43,22 +43,6 @@ export interface RuleDefinition {
   tierLabels?: string[];
 }
 
-export interface MapClipBox {
-  lonMin: number;
-  lonMax: number;
-  latMin: number;
-  latMax: number;
-}
-
-export interface MapHints {
-  datasetUrl: string;
-  matchBy: string;
-  dropSmallPolygons: string;
-  clip: Record<string, MapClipBox>;
-  rotate: Record<string, [number, number]>;
-  note?: string;
-}
-
 export interface ModeHints {
   tinyCountries: string[];
   chainDifficulty: Record<Difficulty, [number, number]>;
@@ -69,7 +53,6 @@ export interface BorderlineData {
   meta: Record<string, unknown>;
   continents: Continent[];
   transcontinental: Record<string, Continent[]>;
-  mapHints: MapHints;
   modeHints: ModeHints;
   rules: Record<RuleId, RuleDefinition>;
   groups: {

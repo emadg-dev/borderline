@@ -365,9 +365,10 @@ export const NeighborsView: React.FC<NeighborsViewProps> = ({
                         <path
                           key={item.countryId}
                           d={item.d}
+                          transform={mapData.transform}
                           fill={getCountryShadeFill(targetBg, 0, true)}
                           stroke="var(--map-stroke)"
-                          strokeWidth={0.9}
+                          strokeWidth={0.75}
                           strokeLinejoin="round"
                           vectorEffect="non-scaling-stroke"
                         />

@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import packageJson from '../../package.json';
+import {version as appVersion} from '../../package.json';
 import {getModeById} from '../modes';
 import type {
   AnimationMode,
@@ -605,7 +605,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
         <BrandMark size={56} />
         <div className="flex flex-col items-center gap-1">
           <h2 id="about-title" className="text-lg font-semibold">Borderline</h2>
-          <p className="text-xs" style={{color: 'var(--text-muted)'}}>Version {packageJson.version}</p>
+          <p className="text-xs" style={{color: 'var(--text-muted)'}}>Version {appVersion}</p>
         </div>
         <p className="text-sm leading-relaxed" style={{color: 'var(--text-muted)'}}>
           A geography puzzle game about borders, languages and neighbors.

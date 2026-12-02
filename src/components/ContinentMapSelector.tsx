@@ -25,6 +25,15 @@ const CONTINENT_SHORT_LABEL: Record<Continent, string> = {
   Oceania: 'Oceania',
 };
 
+const CONTINENT_COLORS: Record<Continent, string> = {
+  'North America': '#6E9FC5',
+  'South America': '#72A98D',
+  Europe: '#9B88C8',
+  Africa: '#D69A59',
+  Asia: '#C97878',
+  Oceania: '#65AFA8',
+};
+
 export const ContinentMapSelector: React.FC<ContinentMapSelectorProps> = ({
   atlas,
   atlasLoading,
@@ -55,7 +64,7 @@ export const ContinentMapSelector: React.FC<ContinentMapSelectorProps> = ({
       >
         <p className="text-sm font-semibold">Unable to load world map</p>
         <p className="text-xs max-w-xs" style={{color: 'var(--text-muted)'}}>
-          Check your connection and retry to select continents on the map.
+          The local map data could not be loaded. Retry to select continents.
         </p>
         <button
           type="button"
@@ -89,8 +98,8 @@ export const ContinentMapSelector: React.FC<ContinentMapSelectorProps> = ({
     );
   }
 
-  const selectedList = CONTINENTS.filter(
-    (c) => c !== 'Oceania' && selectedContinents.includes(c)
+  const selectedList = CONTINENTS.filter((continent) =>
+    selectedContinents.includes(continent)
   );
 
   return (
@@ -108,12 +117,12 @@ export const ContinentMapSelector: React.FC<ContinentMapSelectorProps> = ({
         role="group"
         aria-label="World map continent selector"
       >
-        {/* Non-playable landmass context (Greenland, Japan, Madagascar, etc.) */}
         <g aria-hidden="true">
           {worldMap.contextPaths.map((d, idx) => (
             <path
               key={`ctx-${idx}`}
               d={d}
+              transform={worldMap.transform}
               fill="var(--surface-muted)"
               opacity={0.55}
               stroke="var(--border)"
@@ -123,96 +132,56 @@ export const ContinentMapSelector: React.FC<ContinentMapSelectorProps> = ({
           ))}
         </g>
 
-        {/* Interactive continent groups */}
         {CONTINENTS.map((continent) => {
-          const isOceaniaDisabled = continent === 'Oceania';
-          const selected =
-            !isOceaniaDisabled && selectedContinents.includes(continent);
-          const isHover = !isOceaniaDisabled && hovered === continent;
+          const selected = selectedContinents.includes(continent);
+          const isHover = hovered === continent;
           const [lx, ly] = worldMap.labelCoords[continent];
           const count = countsByContinent[continent];
           const paths = worldMap.continentPaths[continent];
-
-          const fill = selected ? 'var(--map-shape)' : 'var(--surface-muted)';
-          const stroke = isHover
-            ? 'var(--accent)'
-            : selected
-              ? 'var(--accent)'
-              : 'var(--border)';
+          const fill = CONTINENT_COLORS[continent];
 
           return (
             <g
               key={continent}
               role="checkbox"
               aria-checked={selected}
-              aria-disabled={isOceaniaDisabled || undefined}
-              tabIndex={isOceaniaDisabled ? -1 : 0}
-              aria-label={`${continent}, ${count} ${count === 1 ? 'country' : 'countries'}${
-                isOceaniaDisabled
-                  ? ', disabled: Oceania has only one land-bordered country in this dataset'
-                  : ''
-              }`}
-              onClick={() => {
-                if (!isOceaniaDisabled) onToggle(continent);
-              }}
-              onKeyDown={(e) => {
-                if (
-                  !isOceaniaDisabled &&
-                  (e.key === 'Enter' || e.key === ' ')
-                ) {
-                  e.preventDefault();
+              tabIndex={0}
+              aria-label={`${continent}, ${count} ${count === 1 ? 'country' : 'countries'}`}
+              onClick={() => onToggle(continent)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
                   onToggle(continent);
                 }
               }}
-              onMouseEnter={() => {
-                if (!isOceaniaDisabled) setHovered(continent);
-              }}
-              onMouseLeave={() => {
-                setHovered((prev) => (prev === continent ? null : prev));
-              }}
+              onMouseEnter={() => setHovered(continent)}
+              onMouseLeave={() =>
+                setHovered((previous) => (previous === continent ? null : previous))
+              }
               className="focus:outline-none focus-visible:outline-2"
-              style={{
-                cursor: isOceaniaDisabled ? 'not-allowed' : 'pointer',
-                opacity: isOceaniaDisabled ? 0.38 : 1,
-                outlineColor: 'var(--accent)',
-              }}
+              style={{cursor: 'pointer', outlineColor: 'var(--accent)'}}
             >
-              {/* Generous invisible hit area for small continents on mobile */}
               <circle
                 cx={lx}
                 cy={ly}
-                r={continent === 'Europe' || continent === 'Oceania' ? 38 : 46}
+                r={continent === 'Europe' ? 38 : 46}
                 fill="transparent"
               />
 
-              {/* Visual context for Oceania (Australia/NZ) so the region is clear on the world map */}
-              {continent === 'Oceania' &&
-                worldMap.oceaniaContextPaths.map((d, idx) => (
+              <g transform={worldMap.transform}>
+                {paths.map((item) => (
                   <path
-                    key={`oc-ctx-${idx}`}
-                    d={d}
-                    fill={
-                      selected ? 'var(--map-shape)' : 'var(--surface-muted)'
-                    }
-                    stroke={isHover || selected ? 'var(--accent)' : 'var(--border)'}
-                    strokeWidth={0.6}
-                    strokeDasharray="2 1.5"
+                    key={item.id}
+                    d={item.d}
+                    fill={fill}
+                    stroke={isHover || selected ? fill : 'var(--border)'}
+                    opacity={selected ? 0.95 : 0.58}
+                    strokeWidth={isHover ? 1.1 : 0.65}
                     strokeLinejoin="round"
                   />
                 ))}
+              </g>
 
-              {paths.map((item) => (
-                <path
-                  key={item.id}
-                  d={item.d}
-                  fill={fill}
-                  stroke={stroke}
-                  strokeWidth={isHover ? 1.1 : 0.65}
-                  strokeLinejoin="round"
-                />
-              ))}
-
-              {/* Readable cartographic label directly on the continent */}
               <text
                 x={lx}
                 y={ly}
@@ -239,10 +208,7 @@ export const ContinentMapSelector: React.FC<ContinentMapSelectorProps> = ({
                 stroke="var(--surface)"
                 strokeWidth={3}
                 paintOrder="stroke"
-                style={{
-                  pointerEvents: 'none',
-                  fontVariantNumeric: 'tabular-nums',
-                }}
+                style={{pointerEvents: 'none', fontVariantNumeric: 'tabular-nums'}}
               >
                 {count}
               </text>

@@ -148,9 +148,10 @@ export const TileDetailModal: React.FC<TileDetailModalProps> = ({
                       <path
                         key={item.countryId}
                         d={item.d}
+                        transform={mapData.transform}
                         fill={getCountryShadeFill(bg, idx, count === 1)}
                         stroke="var(--map-stroke)"
-                        strokeWidth={count === 1 ? 0.9 : 1.1}
+                        strokeWidth={0.75}
                         strokeLinejoin="round"
                         vectorEffect="non-scaling-stroke"
                       />

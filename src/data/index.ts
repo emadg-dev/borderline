@@ -1,14 +1,31 @@
 import rawData from '../../public/assets/aistudio/borderline_data_85bf8817.json';
 import type {BorderlineData, Continent, Country, RuleId} from '../types/game';
 
-export const BORDERLINE_DATA = rawData as unknown as BorderlineData;
+const sourceData = rawData as unknown as BorderlineData;
+const playableSourceCountries = sourceData.countries.filter(
+  (country) => country.cont !== 'Oceania'
+);
+const playableCountryIds = new Set(playableSourceCountries.map((country) => country.id));
+const playableCountries: Country[] = playableSourceCountries.map((country) => ({
+  ...country,
+  b: country.b.filter((neighborId) => playableCountryIds.has(neighborId)),
+}));
+
+export const BORDERLINE_DATA: BorderlineData = {
+  ...sourceData,
+  continents: sourceData.continents.filter(
+    (continent) =>
+      continent !== 'Oceania' &&
+      playableCountries.some((country) => country.cont === continent)
+  ),
+  countries: playableCountries,
+};
 
 export const CONTINENTS: Continent[] = BORDERLINE_DATA.continents;
 export const COUNTRIES: Country[] = BORDERLINE_DATA.countries;
 export const RULES = BORDERLINE_DATA.rules;
 export const GROUPS = BORDERLINE_DATA.groups;
 export const TRANSCONTINENTAL = BORDERLINE_DATA.transcontinental;
-export const MAP_HINTS = BORDERLINE_DATA.mapHints;
 export const MODE_HINTS = BORDERLINE_DATA.modeHints;
 
 export const COUNTRIES_BY_ID: ReadonlyMap<string, Country> = new Map(

@@ -1,6 +1,6 @@
-const CACHE_NAME = 'borderline-shell-v3';
+const CACHE_NAME = 'borderline-shell-v4';
 const FLAG_MANIFEST_URL = '/flags/manifest.json';
-const ATLAS_URL = '/data/countries-50m.json';
+const SHAPES_URL = '/data/country-shapes.json';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -17,7 +17,7 @@ const APP_SHELL = [
   '/icons/apple-touch-icon.png',
   '/icons/favicon-32.png',
   '/icons/favicon-16.png',
-  ATLAS_URL,
+  SHAPES_URL,
   FLAG_MANIFEST_URL,
 ];
 
