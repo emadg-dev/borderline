@@ -6,6 +6,7 @@ import {LOCATE_MODE} from './locate';
 import {MERGE_MODE} from './merge';
 import {NEIGHBORS_MODE} from './neighbors';
 import {ODD_ONE_OUT_MODE} from './odd_one_out';
+import {PAIRS_MODE} from './pairs';
 import {createSeededRng} from './rng';
 import type {BasePuzzle, ModeConfig, ModeDefinition} from './types';
 
@@ -17,6 +18,7 @@ export const MODES: readonly ModeDefinition<any, any>[] = [
   NEIGHBORS_MODE,
   GROW_MODE,
   LOCATE_MODE,
+  PAIRS_MODE,
 ];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

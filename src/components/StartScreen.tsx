@@ -15,11 +15,13 @@ import {
 import {canCreateLocatePuzzle} from '../modes/locate';
 import {canCreateNeighborsPuzzle} from '../modes/neighbors';
 import {canCreateOddOneOutPuzzle} from '../modes/odd_one_out';
+import {canCreatePairsPuzzle} from '../modes/pairs';
 import type {
   Continent,
   Difficulty,
   MistakesLimit,
   ModeId,
+  PairsCardFace,
   RuleId,
   RuleSettings,
   UndoLimit,
@@ -81,6 +83,12 @@ const MISTAKES_OPTIONS: Array<{value: MistakesLimit; label: string}> = [
   {value: 3, label: '3'},
   {value: 5, label: '5'},
   {value: 'unlimited', label: '∞'},
+];
+
+const PAIRS_FACE_OPTIONS: Array<{value: PairsCardFace; label: string}> = [
+  {value: 'flag', label: 'Flag'},
+  {value: 'name', label: 'Name'},
+  {value: 'capital', label: 'Capital'},
 ];
 
 const RULE_ORDER: RuleId[] = [
@@ -222,6 +230,8 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   const locateUnavailable =
     modeId === 'locate' &&
     !canCreateLocatePuzzle(basePoolCountries, settings.difficulty);
+  const pairsUnavailable =
+    modeId === 'pairs' && !canCreatePairsPuzzle(basePoolCountries);
   const noConnectedPair =
     modeId === 'chain' && baseValidation.largestComponentSize < 2;
   const canStart =
@@ -232,7 +242,8 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     !oddOneOutUnavailable &&
     !neighborsUnavailable &&
     !growUnavailable &&
-    !locateUnavailable;
+    !locateUnavailable &&
+    !pairsUnavailable;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -809,6 +820,45 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                   </div>
                 </div>
               )}
+              {modeId === 'pairs' && (
+                <div className="sm:col-span-2">
+                  <h2 className="text-sm font-semibold mb-2">Pairs card face</h2>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {PAIRS_FACE_OPTIONS.map((opt) => {
+                      const active = settings.pairsCardFace === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() =>
+                            onChangeSettings({
+                              ...settings,
+                              pairsCardFace: opt.value,
+                            })
+                          }
+                          className="min-h-[44px] px-2 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+                          style={{
+                            backgroundColor: active
+                              ? 'var(--accent)'
+                              : 'var(--surface)',
+                            borderColor: active
+                              ? 'var(--accent)'
+                              : 'var(--border)',
+                            borderRadius: 'var(--radius)',
+                            color: active
+                              ? 'var(--accent-text)'
+                              : 'var(--text)',
+                            outlineColor: 'var(--accent)',
+                          }}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </section>
           )}
 
@@ -818,7 +868,8 @@ export const StartScreen: React.FC<StartScreenProps> = ({
             oddOneOutUnavailable ||
             neighborsUnavailable ||
             growUnavailable ||
-            locateUnavailable) && (
+            locateUnavailable ||
+            pairsUnavailable) && (
             <div
               role="status"
               className="p-3.5 border flex flex-col gap-2.5 text-xs leading-relaxed"
@@ -828,6 +879,13 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                 borderRadius: 'var(--radius)',
               }}
             >
+              {pairsUnavailable && (
+                <p>
+                  Select at least 6 countries in your chosen continents to play
+                  Pairs.
+                </p>
+              )}
+
               {locateUnavailable && (
                 <p>
                   Select at least 2 countries in your chosen continents to play

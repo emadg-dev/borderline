@@ -4,6 +4,7 @@ import type {
   HintMode,
   MistakesLimit,
   ModeHintLimit,
+  PairsCardFace,
   ThemeMode,
   UserSettings,
 } from '../types/game';
@@ -45,6 +46,12 @@ const DIFFICULTY_OPTIONS: Array<{value: Difficulty; label: string}> = [
   {value: 'easy', label: 'Easy'},
   {value: 'medium', label: 'Medium'},
   {value: 'hard', label: 'Hard'},
+];
+
+const PAIRS_FACE_OPTIONS: Array<{value: PairsCardFace; label: string}> = [
+  {value: 'flag', label: 'Flag'},
+  {value: 'name', label: 'Name'},
+  {value: 'capital', label: 'Capital'},
 ];
 
 const THEME_OPTIONS: Array<{value: ThemeMode; label: string}> = [
@@ -301,6 +308,37 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                       aria-pressed={active}
                       onClick={() =>
                         onChange({...settings, modeHints: opt.value})
+                      }
+                      className="min-h-[44px] px-2 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+                      style={{
+                        backgroundColor: active
+                          ? 'var(--accent)'
+                          : 'var(--surface)',
+                        borderColor: active ? 'var(--accent)' : 'var(--border)',
+                        borderRadius: 'var(--radius)',
+                        color: active ? 'var(--accent-text)' : 'var(--text)',
+                        outlineColor: 'var(--accent)',
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <div className="text-sm font-semibold mb-1.5">Pairs card face</div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {PAIRS_FACE_OPTIONS.map((opt) => {
+                  const active = settings.pairsCardFace === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        onChange({...settings, pairsCardFace: opt.value})
                       }
                       className="min-h-[44px] px-2 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
                       style={{
