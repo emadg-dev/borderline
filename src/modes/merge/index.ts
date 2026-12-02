@@ -50,7 +50,14 @@ export const MERGE_MODE: ModeDefinition<MergePuzzle, MergeAction> = {
   title: 'Merge',
   description: 'Slide and merge compatible countries into larger groups.',
   glyph: 'merge',
-  usesRule: true,
+  capabilities: {
+    ruleSelection: 'single',
+    lives: false,
+    undo: 'limited',
+    usesMergeSettings: true,
+    hintStyle: 'hold',
+    daily: false,
+  },
 
   create(config: ModeConfig, rng: SeededRng): MergePuzzle {
     const game = createInitialGameState({

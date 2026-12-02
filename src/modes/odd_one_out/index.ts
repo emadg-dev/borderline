@@ -488,7 +488,14 @@ export const ODD_ONE_OUT_MODE: ModeDefinition<
   title: 'Odd One Out',
   description: 'Spot the country that does not share the hidden property.',
   glyph: 'odd_one_out',
-  usesRule: true,
+  capabilities: {
+    ruleSelection: 'multi',
+    lives: true,
+    undo: 'none',
+    usesMergeSettings: false,
+    hintStyle: 'none',
+    daily: true,
+  },
 
   create(config: ModeConfig, rng: SeededRng): OddOneOutPuzzle {
     const poolCountries = getPoolCountriesForSelection(

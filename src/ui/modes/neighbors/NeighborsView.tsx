@@ -12,7 +12,7 @@ import {
   NEIGHBORS_MODE,
   type NeighborsPuzzle,
 } from '../../../modes/neighbors';
-import type {Continent, Country, Tile} from '../../../types/game';
+import type {Country, Tile} from '../../../types/game';
 import {LivesIndicator} from '../../shared/LivesIndicator';
 import {MistakeNotice} from '../../shared/MistakeNotice';
 import {ResultsScreen} from '../../shared/ResultsScreen';
@@ -31,15 +31,6 @@ interface NeighborsViewProps {
   onRestart: () => void;
   onChangeMode: () => void;
 }
-
-const CONTINENT_BG: Record<Continent, string> = {
-  Europe: 'var(--tile-europe)',
-  Asia: 'var(--tile-asia)',
-  Africa: 'var(--tile-africa)',
-  'North America': 'var(--tile-north-america)',
-  'South America': 'var(--tile-south-america)',
-  Oceania: 'var(--tile-oceania)',
-};
 
 export const NeighborsView: React.FC<NeighborsViewProps> = ({
   puzzle,
@@ -136,9 +127,7 @@ export const NeighborsView: React.FC<NeighborsViewProps> = ({
     }
   };
 
-  const targetBg = targetCountry
-    ? CONTINENT_BG[targetCountry.cont]
-    : 'var(--surface)';
+  const targetBg = 'var(--tile-bg)';
 
   return (
     <div
@@ -375,12 +364,12 @@ export const NeighborsView: React.FC<NeighborsViewProps> = ({
                   bg = 'var(--surface-muted)';
                   borderColor = 'var(--accent)';
                 } else if (isMatched) {
-                  bg = 'var(--surface-muted)';
-                  borderColor = 'var(--accent)';
+                  bg = 'var(--state-correct)';
+                  borderColor = 'var(--state-correct)';
                   statusText = 'Match';
                 } else if (isWrong) {
-                  bg = 'var(--surface-muted)';
-                  borderColor = 'var(--text)';
+                  bg = 'var(--state-wrong)';
+                  borderColor = 'var(--state-wrong)';
                   statusText = 'Wrong';
                 } else if (isMissed) {
                   bg = 'var(--surface)';

@@ -78,7 +78,15 @@ export const CHAIN_MODE: ModeDefinition<ChainPuzzle, ChainAction> = {
   title: 'Chain',
   description: 'Connect two countries step by step under the active rule.',
   glyph: 'chain',
-  usesRule: true,
+  capabilities: {
+    ruleSelection: 'none',
+    fixedRule: 'land_border',
+    lives: true,
+    undo: 'free',
+    usesMergeSettings: false,
+    hintStyle: 'limited',
+    daily: true,
+  },
 
   create(config: ModeConfig, rng: SeededRng): ChainPuzzle {
     const poolCountries = getPoolCountriesForSelection(

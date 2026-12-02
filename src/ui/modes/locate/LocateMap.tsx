@@ -1,7 +1,7 @@
 import React, {useMemo, useRef, useState} from 'react';
 import {type AtlasData, renderPoolCountryMap} from '../../../maps/atlas';
 import {isSmallHardCountry} from '../../../modes/locate';
-import type {Continent, Country} from '../../../types/game';
+import type {Country} from '../../../types/game';
 import {isTapGesture} from '../../../utils/format';
 
 interface LocateMapProps {
@@ -15,15 +15,6 @@ interface LocateMapProps {
   shakeKey: number;
   onTapCountry: (countryId: string) => void;
 }
-
-const CONTINENT_FILL: Record<Continent, string> = {
-  Europe: 'var(--tile-europe)',
-  Asia: 'var(--tile-asia)',
-  Africa: 'var(--tile-africa)',
-  'North America': 'var(--tile-north-america)',
-  'South America': 'var(--tile-south-america)',
-  Oceania: 'var(--tile-oceania)',
-};
 
 const MAP_WIDTH = 480;
 const MAP_HEIGHT = 260;
@@ -275,18 +266,18 @@ export const LocateMap: React.FC<LocateMapProps> = ({
           const isHovered = item.countryId === hoveredId;
           const isShaking = shakeKey > 0 && item.countryId === lastWrongId;
 
-          let fill = 'var(--surface-muted)';
+          let fill = 'var(--map-shape)';
           if (isSolvedTarget) {
-            fill = CONTINENT_FILL[country.cont];
+            fill = 'var(--state-correct)';
           } else if (isHint) {
-            fill = 'color-mix(in srgb, var(--accent) 32%, var(--surface))';
+            fill = 'color-mix(in srgb, var(--accent) 45%, var(--map-shape))';
           } else if (isWrong) {
-            fill = 'color-mix(in srgb, var(--text) 14%, var(--surface-muted))';
+            fill = 'var(--state-wrong)';
           } else if (isHovered && !solved) {
-            fill = 'color-mix(in srgb, var(--text) 10%, var(--surface-muted))';
+            fill = 'var(--map-shape-alt)';
           }
 
-          let stroke = 'var(--border)';
+          let stroke = 'var(--map-stroke)';
           let strokeWidth = 0.7 / Math.sqrt(zoom);
           if (isSolvedTarget || isHint) {
             stroke = 'var(--accent)';

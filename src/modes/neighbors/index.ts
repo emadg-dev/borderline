@@ -122,7 +122,15 @@ export const NEIGHBORS_MODE: ModeDefinition<NeighborsPuzzle, NeighborsAction> =
     title: 'Neighbors',
     description: 'Select every compatible country from twelve candidates.',
     glyph: 'neighbors',
-    usesRule: true,
+    capabilities: {
+      ruleSelection: 'none',
+      fixedRule: 'land_border',
+      lives: true,
+      undo: 'none',
+      usesMergeSettings: false,
+      hintStyle: 'none',
+      daily: true,
+    },
 
     create(config: ModeConfig, rng: SeededRng): NeighborsPuzzle {
       const poolCountries = getPoolCountriesForSelection(

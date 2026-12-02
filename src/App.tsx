@@ -79,6 +79,14 @@ const DEFAULT_SETUP: GameSetupConfig = {
   modeId: 'merge',
   selectedContinents: CONTINENTS.filter((c) => c !== 'Oceania'),
   ruleId: 'land_border',
+  selectedRules: [
+    'land_border',
+    'language',
+    'flag_colors',
+    'capital_initial',
+    'currency',
+    'organization',
+  ],
   ruleSettings: DEFAULT_RULE_SETTINGS,
   winGoal: 12,
   undoLimit: 3,
@@ -120,6 +128,10 @@ function readSavedSetup(): GameSetupConfig {
         parsed.ruleId && parsed.ruleId in RULES
           ? parsed.ruleId
           : DEFAULT_SETUP.ruleId,
+      selectedRules:
+        Array.isArray(parsed.selectedRules) && parsed.selectedRules.length > 0
+          ? parsed.selectedRules.filter((r): r is RuleId => r in RULES)
+          : DEFAULT_SETUP.selectedRules,
       ruleSettings: {
         ...DEFAULT_RULE_SETTINGS,
         ...(parsed.ruleSettings ?? {}),
@@ -193,6 +205,9 @@ export default function App() {
 
   const [setupConfig, setSetupConfig] = useState<GameSetupConfig>(() =>
     readSavedSetup()
+  );
+  const [previewModeId, setPreviewModeId] = useState<ModeId>(
+    () => setupConfig.modeId
   );
   const [userSettings, setUserSettings] = useState<UserSettings>(() =>
     readSavedSettings()
@@ -661,6 +676,7 @@ export default function App() {
       if (!atlas) return;
       writeSavedSetup(config);
       setSetupConfig(config);
+      setPreviewModeId(config.modeId);
       setExcludedIds(excludedCountryIds);
 
       const excludedSet = new Set(excludedCountryIds);
@@ -678,12 +694,19 @@ export default function App() {
       setViewingDailyResult(null);
       setActiveRunId((id) => id + 1);
 
+      const modeDef = getModeById(config.modeId);
+      const effectiveRuleId: RuleId =
+        modeDef?.capabilities.fixedRule ??
+        (modeDef?.capabilities.excludedRules?.includes(config.ruleId)
+          ? 'land_border'
+          : config.ruleId);
+
       if (config.modeId === 'chain') {
         const validated = createValidatedPuzzle(
           CHAIN_MODE,
           {
             selectedContinents: config.selectedContinents,
-            ruleId: config.ruleId,
+            ruleId: effectiveRuleId,
             ruleSettings: config.ruleSettings,
             allowedCountryIds,
             excludedCountryIds,
@@ -711,7 +734,8 @@ export default function App() {
           ODD_ONE_OUT_MODE,
           {
             selectedContinents: config.selectedContinents,
-            ruleId: config.ruleId,
+            ruleId: config.selectedRules?.[0] ?? effectiveRuleId,
+            selectedRules: config.selectedRules,
             ruleSettings: config.ruleSettings,
             allowedCountryIds,
             excludedCountryIds,
@@ -737,7 +761,7 @@ export default function App() {
           NEIGHBORS_MODE,
           {
             selectedContinents: config.selectedContinents,
-            ruleId: config.ruleId,
+            ruleId: effectiveRuleId,
             ruleSettings: config.ruleSettings,
             allowedCountryIds,
             excludedCountryIds,
@@ -764,7 +788,7 @@ export default function App() {
           GROW_MODE,
           {
             selectedContinents: config.selectedContinents,
-            ruleId: config.ruleId,
+            ruleId: effectiveRuleId,
             ruleSettings: config.ruleSettings,
             allowedCountryIds,
             excludedCountryIds,
@@ -900,8 +924,9 @@ export default function App() {
     setConfirmSetupOpen(false);
     setSelectedTile(null);
     setViewingDailyResult(null);
+    setPreviewModeId(setupConfig.modeId);
     setScreen('start');
-  }, []);
+  }, [setupConfig.modeId]);
 
   const handleEraseData = useCallback(() => {
     eraseAllUserData();
@@ -1118,10 +1143,12 @@ export default function App() {
             setScreen('dailyResult');
           }}
           onChangeSettings={handleSettingsChange}
+          onModeChange={setPreviewModeId}
           onStart={startGameWithConfig}
         />
         <SettingsSheet
           open={settingsOpen}
+          modeId={previewModeId}
           settings={userSettings}
           onChange={handleSettingsChange}
           onClose={() => setSettingsOpen(false)}
@@ -1166,6 +1193,7 @@ export default function App() {
         />
         <SettingsSheet
           open={settingsOpen}
+          modeId="chain"
           settings={userSettings}
           seed={chainPuzzle.seed}
           onChange={handleSettingsChange}
@@ -1237,6 +1265,7 @@ export default function App() {
         />
         <SettingsSheet
           open={settingsOpen}
+          modeId="odd_one_out"
           settings={userSettings}
           seed={oddOneOutPuzzle.seed}
           onChange={handleSettingsChange}
@@ -1314,6 +1343,7 @@ export default function App() {
         />
         <SettingsSheet
           open={settingsOpen}
+          modeId="neighbors"
           settings={userSettings}
           seed={neighborsPuzzle.seed}
           onChange={handleSettingsChange}
@@ -1391,6 +1421,7 @@ export default function App() {
         />
         <SettingsSheet
           open={settingsOpen}
+          modeId="grow"
           settings={userSettings}
           seed={growPuzzle.seed}
           onChange={handleSettingsChange}
@@ -1462,6 +1493,7 @@ export default function App() {
         />
         <SettingsSheet
           open={settingsOpen}
+          modeId="locate"
           settings={userSettings}
           seed={locatePuzzle.seed}
           onChange={handleSettingsChange}
@@ -1533,6 +1565,7 @@ export default function App() {
         />
         <SettingsSheet
           open={settingsOpen}
+          modeId="pairs"
           settings={userSettings}
           seed={pairsPuzzle.seed}
           onChange={handleSettingsChange}
@@ -1771,6 +1804,7 @@ export default function App() {
 
       <SettingsSheet
         open={settingsOpen}
+        modeId="merge"
         settings={userSettings}
         seed={game.seed}
         onChange={handleSettingsChange}

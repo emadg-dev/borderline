@@ -21,9 +21,21 @@ export type ModeGlyphId =
   | 'locate'
   | 'pairs';
 
+export interface ModeCapabilities {
+  ruleSelection: 'none' | 'single' | 'multi';
+  fixedRule?: 'land_border';
+  excludedRules?: RuleId[];
+  lives: boolean;
+  undo: 'limited' | 'free' | 'none';
+  usesMergeSettings: boolean;
+  hintStyle: 'hold' | 'limited' | 'none';
+  daily: boolean;
+}
+
 export interface ModeConfig {
   selectedContinents: Continent[];
   ruleId: RuleId;
+  selectedRules?: RuleId[];
   ruleSettings: RuleSettings;
   allowedCountryIds?: string[];
   excludedCountryIds?: string[];
@@ -87,7 +99,7 @@ export interface ModeDefinition<
   readonly title: string;
   readonly description: string;
   readonly glyph: ModeGlyphId;
-  readonly usesRule: boolean;
+  readonly capabilities: ModeCapabilities;
   create(config: ModeConfig, rng: SeededRng): TPuzzle;
   check(puzzle: TPuzzle, action: TAction): CheckResult<TPuzzle>;
   validate?(puzzle: TPuzzle): boolean;

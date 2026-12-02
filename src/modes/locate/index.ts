@@ -180,7 +180,14 @@ export const LOCATE_MODE: ModeDefinition<LocatePuzzle, LocateAction> = {
   title: 'Locate',
   description: 'Find each named country on the unlabeled map.',
   glyph: 'locate',
-  usesRule: false,
+  capabilities: {
+    ruleSelection: 'none',
+    lives: true,
+    undo: 'none',
+    usesMergeSettings: false,
+    hintStyle: 'limited',
+    daily: true,
+  },
 
   create(config: ModeConfig, rng: SeededRng): LocatePuzzle {
     const poolCountries = getPoolCountriesForSelection(

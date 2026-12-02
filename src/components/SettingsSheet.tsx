@@ -1,9 +1,10 @@
 import React, {useEffect, useRef, useState} from 'react';
+import {getModeById} from '../modes';
 import type {
-  Difficulty,
   HintMode,
   MistakesLimit,
   ModeHintLimit,
+  ModeId,
   PairsCardFace,
   ThemeMode,
   UserSettings,
@@ -12,6 +13,7 @@ import {CloseIcon} from './Icons';
 
 interface SettingsSheetProps {
   open: boolean;
+  modeId?: ModeId;
   settings: UserSettings;
   seed?: string;
   onChange: (next: UserSettings) => void;
@@ -40,12 +42,6 @@ const MISTAKES_OPTIONS: Array<{value: MistakesLimit; label: string}> = [
   {value: 3, label: '3'},
   {value: 5, label: '5'},
   {value: 'unlimited', label: '∞'},
-];
-
-const DIFFICULTY_OPTIONS: Array<{value: Difficulty; label: string}> = [
-  {value: 'easy', label: 'Easy'},
-  {value: 'medium', label: 'Medium'},
-  {value: 'hard', label: 'Hard'},
 ];
 
 const PAIRS_FACE_OPTIONS: Array<{value: PairsCardFace; label: string}> = [
@@ -110,6 +106,7 @@ const ToggleRow: React.FC<ToggleRowProps> = ({
 
 export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   open,
+  modeId,
   settings,
   seed,
   onChange,
@@ -121,6 +118,17 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   const closeBtnRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const [copiedSeed, setCopiedSeed] = useState(false);
+
+  const modeDef = modeId ? getModeById(modeId) : undefined;
+  const caps = modeDef?.capabilities;
+  const showMergeSettings = Boolean(caps?.usesMergeSettings);
+  const showHoldHints = caps?.hintStyle === 'hold';
+  const showLimitedHints = caps?.hintStyle === 'limited';
+  const showLives = Boolean(caps?.lives);
+  const showFreeUndo = caps?.undo === 'free';
+  const showPairsFace = modeId === 'pairs';
+  const showModeSettingsBox =
+    showLives || showLimitedHints || showFreeUndo || showPairsFace;
 
   useEffect(() => {
     if (!open) return;
@@ -221,237 +229,209 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
         </div>
 
         <div className="p-4 flex flex-col gap-4 overflow-y-auto">
-          {/* Puzzle modes */}
-          <div
-            className="p-3 border flex flex-col gap-3"
-            style={{
-              backgroundColor: 'var(--bg)',
-              borderColor: 'var(--border)',
-              borderRadius: 'var(--radius)',
-            }}
-          >
-            <div className="text-xs font-semibold" style={{color: 'var(--text-muted)'}}>
-              Puzzle modes
-            </div>
-
-            <div>
-              <div className="text-sm font-semibold mb-1.5">Mistakes allowed</div>
-              <div className="grid grid-cols-4 gap-1.5">
-                {MISTAKES_OPTIONS.map((opt) => {
-                  const active = settings.mistakesAllowed === opt.value;
-                  return (
-                    <button
-                      key={String(opt.value)}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() =>
-                        onChange({...settings, mistakesAllowed: opt.value})
-                      }
-                      className="min-h-[44px] px-2 border text-xs font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2"
-                      style={{
-                        backgroundColor: active
-                          ? 'var(--accent)'
-                          : 'var(--surface)',
-                        borderColor: active ? 'var(--accent)' : 'var(--border)',
-                        borderRadius: 'var(--radius)',
-                        color: active ? 'var(--accent-text)' : 'var(--text)',
-                        outlineColor: 'var(--accent)',
-                      }}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <div className="text-sm font-semibold mb-1.5">Difficulty</div>
-              <div className="grid grid-cols-3 gap-1.5">
-                {DIFFICULTY_OPTIONS.map((opt) => {
-                  const active = settings.difficulty === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() =>
-                        onChange({...settings, difficulty: opt.value})
-                      }
-                      className="min-h-[44px] px-2 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
-                      style={{
-                        backgroundColor: active
-                          ? 'var(--accent)'
-                          : 'var(--surface)',
-                        borderColor: active ? 'var(--accent)' : 'var(--border)',
-                        borderRadius: 'var(--radius)',
-                        color: active ? 'var(--accent-text)' : 'var(--text)',
-                        outlineColor: 'var(--accent)',
-                      }}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <div className="text-sm font-semibold mb-1.5">Mode hints</div>
-              <div className="grid grid-cols-3 gap-1.5">
-                {MODE_HINT_OPTIONS.map((opt) => {
-                  const active = settings.modeHints === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() =>
-                        onChange({...settings, modeHints: opt.value})
-                      }
-                      className="min-h-[44px] px-2 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
-                      style={{
-                        backgroundColor: active
-                          ? 'var(--accent)'
-                          : 'var(--surface)',
-                        borderColor: active ? 'var(--accent)' : 'var(--border)',
-                        borderRadius: 'var(--radius)',
-                        color: active ? 'var(--accent-text)' : 'var(--text)',
-                        outlineColor: 'var(--accent)',
-                      }}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <div className="text-sm font-semibold mb-1.5">Pairs card face</div>
-              <div className="grid grid-cols-3 gap-1.5">
-                {PAIRS_FACE_OPTIONS.map((opt) => {
-                  const active = settings.pairsCardFace === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() =>
-                        onChange({...settings, pairsCardFace: opt.value})
-                      }
-                      className="min-h-[44px] px-2 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
-                      style={{
-                        backgroundColor: active
-                          ? 'var(--accent)'
-                          : 'var(--surface)',
-                        borderColor: active ? 'var(--accent)' : 'var(--border)',
-                        borderRadius: 'var(--radius)',
-                        color: active ? 'var(--accent-text)' : 'var(--text)',
-                        outlineColor: 'var(--accent)',
-                      }}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
+          {showModeSettingsBox && (
             <div
-              className="border-t pt-1 divide-y"
-              style={{borderColor: 'var(--border)'}}
+              className="p-3 border flex flex-col gap-3"
+              style={{
+                backgroundColor: 'var(--bg)',
+                borderColor: 'var(--border)',
+                borderRadius: 'var(--radius)',
+              }}
             >
-              <ToggleRow
-                label="Free undo in Chain"
-                description="Remove the last country from your chain without costing a life."
-                checked={settings.chainFreeUndo}
-                onToggle={() =>
-                  onChange({
-                    ...settings,
-                    chainFreeUndo: !settings.chainFreeUndo,
-                  })
-                }
-              />
-              <ToggleRow
-                label="Show count in Neighbors"
-                description="Display how many compatible countries to select in each round."
-                checked={settings.neighborsShowCount}
-                onToggle={() =>
-                  onChange({
-                    ...settings,
-                    neighborsShowCount: !settings.neighborsShowCount,
-                  })
-                }
-              />
-            </div>
-          </div>
+              <div className="text-xs font-semibold" style={{color: 'var(--text-muted)'}}>
+                {modeDef ? `${modeDef.title} settings` : 'Mode settings'}
+              </div>
 
-          {/* Merge mode Hints */}
-          <div>
-            <div className="text-sm font-semibold">Merge hints</div>
-            <p className="text-xs mt-0.5 mb-2" style={{color: 'var(--text-muted)'}}>
-              {settings.hints === 'on-hold'
-                ? 'Press and hold 300ms (or hover) on a tile to highlight valid merges.'
-                : settings.hints === 'always'
-                  ? 'Outlines every tile that currently has a valid partner.'
-                  : 'No visual merge hints shown.'}
-            </p>
-            <div className="grid grid-cols-3 gap-1.5">
-              {HINT_OPTIONS.map((opt) => {
-                const active = settings.hints === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => onChange({...settings, hints: opt.value})}
-                    className="min-h-[44px] px-2 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
-                    style={{
-                      backgroundColor: active
-                        ? 'var(--accent)'
-                        : 'var(--surface-muted)',
-                      borderColor: active ? 'var(--accent)' : 'var(--border)',
-                      borderRadius: 'var(--radius)',
-                      color: active ? 'var(--accent-text)' : 'var(--text)',
-                      outlineColor: 'var(--accent)',
-                    }}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
+              {showLives && (
+                <div>
+                  <div className="text-sm font-semibold mb-1.5">Mistakes allowed</div>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {MISTAKES_OPTIONS.map((opt) => {
+                      const active = settings.mistakesAllowed === opt.value;
+                      return (
+                        <button
+                          key={String(opt.value)}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() =>
+                            onChange({...settings, mistakesAllowed: opt.value})
+                          }
+                          className="min-h-[44px] px-2 border text-xs font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2"
+                          style={{
+                            backgroundColor: active
+                              ? 'var(--accent)'
+                              : 'var(--surface)',
+                            borderColor: active ? 'var(--accent)' : 'var(--border)',
+                            borderRadius: 'var(--radius)',
+                            color: active ? 'var(--accent-text)' : 'var(--text)',
+                            outlineColor: 'var(--accent)',
+                          }}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {showLimitedHints && (
+                <div>
+                  <div className="text-sm font-semibold mb-1.5">Hints</div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {MODE_HINT_OPTIONS.map((opt) => {
+                      const active = settings.modeHints === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() =>
+                            onChange({...settings, modeHints: opt.value})
+                          }
+                          className="min-h-[44px] px-2 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+                          style={{
+                            backgroundColor: active
+                              ? 'var(--accent)'
+                              : 'var(--surface)',
+                            borderColor: active ? 'var(--accent)' : 'var(--border)',
+                            borderRadius: 'var(--radius)',
+                            color: active ? 'var(--accent-text)' : 'var(--text)',
+                            outlineColor: 'var(--accent)',
+                          }}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {showPairsFace && (
+                <div>
+                  <div className="text-sm font-semibold mb-1.5">Pairs card face</div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {PAIRS_FACE_OPTIONS.map((opt) => {
+                      const active = settings.pairsCardFace === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() =>
+                            onChange({...settings, pairsCardFace: opt.value})
+                          }
+                          className="min-h-[44px] px-2 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+                          style={{
+                            backgroundColor: active
+                              ? 'var(--accent)'
+                              : 'var(--surface)',
+                            borderColor: active ? 'var(--accent)' : 'var(--border)',
+                            borderRadius: 'var(--radius)',
+                            color: active ? 'var(--accent-text)' : 'var(--text)',
+                            outlineColor: 'var(--accent)',
+                          }}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {showFreeUndo && (
+                <div
+                  className="border-t pt-1"
+                  style={{borderColor: 'var(--border)'}}
+                >
+                  <ToggleRow
+                    label="Free undo"
+                    description="Remove the last country from your chain without costing a life."
+                    checked={settings.chainFreeUndo}
+                    onToggle={() =>
+                      onChange({
+                        ...settings,
+                        chainFreeUndo: !settings.chainFreeUndo,
+                      })
+                    }
+                  />
+                </div>
+              )}
             </div>
-          </div>
+          )}
+
+          {showHoldHints && (
+            <div>
+              <div className="text-sm font-semibold">Highlight compatible tiles</div>
+              <p className="text-xs mt-0.5 mb-2" style={{color: 'var(--text-muted)'}}>
+                {settings.hints === 'on-hold'
+                  ? 'Press and hold 300ms (or hover) on a tile to highlight valid merges.'
+                  : settings.hints === 'always'
+                    ? 'Outlines every tile that currently has a valid partner.'
+                    : 'No visual merge hints shown.'}
+              </p>
+              <div className="grid grid-cols-3 gap-1.5">
+                {HINT_OPTIONS.map((opt) => {
+                  const active = settings.hints === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => onChange({...settings, hints: opt.value})}
+                      className="min-h-[44px] px-2 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+                      style={{
+                        backgroundColor: active
+                          ? 'var(--accent)'
+                          : 'var(--surface-muted)',
+                        borderColor: active ? 'var(--accent)' : 'var(--border)',
+                        borderRadius: 'var(--radius)',
+                        color: active ? 'var(--accent-text)' : 'var(--text)',
+                        outlineColor: 'var(--accent)',
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div className="divide-y border-y" style={{borderColor: 'var(--border)'}}>
-            <ToggleRow
-              label="Strict rule"
-              description="Off allows any collision to merge (25% score for off-rule merges)."
-              checked={settings.strictRule}
-              onToggle={() =>
-                onChange({...settings, strictRule: !settings.strictRule})
-              }
-            />
-            <ToggleRow
-              label="Wildcard tiles"
-              description="4% of spawns are a Sea tile that merges with any country."
-              checked={settings.wildcardEnabled}
-              onToggle={() =>
-                onChange({
-                  ...settings,
-                  wildcardEnabled: !settings.wildcardEnabled,
-                })
-              }
-            />
-            <ToggleRow
-              label="Smart spawn"
-              description="60% of new countries match at least one tile on the board."
-              checked={settings.smartSpawn}
-              onToggle={() =>
-                onChange({...settings, smartSpawn: !settings.smartSpawn})
-              }
-            />
+            {showMergeSettings && (
+              <>
+                <ToggleRow
+                  label="Strict rule"
+                  description="Off allows any collision to merge (25% score for off-rule merges)."
+                  checked={settings.strictRule}
+                  onToggle={() =>
+                    onChange({...settings, strictRule: !settings.strictRule})
+                  }
+                />
+                <ToggleRow
+                  label="Wildcard tiles"
+                  description="4% of spawns are a Sea tile that merges with any country."
+                  checked={settings.wildcardEnabled}
+                  onToggle={() =>
+                    onChange({
+                      ...settings,
+                      wildcardEnabled: !settings.wildcardEnabled,
+                    })
+                  }
+                />
+                <ToggleRow
+                  label="Smart spawn"
+                  description="60% of new countries match at least one tile on the board."
+                  checked={settings.smartSpawn}
+                  onToggle={() =>
+                    onChange({...settings, smartSpawn: !settings.smartSpawn})
+                  }
+                />
+              </>
+            )}
             <ToggleRow
               label="Haptics"
               description="Subtle vibration on merges and mistakes on supported devices."

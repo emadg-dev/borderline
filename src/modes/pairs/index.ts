@@ -87,7 +87,14 @@ export const PAIRS_MODE: ModeDefinition<PairsPuzzle, PairsAction> = {
   title: 'Pairs',
   description: 'Match six country maps to their flags, names, or capitals.',
   glyph: 'pairs',
-  usesRule: false,
+  capabilities: {
+    ruleSelection: 'none',
+    lives: true,
+    undo: 'none',
+    usesMergeSettings: false,
+    hintStyle: 'none',
+    daily: true,
+  },
 
   create(config: ModeConfig, rng: SeededRng): PairsPuzzle {
     const poolCountries = getPoolCountriesForSelection(

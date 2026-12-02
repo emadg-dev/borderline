@@ -1,7 +1,7 @@
 import React, {useMemo, useRef, useState} from 'react';
 import {getCountryDisplayName} from '../../../data';
 import {type AtlasData, renderPoolCountryMap} from '../../../maps/atlas';
-import type {Continent, Country} from '../../../types/game';
+import type {Country} from '../../../types/game';
 import {isTapGesture} from '../../../utils/format';
 
 interface GrowMapPickerProps {
@@ -13,15 +13,6 @@ interface GrowMapPickerProps {
   shakeKey: number;
   onPickCountry: (countryId: string) => void;
 }
-
-const CONTINENT_FILL: Record<Continent, string> = {
-  Europe: 'var(--tile-europe)',
-  Asia: 'var(--tile-asia)',
-  Africa: 'var(--tile-africa)',
-  'North America': 'var(--tile-north-america)',
-  'South America': 'var(--tile-south-america)',
-  Oceania: 'var(--tile-oceania)',
-};
 
 export const GrowMapPicker: React.FC<GrowMapPickerProps> = ({
   atlas,
@@ -199,9 +190,9 @@ export const GrowMapPicker: React.FC<GrowMapPickerProps> = ({
 
           let fill = 'var(--surface-muted)';
           if (inGroup) {
-            fill = CONTINENT_FILL[country.cont];
+            fill = 'var(--map-shape)';
           } else if (isHovered) {
-            fill = `color-mix(in srgb, ${CONTINENT_FILL[country.cont]} 65%, var(--surface))`;
+            fill = 'var(--map-shape-alt)';
           }
 
           let stroke = 'var(--border)';

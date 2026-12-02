@@ -16,15 +16,6 @@ interface ContinentMapSelectorProps {
   onClearAll: () => void;
 }
 
-const CONTINENT_COLOR_VAR: Record<Continent, string> = {
-  Europe: 'var(--tile-europe)',
-  Asia: 'var(--tile-asia)',
-  Africa: 'var(--tile-africa)',
-  'North America': 'var(--tile-north-america)',
-  'South America': 'var(--tile-south-america)',
-  Oceania: 'var(--tile-oceania)',
-};
-
 const CONTINENT_SHORT_LABEL: Record<Continent, string> = {
   'North America': 'N. America',
   'South America': 'S. America',
@@ -144,16 +135,15 @@ export const ContinentMapSelector: React.FC<ContinentMapSelectorProps> = ({
           const selected =
             !isOceaniaDisabled && selectedContinents.includes(continent);
           const isHover = !isOceaniaDisabled && hovered === continent;
-          const colorVar = CONTINENT_COLOR_VAR[continent];
           const [lx, ly] = worldMap.labelCoords[continent];
           const count = countsByContinent[continent];
           const paths = worldMap.continentPaths[continent];
 
-          const fill = selected ? colorVar : 'var(--surface-muted)';
+          const fill = selected ? 'var(--map-shape)' : 'var(--surface-muted)';
           const stroke = isHover
             ? 'var(--accent)'
             : selected
-              ? `color-mix(in srgb, ${colorVar} 55%, var(--map-shade-target))`
+              ? 'var(--accent)'
               : 'var(--border)';
 
           return (
@@ -206,11 +196,9 @@ export const ContinentMapSelector: React.FC<ContinentMapSelectorProps> = ({
                     key={`oc-ctx-${idx}`}
                     d={d}
                     fill={
-                      selected
-                        ? `color-mix(in srgb, ${colorVar} 45%, var(--surface))`
-                        : 'var(--surface-muted)'
+                      selected ? 'var(--map-shape)' : 'var(--surface-muted)'
                     }
-                    stroke={isHover ? 'var(--accent)' : 'var(--border)'}
+                    stroke={isHover || selected ? 'var(--accent)' : 'var(--border)'}
                     strokeWidth={0.6}
                     strokeDasharray="2 1.5"
                     strokeLinejoin="round"

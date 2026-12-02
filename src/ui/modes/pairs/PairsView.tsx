@@ -14,7 +14,7 @@ import {
   type PairsCard,
   type PairsPuzzle,
 } from '../../../modes/pairs';
-import type {Continent, Country, PairsCardFace} from '../../../types/game';
+import type {Country, PairsCardFace} from '../../../types/game';
 import {LivesIndicator} from '../../shared/LivesIndicator';
 import {MistakeNotice} from '../../shared/MistakeNotice';
 import {ResultsScreen} from '../../shared/ResultsScreen';
@@ -33,15 +33,6 @@ interface PairsViewProps {
   onChangeMode: () => void;
 }
 
-const CONTINENT_BG: Record<Continent, string> = {
-  Europe: 'var(--tile-europe)',
-  Asia: 'var(--tile-asia)',
-  Africa: 'var(--tile-africa)',
-  'North America': 'var(--tile-north-america)',
-  'South America': 'var(--tile-south-america)',
-  Oceania: 'var(--tile-oceania)',
-};
-
 const FACE_LABEL: Record<PairsCardFace, string> = {
   flag: 'Map & Flag',
   name: 'Map & Name',
@@ -56,7 +47,7 @@ const PairMapFace: React.FC<{country: Country; atlas: AtlasData}> = ({
     () => renderGroupMapPaths([country], atlas, 100, 74, 5),
     [country, atlas]
   );
-  const bg = CONTINENT_BG[country.cont];
+  const bg = 'var(--tile-bg)';
 
   return (
     <div className="flex-1 min-h-0 w-full flex items-center justify-center">
@@ -349,12 +340,12 @@ export const PairsView: React.FC<PairsViewProps> = ({
                   bg = 'var(--surface-muted)';
                   borderColor = 'var(--border)';
                 } else if (isMismatched) {
-                  bg = 'var(--surface-muted)';
-                  borderColor = 'var(--text)';
+                  bg = 'var(--state-wrong)';
+                  borderColor = 'var(--state-wrong)';
                 } else if (isFlipped) {
                   bg =
                     card.kind === 'map'
-                      ? CONTINENT_BG[country.cont]
+                      ? 'var(--tile-bg)'
                       : 'var(--surface-muted)';
                   borderColor = 'var(--accent)';
                 }

@@ -309,10 +309,10 @@ export const OddOneOutView: React.FC<OddOneOutViewProps> = ({
                       <div
                         className="px-2 py-1 border flex items-center justify-center gap-1.5 text-[11px] font-semibold"
                         style={{
-                          backgroundColor: 'var(--surface-muted)',
-                          borderColor: 'var(--border)',
+                          backgroundColor: 'var(--state-wrong)',
+                          borderColor: 'var(--state-wrong)',
                           borderRadius: 'var(--radius)',
-                          color: 'var(--text-muted)',
+                          color: 'var(--text)',
                         }}
                       >
                         <AlertIcon className="w-3.5 h-3.5 shrink-0" />
@@ -324,10 +324,10 @@ export const OddOneOutView: React.FC<OddOneOutViewProps> = ({
                       <div
                         className="px-2 py-1 border flex items-center justify-center gap-1.5 text-[11px] font-semibold"
                         style={{
-                          backgroundColor: 'var(--accent)',
-                          borderColor: 'var(--accent)',
+                          backgroundColor: 'var(--state-correct)',
+                          borderColor: 'var(--state-correct)',
                           borderRadius: 'var(--radius)',
-                          color: 'var(--accent-text)',
+                          color: 'var(--text)',
                         }}
                       >
                         <CheckIcon className="w-3.5 h-3.5 shrink-0" />

@@ -38,6 +38,7 @@ export interface GameSetupConfig {
   modeId: ModeId;
   selectedContinents: Continent[];
   ruleId: RuleId;
+  selectedRules?: RuleId[];
   ruleSettings: RuleSettings;
   winGoal: WinGoal;
   undoLimit: UndoLimit;
@@ -56,6 +57,7 @@ interface StartScreenProps {
   onOpenStats: () => void;
   onViewDailyResult: (result: DailyResult) => void;
   onChangeSettings: (next: UserSettings) => void;
+  onModeChange?: (modeId: ModeId) => void;
   onStart: (
     config: GameSetupConfig,
     excludedCountryIds: string[],
@@ -119,6 +121,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   onOpenStats,
   onViewDailyResult,
   onChangeSettings,
+  onModeChange,
   onStart,
 }) => {
   const [modeId, setModeId] = useState<ModeId>(initialConfig.modeId);
@@ -126,6 +129,11 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     initialConfig.selectedContinents
   );
   const [ruleId, setRuleId] = useState<RuleId>(initialConfig.ruleId);
+  const [selectedRules, setSelectedRules] = useState<RuleId[]>(() =>
+    initialConfig.selectedRules && initialConfig.selectedRules.length > 0
+      ? initialConfig.selectedRules
+      : RULE_ORDER.filter((r) => r !== 'continent' && r !== 'population_tier')
+  );
   const [ruleSettings, setRuleSettings] = useState<RuleSettings>(
     initialConfig.ruleSettings
   );
@@ -139,9 +147,22 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   const [isDaily, setIsDaily] = useState(false);
 
   const activeMode = getModeById(modeId) ?? MODES[0];
+  const caps = activeMode.capabilities;
+  const availableRules = useMemo(
+    () => RULE_ORDER.filter((id) => !(caps.excludedRules ?? []).includes(id)),
+    [caps.excludedRules]
+  );
+  const effectiveRuleId: RuleId =
+    caps.fixedRule ??
+    (availableRules.includes(ruleId) ? ruleId : (availableRules[0] ?? 'land_border'));
+  const isLandBorderConstrained =
+    caps.fixedRule === 'land_border' ||
+    (caps.ruleSelection === 'single' && effectiveRuleId === 'land_border');
+
   const todayKey = getUtcDateKey();
   const dailySeed = getUtcDailySeed(modeId);
-  const todayDailyResult = isDaily ? readDailyResult(modeId, todayKey) : null;
+  const todayDailyResult =
+    caps.daily && isDaily ? readDailyResult(modeId, todayKey) : null;
 
   const matchedSet = useMemo(
     () => (matchedCountryIds ? new Set(matchedCountryIds) : null),
@@ -166,10 +187,10 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 
   const effectiveContinents = useMemo(
     () =>
-      activeMode.usesRule && ruleId === 'land_border'
+      isLandBorderConstrained
         ? selectedContinents.filter((c) => c !== 'Oceania')
         : selectedContinents,
-    [activeMode.usesRule, ruleId, selectedContinents]
+    [isLandBorderConstrained, selectedContinents]
   );
 
   const basePoolCountries = useMemo(
@@ -182,24 +203,42 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   );
 
   const baseValidation = useMemo(
-    () => validateCountryPool(basePoolCountries, ruleId, ruleSettings),
-    [basePoolCountries, ruleId, ruleSettings]
+    () => validateCountryPool(basePoolCountries, effectiveRuleId, ruleSettings),
+    [basePoolCountries, effectiveRuleId, ruleSettings]
   );
 
   const isolatedIds = useMemo(
     () =>
-      activeMode.usesRule
+      caps.usesMergeSettings
         ? baseValidation.isolatedCountries.map((c) => c.id)
         : [],
-    [activeMode.usesRule, baseValidation.isolatedCountries]
+    [caps.usesMergeSettings, baseValidation.isolatedCountries]
   );
 
   const activePoolCount = removeIsolated
     ? baseValidation.totalCount - isolatedIds.length
     : baseValidation.totalCount;
 
+  const handleModeChange = (nextId: ModeId) => {
+    setModeId(nextId);
+    onModeChange?.(nextId);
+    setRemoveIsolated(false);
+    const nextMode = getModeById(nextId);
+    if (nextMode) {
+      if (!nextMode.capabilities.daily) {
+        setIsDaily(false);
+      }
+      if (
+        nextMode.capabilities.ruleSelection === 'single' &&
+        nextMode.capabilities.excludedRules?.includes(ruleId)
+      ) {
+        setRuleId('land_border');
+      }
+    }
+  };
+
   const toggleContinent = (continent: Continent) => {
-    if (activeMode.usesRule && ruleId === 'land_border' && continent === 'Oceania') {
+    if (isLandBorderConstrained && continent === 'Oceania') {
       return;
     }
     setRemoveIsolated(false);
@@ -218,6 +257,15 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     }
   };
 
+  const toggleMultiRule = (targetRule: RuleId) => {
+    setRemoveIsolated(false);
+    setSelectedRules((prev) =>
+      prev.includes(targetRule)
+        ? prev.filter((id) => id !== targetRule)
+        : [...prev, targetRule]
+    );
+  };
+
   const toggleOrganization = (orgId: string) => {
     setRemoveIsolated(false);
     setRuleSettings((prev) => {
@@ -231,13 +279,21 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 
   const oddOneOutUnavailable =
     modeId === 'odd_one_out' &&
-    !canCreateOddOneOutPuzzle(basePoolCountries, ruleId, ruleSettings);
+    (selectedRules.length === 0 ||
+      !selectedRules.some((r) =>
+        canCreateOddOneOutPuzzle(basePoolCountries, r, ruleSettings)
+      ));
   const neighborsUnavailable =
     modeId === 'neighbors' &&
-    !canCreateNeighborsPuzzle(basePoolCountries, ruleId, ruleSettings);
+    !canCreateNeighborsPuzzle(basePoolCountries, effectiveRuleId, ruleSettings);
   const growUnavailable =
     modeId === 'grow' &&
-    !canCreateGrowPuzzle(basePoolCountries, ruleId, ruleSettings, growGoal);
+    !canCreateGrowPuzzle(
+      basePoolCountries,
+      effectiveRuleId,
+      ruleSettings,
+      growGoal
+    );
   const locateUnavailable =
     modeId === 'locate' &&
     !canCreateLocatePuzzle(basePoolCountries, settings.difficulty);
@@ -256,13 +312,14 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     !locateUnavailable &&
     !pairsUnavailable;
 
-  const dailyCompleted = isDaily && Boolean(todayDailyResult);
+  const dailyCompleted = caps.daily && isDaily && Boolean(todayDailyResult);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!canStart || dailyCompleted) return;
     const trimmedSeed = customSeed.trim();
-    const seedToUse = isDaily
+    const useDaily = caps.daily && isDaily;
+    const seedToUse = useDaily
       ? dailySeed
       : trimmedSeed.length > 0
         ? trimmedSeed
@@ -271,7 +328,8 @@ export const StartScreen: React.FC<StartScreenProps> = ({
       {
         modeId,
         selectedContinents: effectiveContinents,
-        ruleId,
+        ruleId: effectiveRuleId,
+        selectedRules,
         ruleSettings,
         winGoal,
         undoLimit,
@@ -279,7 +337,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
       },
       removeIsolated ? isolatedIds : [],
       seedToUse,
-      isDaily
+      useDaily
     );
   };
 
@@ -346,7 +404,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                     key={mode.id}
                     type="button"
                     aria-pressed={active}
-                    onClick={() => setModeId(mode.id)}
+                    onClick={() => handleModeChange(mode.id)}
                     className="min-h-[68px] p-3 border text-start flex items-start gap-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
                     style={{
                       backgroundColor: active
@@ -408,12 +466,12 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               onRetryAtlas={onRetryAtlas}
               selectedContinents={effectiveContinents}
               countsByContinent={countsByContinent}
-              ruleId={activeMode.usesRule ? ruleId : 'continent'}
+              ruleId={isLandBorderConstrained ? 'land_border' : 'continent'}
               onToggle={toggleContinent}
               onSelectAll={() => {
                 setRemoveIsolated(false);
                 setSelectedContinents(
-                  activeMode.usesRule && ruleId === 'land_border'
+                  isLandBorderConstrained
                     ? CONTINENTS.filter((c) => c !== 'Oceania')
                     : [...CONTINENTS]
                 );
@@ -424,7 +482,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               }}
             />
 
-            {activeMode.usesRule && ruleId === 'land_border' && (
+            {isLandBorderConstrained && (
               <p
                 className="text-xs mt-2"
                 style={{color: 'var(--text-muted)'}}
@@ -435,185 +493,270 @@ export const StartScreen: React.FC<StartScreenProps> = ({
             )}
           </section>
 
-          {/* Merge rule */}
-          {activeMode.usesRule && (
+          {/* Rules (single or multi-select when declared by mode capabilities) */}
+          {caps.ruleSelection !== 'none' && (
             <section aria-labelledby="rule-heading">
-              <h2 id="rule-heading" className="text-sm font-semibold mb-2.5">
-                Merge rule
-              </h2>
-
-            <div
-              role="radiogroup"
-              aria-labelledby="rule-heading"
-              className="border divide-y overflow-hidden"
-              style={{
-                backgroundColor: 'var(--surface)',
-                borderColor: 'var(--border)',
-                borderRadius: 'var(--radius)',
-              }}
-            >
-              {RULE_ORDER.map((id) => {
-                const def = RULES[id];
-                const active = ruleId === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => handleRuleChange(id)}
-                    className="w-full min-h-[48px] px-3.5 py-2.5 flex items-start gap-3 text-start transition-colors focus-visible:outline-2 focus-visible:outline-inset"
-                    style={{
-                      backgroundColor: active
-                        ? 'var(--surface-muted)'
-                        : 'transparent',
-                      borderColor: 'var(--border)',
-                      outlineColor: 'var(--accent)',
-                    }}
-                  >
+              <div className="flex items-baseline justify-between mb-2.5">
+                <h2 id="rule-heading" className="text-sm font-semibold">
+                  {caps.usesMergeSettings
+                    ? 'Merge rule'
+                    : caps.ruleSelection === 'multi'
+                      ? 'Rules'
+                      : 'Rule'}
+                </h2>
+                {caps.ruleSelection === 'multi' && (
+                  <div className="flex items-center gap-3 text-xs">
                     <span
-                      aria-hidden="true"
-                      className="mt-1 w-4 h-4 rounded-full border shrink-0 flex items-center justify-center"
-                      style={{
-                        borderColor: active ? 'var(--accent)' : 'var(--border)',
-                      }}
+                      className="tabular-nums"
+                      style={{color: 'var(--text-muted)'}}
                     >
-                      {active && (
-                        <span
-                          className="w-2 h-2 rounded-full"
-                          style={{backgroundColor: 'var(--accent)'}}
-                        />
-                      )}
+                      {selectedRules.length} selected
                     </span>
-                    <span className="flex flex-col min-w-0">
-                      <span className="text-sm font-semibold leading-snug">
-                        {def.label}
-                      </span>
-                      <span
-                        className="text-xs leading-snug mt-0.5"
-                        style={{color: 'var(--text-muted)'}}
-                      >
-                        {def.description}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRemoveIsolated(false);
+                        setSelectedRules([...availableRules]);
+                      }}
+                      className="font-semibold underline-offset-2 hover:underline"
+                      style={{color: 'var(--accent)'}}
+                    >
+                      All
+                    </button>
+                  </div>
+                )}
+              </div>
 
-            {/* Per-rule options */}
-            {ruleId === 'flag_colors' && (
-              <div
-                className="mt-3 p-3.5 border flex items-center justify-between gap-3"
-                style={{
-                  backgroundColor: 'var(--surface)',
-                  borderColor: 'var(--border)',
-                  borderRadius: 'var(--radius)',
-                }}
-              >
-                <span className="text-sm font-semibold">
-                  Min shared colors
-                </span>
-                <div className="flex items-center gap-1.5">
-                  {[1, 2, 3].map((val) => {
-                    const active = ruleSettings.minSharedColors === val;
+              {caps.ruleSelection === 'single' ? (
+                <div
+                  role="radiogroup"
+                  aria-labelledby="rule-heading"
+                  className="border divide-y overflow-hidden"
+                  style={{
+                    backgroundColor: 'var(--surface)',
+                    borderColor: 'var(--border)',
+                    borderRadius: 'var(--radius)',
+                  }}
+                >
+                  {availableRules.map((id) => {
+                    const def = RULES[id];
+                    const active = effectiveRuleId === id;
                     return (
                       <button
-                        key={val}
+                        key={id}
                         type="button"
-                        aria-pressed={active}
-                        onClick={() => {
-                          setRemoveIsolated(false);
-                          setRuleSettings((prev) => ({
-                            ...prev,
-                            minSharedColors: val,
-                          }));
-                        }}
-                        className="min-w-[44px] min-h-[44px] px-3 border text-sm font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2"
+                        role="radio"
+                        aria-checked={active}
+                        onClick={() => handleRuleChange(id)}
+                        className="w-full min-h-[48px] px-3.5 py-2.5 flex items-start gap-3 text-start transition-colors focus-visible:outline-2 focus-visible:outline-inset"
                         style={{
                           backgroundColor: active
-                            ? 'var(--accent)'
-                            : 'var(--surface-muted)',
-                          borderColor: active
-                            ? 'var(--accent)'
-                            : 'var(--border)',
-                          borderRadius: 'var(--radius)',
-                          color: active ? 'var(--accent-text)' : 'var(--text)',
+                            ? 'var(--surface-muted)'
+                            : 'transparent',
+                          borderColor: 'var(--border)',
                           outlineColor: 'var(--accent)',
                         }}
                       >
-                        {val}
+                        <span
+                          aria-hidden="true"
+                          className="mt-1 w-4 h-4 rounded-full border shrink-0 flex items-center justify-center"
+                          style={{
+                            borderColor: active
+                              ? 'var(--accent)'
+                              : 'var(--border)',
+                          }}
+                        >
+                          {active && (
+                            <span
+                              className="w-2 h-2 rounded-full"
+                              style={{backgroundColor: 'var(--accent)'}}
+                            />
+                          )}
+                        </span>
+                        <span className="flex flex-col min-w-0">
+                          <span className="text-sm font-semibold leading-snug">
+                            {def.label}
+                          </span>
+                          <span
+                            className="text-xs leading-snug mt-0.5"
+                            style={{color: 'var(--text-muted)'}}
+                          >
+                            {def.description}
+                          </span>
+                        </span>
                       </button>
                     );
                   })}
                 </div>
-              </div>
-            )}
-
-            {ruleId === 'currency' && (
-              <div
-                className="mt-3 p-3.5 border flex items-center justify-between gap-3"
-                style={{
-                  backgroundColor: 'var(--surface)',
-                  borderColor: 'var(--border)',
-                  borderRadius: 'var(--radius)',
-                }}
-              >
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold">
-                    Use currency families
-                  </div>
-                  <div
-                    className="text-xs mt-0.5"
-                    style={{color: 'var(--text-muted)'}}
-                  >
-                    Also match shared names like franc, dinar, peso, dollar,
-                    rupee
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={ruleSettings.useCurrencyFamilies}
-                  aria-label="Use currency families"
-                  onClick={() => {
-                    setRemoveIsolated(false);
-                    setRuleSettings((prev) => ({
-                      ...prev,
-                      useCurrencyFamilies: !prev.useCurrencyFamilies,
-                    }));
+              ) : (
+                <div
+                  role="group"
+                  aria-labelledby="rule-heading"
+                  className="border divide-y overflow-hidden"
+                  style={{
+                    backgroundColor: 'var(--surface)',
+                    borderColor: 'var(--border)',
+                    borderRadius: 'var(--radius)',
                   }}
-                  className="min-w-[48px] min-h-[44px] flex items-center justify-end shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
-                  style={{outlineColor: 'var(--accent)'}}
                 >
-                  <span
-                    className="w-11 h-6 rounded-full border p-0.5 flex items-center transition-colors"
+                  {availableRules.map((id) => {
+                    const def = RULES[id];
+                    const checked = selectedRules.includes(id);
+                    return (
+                      <label
+                        key={id}
+                        className="w-full min-h-[48px] px-3.5 py-2.5 flex items-start gap-3 text-start cursor-pointer transition-colors"
+                        style={{
+                          backgroundColor: checked
+                            ? 'var(--surface-muted)'
+                            : 'transparent',
+                          borderColor: 'var(--border)',
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleMultiRule(id)}
+                          className="mt-1 w-4 h-4 shrink-0"
+                          style={{accentColor: 'var(--accent)'}}
+                        />
+                        <span className="flex flex-col min-w-0">
+                          <span className="text-sm font-semibold leading-snug">
+                            {def.label}
+                          </span>
+                          <span
+                            className="text-xs leading-snug mt-0.5"
+                            style={{color: 'var(--text-muted)'}}
+                          >
+                            {def.description}
+                          </span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Per-rule options */}
+              {caps.ruleSelection === 'single' &&
+                effectiveRuleId === 'flag_colors' && (
+                  <div
+                    className="mt-3 p-3.5 border flex items-center justify-between gap-3"
                     style={{
-                      backgroundColor: ruleSettings.useCurrencyFamilies
-                        ? 'var(--accent)'
-                        : 'var(--surface-muted)',
-                      borderColor: ruleSettings.useCurrencyFamilies
-                        ? 'var(--accent)'
-                        : 'var(--border)',
-                      justifyContent: ruleSettings.useCurrencyFamilies
-                        ? 'flex-end'
-                        : 'flex-start',
+                      backgroundColor: 'var(--surface)',
+                      borderColor: 'var(--border)',
+                      borderRadius: 'var(--radius)',
                     }}
                   >
+                    <span className="text-sm font-semibold">
+                      Min shared colors
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {[1, 2, 3].map((val) => {
+                        const active = ruleSettings.minSharedColors === val;
+                        return (
+                          <button
+                            key={val}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => {
+                              setRemoveIsolated(false);
+                              setRuleSettings((prev) => ({
+                                ...prev,
+                                minSharedColors: val,
+                              }));
+                            }}
+                            className="min-w-[44px] min-h-[44px] px-3 border text-sm font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2"
+                            style={{
+                              backgroundColor: active
+                                ? 'var(--accent)'
+                                : 'var(--surface-muted)',
+                              borderColor: active
+                                ? 'var(--accent)'
+                                : 'var(--border)',
+                              borderRadius: 'var(--radius)',
+                              color: active
+                                ? 'var(--accent-text)'
+                                : 'var(--text)',
+                              outlineColor: 'var(--accent)',
+                            }}
+                          >
+                            {val}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+              {(caps.ruleSelection === 'single'
+                ? effectiveRuleId === 'currency'
+                : selectedRules.includes('currency')) && (
+                <div
+                  className="mt-3 p-3.5 border flex items-center justify-between gap-3"
+                  style={{
+                    backgroundColor: 'var(--surface)',
+                    borderColor: 'var(--border)',
+                    borderRadius: 'var(--radius)',
+                  }}
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold">
+                      Use currency families
+                    </div>
+                    <div
+                      className="text-xs mt-0.5"
+                      style={{color: 'var(--text-muted)'}}
+                    >
+                      Also match shared names like franc, dinar, peso, dollar,
+                      rupee
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={ruleSettings.useCurrencyFamilies}
+                    aria-label="Use currency families"
+                    onClick={() => {
+                      setRemoveIsolated(false);
+                      setRuleSettings((prev) => ({
+                        ...prev,
+                        useCurrencyFamilies: !prev.useCurrencyFamilies,
+                      }));
+                    }}
+                    className="min-w-[48px] min-h-[44px] flex items-center justify-end shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
+                    style={{outlineColor: 'var(--accent)'}}
+                  >
                     <span
-                      className="w-4 h-4 rounded-full"
+                      className="w-11 h-6 rounded-full border p-0.5 flex items-center transition-colors"
                       style={{
                         backgroundColor: ruleSettings.useCurrencyFamilies
-                          ? 'var(--accent-text)'
-                          : 'var(--text-muted)',
+                          ? 'var(--accent)'
+                          : 'var(--surface-muted)',
+                        borderColor: ruleSettings.useCurrencyFamilies
+                          ? 'var(--accent)'
+                          : 'var(--border)',
+                        justifyContent: ruleSettings.useCurrencyFamilies
+                          ? 'flex-end'
+                          : 'flex-start',
                       }}
-                    />
-                  </span>
-                </button>
-              </div>
-            )}
+                    >
+                      <span
+                        className="w-4 h-4 rounded-full"
+                        style={{
+                          backgroundColor: ruleSettings.useCurrencyFamilies
+                            ? 'var(--accent-text)'
+                            : 'var(--text-muted)',
+                        }}
+                      />
+                    </span>
+                  </button>
+                </div>
+              )}
 
-            {ruleId === 'organization' && (
+              {(caps.ruleSelection === 'single'
+                ? effectiveRuleId === 'organization'
+                : selectedRules.includes('organization')) && (
               <div
                 className="mt-3 p-3.5 border flex flex-col gap-2.5"
                 style={{
@@ -693,11 +836,13 @@ export const StartScreen: React.FC<StartScreenProps> = ({
           </section>
           )}
 
-          {/* Mode-specific options */}
-          {modeId === 'merge' ? (
-            <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Mode-specific options driven by capabilities */}
+          <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {caps.usesMergeSettings && (
               <div>
-                <h2 className="text-sm font-semibold mb-2">Win goal (countries)</h2>
+                <h2 className="text-sm font-semibold mb-2">
+                  Win goal (countries)
+                </h2>
                 <div className="grid grid-cols-4 gap-1.5">
                   {GOAL_OPTIONS.map((opt) => {
                     const active = winGoal === opt.value;
@@ -724,7 +869,9 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                   })}
                 </div>
               </div>
+            )}
 
+            {caps.undo === 'limited' && (
               <div>
                 <h2 className="text-sm font-semibold mb-2">Undos per game</h2>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -753,21 +900,185 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                   })}
                 </div>
               </div>
-            </section>
-          ) : (
-            <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <h2 className="text-sm font-semibold mb-2">Difficulty</h2>
+            )}
+
+            {caps.lives && (
+              <>
+                <div>
+                  <h2 className="text-sm font-semibold mb-2">Difficulty</h2>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {DIFFICULTY_OPTIONS.map((opt) => {
+                      const active = settings.difficulty === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() =>
+                            onChangeSettings({...settings, difficulty: opt.value})
+                          }
+                          className="min-h-[44px] px-2 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+                          style={{
+                            backgroundColor: active
+                              ? 'var(--accent)'
+                              : 'var(--surface)',
+                            borderColor: active ? 'var(--accent)' : 'var(--border)',
+                            borderRadius: 'var(--radius)',
+                            color: active ? 'var(--accent-text)' : 'var(--text)',
+                            outlineColor: 'var(--accent)',
+                          }}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <h2 className="text-sm font-semibold mb-2">Mistakes allowed</h2>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {MISTAKES_OPTIONS.map((opt) => {
+                      const active = settings.mistakesAllowed === opt.value;
+                      return (
+                        <button
+                          key={String(opt.value)}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() =>
+                            onChangeSettings({
+                              ...settings,
+                              mistakesAllowed: opt.value,
+                            })
+                          }
+                          className="min-h-[44px] px-2 border text-xs font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2"
+                          style={{
+                            backgroundColor: active
+                              ? 'var(--accent)'
+                              : 'var(--surface)',
+                            borderColor: active ? 'var(--accent)' : 'var(--border)',
+                            borderRadius: 'var(--radius)',
+                            color: active ? 'var(--accent-text)' : 'var(--text)',
+                            outlineColor: 'var(--accent)',
+                          }}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {caps.undo === 'free' && (
+              <div
+                className="sm:col-span-2 p-3.5 border flex items-center justify-between gap-3"
+                style={{
+                  backgroundColor: 'var(--surface)',
+                  borderColor: 'var(--border)',
+                  borderRadius: 'var(--radius)',
+                }}
+              >
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold">Free undo</div>
+                  <div
+                    className="text-xs mt-0.5"
+                    style={{color: 'var(--text-muted)'}}
+                  >
+                    Allow stepping back in the chain without losing a life
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={settings.chainFreeUndo}
+                  aria-label="Free undo"
+                  onClick={() =>
+                    onChangeSettings({
+                      ...settings,
+                      chainFreeUndo: !settings.chainFreeUndo,
+                    })
+                  }
+                  className="min-w-[48px] min-h-[44px] flex items-center justify-end shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
+                  style={{outlineColor: 'var(--accent)'}}
+                >
+                  <span
+                    className="w-11 h-6 rounded-full border p-0.5 flex items-center transition-colors"
+                    style={{
+                      backgroundColor: settings.chainFreeUndo
+                        ? 'var(--accent)'
+                        : 'var(--surface-muted)',
+                      borderColor: settings.chainFreeUndo
+                        ? 'var(--accent)'
+                        : 'var(--border)',
+                      justifyContent: settings.chainFreeUndo
+                        ? 'flex-end'
+                        : 'flex-start',
+                    }}
+                  >
+                    <span
+                      className="w-4 h-4 rounded-full"
+                      style={{
+                        backgroundColor: settings.chainFreeUndo
+                          ? 'var(--accent-text)'
+                          : 'var(--text-muted)',
+                      }}
+                    />
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {modeId === 'grow' && (
+              <div className="sm:col-span-2">
+                <h2 className="text-sm font-semibold mb-2">
+                  Group goal size (countries)
+                </h2>
                 <div className="grid grid-cols-3 gap-1.5">
-                  {DIFFICULTY_OPTIONS.map((opt) => {
-                    const active = settings.difficulty === opt.value;
+                  {GROW_GOAL_OPTIONS.map((goal) => {
+                    const active = growGoal === goal;
+                    return (
+                      <button
+                        key={goal}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setGrowGoal(goal)}
+                        className="min-h-[44px] px-2 border text-xs font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2"
+                        style={{
+                          backgroundColor: active
+                            ? 'var(--accent)'
+                            : 'var(--surface)',
+                          borderColor: active ? 'var(--accent)' : 'var(--border)',
+                          borderRadius: 'var(--radius)',
+                          color: active ? 'var(--accent-text)' : 'var(--text)',
+                          outlineColor: 'var(--accent)',
+                        }}
+                      >
+                        {goal} countries
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {modeId === 'pairs' && (
+              <div className="sm:col-span-2">
+                <h2 className="text-sm font-semibold mb-2">Pairs card face</h2>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {PAIRS_FACE_OPTIONS.map((opt) => {
+                    const active = settings.pairsCardFace === opt.value;
                     return (
                       <button
                         key={opt.value}
                         type="button"
                         aria-pressed={active}
                         onClick={() =>
-                          onChangeSettings({...settings, difficulty: opt.value})
+                          onChangeSettings({
+                            ...settings,
+                            pairsCardFace: opt.value,
+                          })
                         }
                         className="min-h-[44px] px-2 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
                         style={{
@@ -786,122 +1097,14 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                   })}
                 </div>
               </div>
-
-              <div>
-                <h2 className="text-sm font-semibold mb-2">Mistakes allowed</h2>
-                <div className="grid grid-cols-4 gap-1.5">
-                  {MISTAKES_OPTIONS.map((opt) => {
-                    const active = settings.mistakesAllowed === opt.value;
-                    return (
-                      <button
-                        key={String(opt.value)}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() =>
-                          onChangeSettings({
-                            ...settings,
-                            mistakesAllowed: opt.value,
-                          })
-                        }
-                        className="min-h-[44px] px-2 border text-xs font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2"
-                        style={{
-                          backgroundColor: active
-                            ? 'var(--accent)'
-                            : 'var(--surface)',
-                          borderColor: active ? 'var(--accent)' : 'var(--border)',
-                          borderRadius: 'var(--radius)',
-                          color: active ? 'var(--accent-text)' : 'var(--text)',
-                          outlineColor: 'var(--accent)',
-                        }}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {modeId === 'grow' && (
-                <div className="sm:col-span-2">
-                  <h2 className="text-sm font-semibold mb-2">
-                    Group goal size (countries)
-                  </h2>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {GROW_GOAL_OPTIONS.map((goal) => {
-                      const active = growGoal === goal;
-                      return (
-                        <button
-                          key={goal}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => setGrowGoal(goal)}
-                          className="min-h-[44px] px-2 border text-xs font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2"
-                          style={{
-                            backgroundColor: active
-                              ? 'var(--accent)'
-                              : 'var(--surface)',
-                            borderColor: active
-                              ? 'var(--accent)'
-                              : 'var(--border)',
-                            borderRadius: 'var(--radius)',
-                            color: active
-                              ? 'var(--accent-text)'
-                              : 'var(--text)',
-                            outlineColor: 'var(--accent)',
-                          }}
-                        >
-                          {goal} countries
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-              {modeId === 'pairs' && (
-                <div className="sm:col-span-2">
-                  <h2 className="text-sm font-semibold mb-2">Pairs card face</h2>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {PAIRS_FACE_OPTIONS.map((opt) => {
-                      const active = settings.pairsCardFace === opt.value;
-                      return (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() =>
-                            onChangeSettings({
-                              ...settings,
-                              pairsCardFace: opt.value,
-                            })
-                          }
-                          className="min-h-[44px] px-2 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
-                          style={{
-                            backgroundColor: active
-                              ? 'var(--accent)'
-                              : 'var(--surface)',
-                            borderColor: active
-                              ? 'var(--accent)'
-                              : 'var(--border)',
-                            borderRadius: 'var(--radius)',
-                            color: active
-                              ? 'var(--accent-text)'
-                              : 'var(--text)',
-                            outlineColor: 'var(--accent)',
-                          }}
-                        >
-                          {opt.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </section>
-          )}
+            )}
+          </section>
 
           {/* Pool validation warning / status */}
-          {((activeMode.usesRule &&
+          {((caps.usesMergeSettings &&
             (baseValidation.hasWarning || removeIsolated)) ||
+            ((modeId === 'chain' || modeId === 'grow') &&
+              baseValidation.hasWarning) ||
             oddOneOutUnavailable ||
             neighborsUnavailable ||
             growUnavailable ||
@@ -935,37 +1138,42 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                   No connected group of at least{' '}
                   <span className="font-semibold tabular-nums">{growGoal}</span>{' '}
                   countries exists under{' '}
-                  <span className="font-semibold">{RULES[ruleId].label}</span>.
-                  Lower the goal size, add continents, or change the rule.
+                  <span className="font-semibold">
+                    {RULES[effectiveRuleId].label}
+                  </span>
+                  . Lower the goal size, add continents, or change the rule.
                 </p>
               )}
 
               {neighborsUnavailable && (
                 <p>
                   At least 4 countries with a compatible match under{' '}
-                  <span className="font-semibold">{RULES[ruleId].label}</span>{' '}
+                  <span className="font-semibold">
+                    {RULES[effectiveRuleId].label}
+                  </span>{' '}
                   are required for Neighbors.
                 </p>
               )}
 
               {oddOneOutUnavailable && (
                 <p>
-                  Not enough countries form a group of 3 with an odd decoy
-                  under{' '}
-                  <span className="font-semibold">{RULES[ruleId].label}</span>.
-                  Add another continent or change the rule.
+                  {selectedRules.length === 0
+                    ? 'Select at least one rule to play Odd One Out.'
+                    : 'Not enough countries form a group of 3 with an odd decoy for the selected rules. Add another continent or rule.'}
                 </p>
               )}
 
               {noConnectedPair && (
                 <p>
                   No two countries in this selection connect under{' '}
-                  <span className="font-semibold">{RULES[ruleId].label}</span>.
-                  Add another continent or change the merge rule.
+                  <span className="font-semibold">
+                    {RULES[effectiveRuleId].label}
+                  </span>
+                  . Add another continent.
                 </p>
               )}
 
-              {baseValidation.tooSmall && (
+              {caps.usesMergeSettings && baseValidation.tooSmall && (
                 <p>
                   Pool is small: only{' '}
                   <span className="font-semibold tabular-nums">
@@ -975,7 +1183,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                 </p>
               )}
 
-              {activeMode.usesRule &&
+              {caps.usesMergeSettings &&
                 !baseValidation.tooSmall &&
                 baseValidation.tooFragmented && (
                   <p>
@@ -987,32 +1195,32 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                   </p>
                 )}
 
-              {activeMode.usesRule &&
+              {caps.usesMergeSettings &&
                 baseValidation.isolatedCountries.length > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span style={{color: 'var(--text-muted)'}}>
-                    {removeIsolated
-                      ? `Excluded ${isolatedIds.length} isolated ${isolatedIds.length === 1 ? 'country' : 'countries'}.`
-                      : `${isolatedIds.length} ${isolatedIds.length === 1 ? 'country has' : 'countries have'} no compatible partner in this pool.`}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setRemoveIsolated((prev) => !prev)}
-                    className="min-h-[40px] px-3 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
-                    style={{
-                      backgroundColor: 'var(--surface)',
-                      borderColor: 'var(--border)',
-                      borderRadius: 'var(--radius)',
-                      color: 'var(--text)',
-                      outlineColor: 'var(--accent)',
-                    }}
-                  >
-                    {removeIsolated
-                      ? 'Restore isolated'
-                      : `Auto-remove (${isolatedIds.length})`}
-                  </button>
-                </div>
-              )}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span style={{color: 'var(--text-muted)'}}>
+                      {removeIsolated
+                        ? `Excluded ${isolatedIds.length} isolated ${isolatedIds.length === 1 ? 'country' : 'countries'}.`
+                        : `${isolatedIds.length} ${isolatedIds.length === 1 ? 'country has' : 'countries have'} no compatible partner in this pool.`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setRemoveIsolated((prev) => !prev)}
+                      className="min-h-[40px] px-3 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+                      style={{
+                        backgroundColor: 'var(--surface)',
+                        borderColor: 'var(--border)',
+                        borderRadius: 'var(--radius)',
+                        color: 'var(--text)',
+                        outlineColor: 'var(--accent)',
+                      }}
+                    >
+                      {removeIsolated
+                        ? 'Restore isolated'
+                        : `Auto-remove (${isolatedIds.length})`}
+                    </button>
+                  </div>
+                )}
             </div>
           )}
 
@@ -1041,120 +1249,122 @@ export const StartScreen: React.FC<StartScreenProps> = ({
           )}
 
           {/* Daily challenge toggle */}
-          <section
-            aria-labelledby="daily-heading"
-            className="p-3.5 border flex flex-col gap-3"
-            style={{
-              backgroundColor: 'var(--surface)',
-              borderColor: isDaily ? 'var(--accent)' : 'var(--border)',
-              borderRadius: 'var(--radius)',
-            }}
-          >
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-start gap-2.5 min-w-0">
-                <span
-                  className="w-8 h-8 border flex items-center justify-center shrink-0 mt-0.5"
-                  style={{
-                    backgroundColor: isDaily
-                      ? 'var(--accent)'
-                      : 'var(--surface-muted)',
-                    borderColor: isDaily ? 'var(--accent)' : 'var(--border)',
-                    borderRadius: 'var(--radius)',
-                    color: isDaily ? 'var(--accent-text)' : 'var(--text)',
-                  }}
-                >
-                  <CalendarIcon className="w-4 h-4" />
-                </span>
-                <div className="min-w-0">
-                  <h2 id="daily-heading" className="text-sm font-semibold">
-                    Daily challenge
-                  </h2>
-                  <p
-                    className="text-xs mt-0.5"
-                    style={{color: 'var(--text-muted)'}}
-                  >
-                    {todayKey} UTC · One attempt per mode each day
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                role="switch"
-                aria-checked={isDaily}
-                aria-label="Daily challenge"
-                onClick={() => setIsDaily((prev) => !prev)}
-                className="min-w-[48px] min-h-[44px] flex items-center justify-end shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
-                style={{outlineColor: 'var(--accent)'}}
-              >
-                <span
-                  className="w-11 h-6 rounded-full border p-0.5 flex items-center transition-colors"
-                  style={{
-                    backgroundColor: isDaily
-                      ? 'var(--accent)'
-                      : 'var(--surface-muted)',
-                    borderColor: isDaily ? 'var(--accent)' : 'var(--border)',
-                    justifyContent: isDaily ? 'flex-end' : 'flex-start',
-                  }}
-                >
+          {caps.daily && (
+            <section
+              aria-labelledby="daily-heading"
+              className="p-3.5 border flex flex-col gap-3"
+              style={{
+                backgroundColor: 'var(--surface)',
+                borderColor: isDaily ? 'var(--accent)' : 'var(--border)',
+                borderRadius: 'var(--radius)',
+              }}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5 min-w-0">
                   <span
-                    className="w-4 h-4 rounded-full"
+                    className="w-8 h-8 border flex items-center justify-center shrink-0 mt-0.5"
                     style={{
                       backgroundColor: isDaily
-                        ? 'var(--accent-text)'
-                        : 'var(--text-muted)',
+                        ? 'var(--accent)'
+                        : 'var(--surface-muted)',
+                      borderColor: isDaily ? 'var(--accent)' : 'var(--border)',
+                      borderRadius: 'var(--radius)',
+                      color: isDaily ? 'var(--accent-text)' : 'var(--text)',
                     }}
-                  />
-                </span>
-              </button>
-            </div>
-
-            {isDaily && todayDailyResult && (
-              <div
-                className="p-3 border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
-                style={{
-                  backgroundColor: 'var(--surface-muted)',
-                  borderColor: 'var(--border)',
-                  borderRadius: 'var(--radius)',
-                }}
-              >
-                <div className="min-w-0">
-                  <div className="font-semibold">
-                    Today&apos;s {activeMode.title} Daily:{' '}
-                    {todayDailyResult.result === 'won'
-                      ? 'Solved'
-                      : 'Out of lives'}
-                  </div>
-                  <div
-                    className="mt-0.5 tabular-nums"
-                    style={{color: 'var(--text-muted)'}}
                   >
-                    Score {todayDailyResult.score} · Mistakes{' '}
-                    {todayDailyResult.mistakesAllowed === 'unlimited'
-                      ? todayDailyResult.mistakesUsed
-                      : `${todayDailyResult.mistakesUsed}/${todayDailyResult.mistakesAllowed}`}
+                    <CalendarIcon className="w-4 h-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <h2 id="daily-heading" className="text-sm font-semibold">
+                      Daily challenge
+                    </h2>
+                    <p
+                      className="text-xs mt-0.5"
+                      style={{color: 'var(--text-muted)'}}
+                    >
+                      {todayKey} UTC · One attempt per mode each day
+                    </p>
                   </div>
                 </div>
 
                 <button
                   type="button"
-                  onClick={() => onViewDailyResult(todayDailyResult)}
-                  className="min-h-[44px] px-3 border text-xs font-semibold shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
-                  style={{
-                    backgroundColor: 'var(--surface)',
-                    borderColor: 'var(--border)',
-                    borderRadius: 'var(--radius)',
-                    color: 'var(--text)',
-                    outlineColor: 'var(--accent)',
-                  }}
+                  role="switch"
+                  aria-checked={isDaily}
+                  aria-label="Daily challenge"
+                  onClick={() => setIsDaily((prev) => !prev)}
+                  className="min-w-[48px] min-h-[44px] flex items-center justify-end shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
+                  style={{outlineColor: 'var(--accent)'}}
                 >
-                  View daily summary
+                  <span
+                    className="w-11 h-6 rounded-full border p-0.5 flex items-center transition-colors"
+                    style={{
+                      backgroundColor: isDaily
+                        ? 'var(--accent)'
+                        : 'var(--surface-muted)',
+                      borderColor: isDaily ? 'var(--accent)' : 'var(--border)',
+                      justifyContent: isDaily ? 'flex-end' : 'flex-start',
+                    }}
+                  >
+                    <span
+                      className="w-4 h-4 rounded-full"
+                      style={{
+                        backgroundColor: isDaily
+                          ? 'var(--accent-text)'
+                          : 'var(--text-muted)',
+                      }}
+                    />
+                  </span>
                 </button>
               </div>
-            )}
-          </section>
 
-          {!isDaily && (
+              {isDaily && todayDailyResult && (
+                <div
+                  className="p-3 border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+                  style={{
+                    backgroundColor: 'var(--surface-muted)',
+                    borderColor: 'var(--border)',
+                    borderRadius: 'var(--radius)',
+                  }}
+                >
+                  <div className="min-w-0">
+                    <div className="font-semibold">
+                      Today&apos;s {activeMode.title} Daily:{' '}
+                      {todayDailyResult.result === 'won'
+                        ? 'Solved'
+                        : 'Out of lives'}
+                    </div>
+                    <div
+                      className="mt-0.5 tabular-nums"
+                      style={{color: 'var(--text-muted)'}}
+                    >
+                      Score {todayDailyResult.score} · Mistakes{' '}
+                      {todayDailyResult.mistakesAllowed === 'unlimited'
+                        ? todayDailyResult.mistakesUsed
+                        : `${todayDailyResult.mistakesUsed}/${todayDailyResult.mistakesAllowed}`}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onViewDailyResult(todayDailyResult)}
+                    className="min-h-[44px] px-3 border text-xs font-semibold shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2"
+                    style={{
+                      backgroundColor: 'var(--surface)',
+                      borderColor: 'var(--border)',
+                      borderRadius: 'var(--radius)',
+                      color: 'var(--text)',
+                      outlineColor: 'var(--accent)',
+                    }}
+                  >
+                    View daily summary
+                  </button>
+                </div>
+              )}
+            </section>
+          )}
+
+          {!(caps.daily && isDaily) && (
             <div>
               <label
                 htmlFor="seed-input"
@@ -1196,7 +1406,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               ? 'Loading world map...'
               : dailyCompleted
                 ? 'Daily completed today'
-                : isDaily
+                : caps.daily && isDaily
                   ? `Start Daily ${activeMode.title}`
                   : `Start ${activeMode.title}`}
           </button>

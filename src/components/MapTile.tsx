@@ -1,7 +1,7 @@
 import React, {useMemo} from 'react';
 import {getCountryDisplayName} from '../data';
 import {type AtlasData, renderGroupMapPaths} from '../maps/atlas';
-import type {Continent, Tile} from '../types/game';
+import type {Tile} from '../types/game';
 
 export type TileHintVisual = 'none' | 'source' | 'match' | 'dim' | 'always-match';
 
@@ -20,36 +20,19 @@ interface MapTileProps {
   onHoverEnd?: (tileUid: string) => void;
 }
 
-const CONTINENT_VAR_MAP: Record<Continent, string> = {
-  Europe: 'var(--tile-europe)',
-  Asia: 'var(--tile-asia)',
-  Africa: 'var(--tile-africa)',
-  'North America': 'var(--tile-north-america)',
-  'South America': 'var(--tile-south-america)',
-  Oceania: 'var(--tile-oceania)',
-};
-
-const SHADE_WEIGHTS = [68, 56, 76, 62, 72] as const;
-
-export function getTileBackgroundColor(tile: Tile): string {
-  if (tile.isWildcard) {
-    return 'var(--tile-mixed)';
-  }
-  const continents = new Set(tile.countries.map((c) => c.cont));
-  if (continents.size === 1) {
-    const onlyContinent = tile.countries[0].cont;
-    return CONTINENT_VAR_MAP[onlyContinent];
-  }
-  return 'var(--tile-mixed)';
+export function getTileBackgroundColor(_tile?: Tile): string {
+  return 'var(--tile-bg)';
 }
 
 export function getCountryShadeFill(
-  baseColor: string,
+  _baseColor: string,
   index: number,
   isSingle: boolean
 ): string {
-  const weight = isSingle ? 64 : SHADE_WEIGHTS[index % SHADE_WEIGHTS.length];
-  return `color-mix(in srgb, ${baseColor} ${weight}%, var(--map-shade-target))`;
+  if (isSingle || index % 2 === 0) {
+    return 'var(--map-shape)';
+  }
+  return 'var(--map-shape-alt)';
 }
 
 export const MapTile: React.FC<MapTileProps> = ({
@@ -86,11 +69,6 @@ export const MapTile: React.FC<MapTileProps> = ({
     : isSpawned
       ? 'animate-tile-spawn'
       : '';
-
-  const tileFilter =
-    count > 1
-      ? `saturate(${Math.min(1 + (count - 1) * 0.05, 1.35)})`
-      : undefined;
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (disabled) return;
@@ -150,7 +128,6 @@ export const MapTile: React.FC<MapTileProps> = ({
         borderColor: hintBorderColor,
         borderRadius: 'var(--radius)',
         color: 'var(--text)',
-        filter: tileFilter,
         outline: hintOutline,
         outlineOffset: hintOutlineOffset,
         opacity: hintOpacity,

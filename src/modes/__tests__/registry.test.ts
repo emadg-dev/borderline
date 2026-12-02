@@ -38,6 +38,68 @@ describe('mode registry, lives, and validation', () => {
     expect(res.puzzle.modeId).toBe('merge');
   });
 
+  it('declares expected capabilities on all registered modes', () => {
+    expect(getModeById('merge')?.capabilities).toEqual({
+      ruleSelection: 'single',
+      lives: false,
+      undo: 'limited',
+      usesMergeSettings: true,
+      hintStyle: 'hold',
+      daily: false,
+    });
+    expect(getModeById('chain')?.capabilities).toEqual({
+      ruleSelection: 'none',
+      fixedRule: 'land_border',
+      lives: true,
+      undo: 'free',
+      usesMergeSettings: false,
+      hintStyle: 'limited',
+      daily: true,
+    });
+    expect(getModeById('neighbors')?.capabilities).toEqual({
+      ruleSelection: 'none',
+      fixedRule: 'land_border',
+      lives: true,
+      undo: 'none',
+      usesMergeSettings: false,
+      hintStyle: 'none',
+      daily: true,
+    });
+    expect(getModeById('odd_one_out')?.capabilities).toEqual({
+      ruleSelection: 'multi',
+      lives: true,
+      undo: 'none',
+      usesMergeSettings: false,
+      hintStyle: 'none',
+      daily: true,
+    });
+    expect(getModeById('grow')?.capabilities).toEqual({
+      ruleSelection: 'single',
+      excludedRules: ['population_tier'],
+      lives: true,
+      undo: 'none',
+      usesMergeSettings: false,
+      hintStyle: 'limited',
+      daily: true,
+    });
+    expect(getModeById('locate')?.capabilities).toEqual({
+      ruleSelection: 'none',
+      lives: true,
+      undo: 'none',
+      usesMergeSettings: false,
+      hintStyle: 'limited',
+      daily: true,
+    });
+    expect(getModeById('pairs')?.capabilities).toEqual({
+      ruleSelection: 'none',
+      lives: true,
+      undo: 'none',
+      usesMergeSettings: false,
+      hintStyle: 'none',
+      daily: true,
+    });
+  });
+
   it('regenerates with the next seed when puzzle validation fails', () => {
     interface DummyPuzzle extends BasePuzzle {
       attemptSeed: string;
@@ -48,7 +110,15 @@ describe('mode registry, lives, and validation', () => {
       title: 'Dummy',
       description: 'Test validation retries',
       glyph: 'chain',
-      usesRule: true,
+      capabilities: {
+        ruleSelection: 'none',
+        fixedRule: 'land_border',
+        lives: true,
+        undo: 'free',
+        usesMergeSettings: false,
+        hintStyle: 'limited',
+        daily: true,
+      },
       create(config, rng) {
         return {
           modeId: 'chain',

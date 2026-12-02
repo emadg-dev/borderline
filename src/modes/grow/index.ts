@@ -91,7 +91,15 @@ export const GROW_MODE: ModeDefinition<GrowPuzzle, GrowAction> = {
   title: 'Grow',
   description: 'Build a connected country group from a single seed.',
   glyph: 'grow',
-  usesRule: true,
+  capabilities: {
+    ruleSelection: 'single',
+    excludedRules: ['population_tier'],
+    lives: true,
+    undo: 'none',
+    usesMergeSettings: false,
+    hintStyle: 'limited',
+    daily: true,
+  },
 
   create(config: ModeConfig, rng: SeededRng): GrowPuzzle {
     const goalSize: GrowGoal = config.growGoal ?? DEFAULT_GROW_GOAL;
