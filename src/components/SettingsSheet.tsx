@@ -1,6 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {getModeById} from '../modes';
 import type {
+  AnimationMode,
   HintMode,
   MistakesLimit,
   ModeHintLimit,
@@ -10,6 +11,7 @@ import type {
   UserSettings,
 } from '../types/game';
 import {CloseIcon} from './Icons';
+import {ModalSheet} from './ModalSheet';
 
 interface SettingsSheetProps {
   open: boolean;
@@ -21,9 +23,6 @@ interface SettingsSheetProps {
   onChangeSetup?: () => void;
   onClose: () => void;
 }
-
-const FOCUSABLE_SELECTOR =
-  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 const HINT_OPTIONS: Array<{value: HintMode; label: string}> = [
   {value: 'off', label: 'Off'},
@@ -54,6 +53,13 @@ const THEME_OPTIONS: Array<{value: ThemeMode; label: string}> = [
   {value: 'system', label: 'System'},
   {value: 'light', label: 'Light'},
   {value: 'dark', label: 'Dark'},
+];
+
+const ANIMATION_OPTIONS: Array<{value: AnimationMode; label: string}> = [
+  {value: 'system', label: 'System'},
+  {value: 'full', label: 'Full'},
+  {value: 'reduced', label: 'Reduced'},
+  {value: 'off', label: 'Off'},
 ];
 
 interface ToggleRowProps {
@@ -114,9 +120,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   onChangeSetup,
   onClose,
 }) => {
-  const sheetRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
   const [copiedSeed, setCopiedSeed] = useState(false);
 
   const modeDef = modeId ? getModeById(modeId) : undefined;
@@ -131,50 +135,10 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
     showLives || showLimitedHints || showFreeUndo || showPairsFace;
 
   useEffect(() => {
-    if (!open) return;
-    setCopiedSeed(false);
-    previousFocusRef.current = document.activeElement as HTMLElement | null;
-    closeBtnRef.current?.focus();
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-        return;
-      }
-
-      if (e.key === 'Tab' && sheetRef.current) {
-        const focusables = Array.from(
-          sheetRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-        );
-        if (focusables.length === 0) {
-          e.preventDefault();
-          return;
-        }
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        const active = document.activeElement as HTMLElement | null;
-
-        if (e.shiftKey) {
-          if (active === first || !sheetRef.current.contains(active)) {
-            e.preventDefault();
-            last.focus();
-          }
-        } else if (active === last || !sheetRef.current.contains(active)) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      previousFocusRef.current?.focus();
-    };
-  }, [open, onClose]);
-
-  if (!open) return null;
+    if (open) {
+      setCopiedSeed(false);
+    }
+  }, [open]);
 
   const handleCopySeed = () => {
     if (!seed) return;
@@ -187,24 +151,14 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
-      style={{backgroundColor: 'rgba(29, 28, 26, 0.48)'}}
-      onClick={onClose}
+    <ModalSheet
+      open={open}
+      onClose={onClose}
+      labelledBy="settings-title"
+      variant="sheet"
+      maxWidthClass="sm:max-w-md"
+      initialFocusRef={closeBtnRef}
     >
-      <div
-        ref={sheetRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="settings-title"
-        className="w-full sm:max-w-md max-h-[88dvh] flex flex-col border overflow-hidden rounded-t-[10px] sm:rounded-[10px]"
-        style={{
-          backgroundColor: 'var(--surface)',
-          borderColor: 'var(--border)',
-          color: 'var(--text)',
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
         <div
           className="flex items-center justify-between gap-3 px-4 py-3 border-b shrink-0"
           style={{borderColor: 'var(--border)'}}
@@ -440,14 +394,36 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 onChange({...settings, haptics: !settings.haptics})
               }
             />
-            <ToggleRow
-              label="Reduced motion"
-              description="Disables slide, merge, and mistake animations."
-              checked={settings.reducedMotion}
-              onToggle={() =>
-                onChange({...settings, reducedMotion: !settings.reducedMotion})
-              }
-            />
+          </div>
+
+          {/* Animations */}
+          <div>
+            <div className="text-sm font-semibold mb-2">Animations</div>
+            <div className="grid grid-cols-4 gap-1.5">
+              {ANIMATION_OPTIONS.map((opt) => {
+                const active = settings.animations === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onChange({...settings, animations: opt.value})}
+                    className="min-h-[44px] px-2 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+                    style={{
+                      backgroundColor: active
+                        ? 'var(--accent)'
+                        : 'var(--surface-muted)',
+                      borderColor: active ? 'var(--accent)' : 'var(--border)',
+                      borderRadius: 'var(--radius)',
+                      color: active ? 'var(--accent-text)' : 'var(--text)',
+                      outlineColor: 'var(--accent)',
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Theme */}
@@ -551,7 +527,6 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </ModalSheet>
   );
 };

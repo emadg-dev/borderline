@@ -1,10 +1,11 @@
-import React, {useEffect, useMemo, useRef} from 'react';
+import React, {useMemo, useRef} from 'react';
 import {type AtlasData, renderGroupMapPaths} from '../maps/atlas';
 import type {Tile} from '../types/game';
 import {formatPopulationMillions} from '../utils/format';
 import {CountryFlag} from './CountryFlag';
 import {CloseIcon} from './Icons';
 import {getCountryShadeFill, getTileBackgroundColor} from './MapTile';
+import {ModalSheet} from './ModalSheet';
 
 interface TileDetailModalProps {
   tile: Tile | null;
@@ -12,103 +13,65 @@ interface TileDetailModalProps {
   onClose: () => void;
 }
 
-const FOCUSABLE_SELECTOR =
-  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
 export const TileDetailModal: React.FC<TileDetailModalProps> = ({
   tile,
   atlas,
   onClose,
 }) => {
-  const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    if (!tile) return;
-
-    previousFocusRef.current = document.activeElement as HTMLElement | null;
-    closeBtnRef.current?.focus();
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-        return;
-      }
-
-      if (e.key === 'Tab' && dialogRef.current) {
-        const focusables = Array.from(
-          dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-        );
-        if (focusables.length === 0) {
-          e.preventDefault();
-          return;
-        }
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        const active = document.activeElement as HTMLElement | null;
-
-        if (e.shiftKey) {
-          if (active === first || !dialogRef.current.contains(active)) {
-            e.preventDefault();
-            last.focus();
-          }
-        } else {
-          if (active === last || !dialogRef.current.contains(active)) {
-            e.preventDefault();
-            first.focus();
-          }
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      previousFocusRef.current?.focus();
-    };
-  }, [tile, onClose]);
+  const lastTileRef = useRef<Tile | null>(tile);
+  if (tile) {
+    lastTileRef.current = tile;
+  }
+  const activeTile = tile ?? lastTileRef.current;
 
   const mapData = useMemo(() => {
-    if (!tile || !atlas || tile.isWildcard || tile.countries.length === 0) {
+    if (
+      !activeTile ||
+      !atlas ||
+      activeTile.isWildcard ||
+      activeTile.countries.length === 0
+    ) {
       return null;
     }
-    return renderGroupMapPaths(tile.countries, atlas, 360, 190, 14);
-  }, [tile, atlas]);
+    return renderGroupMapPaths(activeTile.countries, atlas, 360, 190, 14);
+  }, [activeTile, atlas]);
 
-  if (!tile) return null;
+  if (!activeTile) {
+    return (
+      <ModalSheet
+        open={false}
+        onClose={onClose}
+        labelledBy="tile-detail-title"
+        variant="sheet"
+        maxWidthClass="sm:max-w-md"
+        initialFocusRef={closeBtnRef}
+      >
+        <span />
+      </ModalSheet>
+    );
+  }
 
-  const countries = tile.countries;
+  const countries = activeTile.countries;
   const count = countries.length;
-  const bg = getTileBackgroundColor(tile);
+  const bg = getTileBackgroundColor(activeTile);
   const totalPop = countries.reduce((sum, c) => sum + c.pop, 0);
   const continentsInvolved = Array.from(new Set(countries.map((c) => c.cont)));
-  const titleText = tile.isWildcard
+  const titleText = activeTile.isWildcard
     ? 'Sea wildcard'
     : count === 1
       ? countries[0].n
       : `${count} countries`;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
-      style={{backgroundColor: 'rgba(29, 28, 26, 0.48)'}}
-      onClick={onClose}
+    <ModalSheet
+      open={Boolean(tile)}
+      onClose={onClose}
+      labelledBy="tile-detail-title"
+      variant="sheet"
+      maxWidthClass="sm:max-w-md"
+      initialFocusRef={closeBtnRef}
     >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="tile-detail-title"
-        className="w-full sm:max-w-md max-h-[88dvh] flex flex-col border overflow-hidden rounded-t-[10px] sm:rounded-[10px]"
-        style={{
-          backgroundColor: 'var(--surface)',
-          borderColor: 'var(--border)',
-          color: 'var(--text)',
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
         <div
           className="flex items-center justify-between gap-3 px-4 py-3 border-b shrink-0"
           style={{borderColor: 'var(--border)'}}
@@ -136,7 +99,7 @@ export const TileDetailModal: React.FC<TileDetailModalProps> = ({
         </div>
 
         <div className="p-4 flex flex-col gap-4 overflow-y-auto">
-          {tile.isWildcard ? (
+          {activeTile.isWildcard ? (
             <div
               className="w-full py-10 px-4 border flex flex-col items-center justify-center text-center gap-3"
               style={{
@@ -196,7 +159,7 @@ export const TileDetailModal: React.FC<TileDetailModalProps> = ({
                 )}
               </div>
 
-              {count > 1 && tile.lastMergeReason && (
+              {count > 1 && activeTile.lastMergeReason && (
                 <div
                   className="px-3.5 py-2.5 border text-sm leading-snug"
                   style={{
@@ -205,7 +168,7 @@ export const TileDetailModal: React.FC<TileDetailModalProps> = ({
                     borderRadius: 'var(--radius)',
                   }}
                 >
-                  {tile.lastMergeReason}
+                  {activeTile.lastMergeReason}
                 </div>
               )}
 
@@ -287,7 +250,6 @@ export const TileDetailModal: React.FC<TileDetailModalProps> = ({
             </>
           )}
         </div>
-      </div>
-    </div>
+    </ModalSheet>
   );
 };

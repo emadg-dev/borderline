@@ -137,6 +137,7 @@ export interface GameState {
 
 export type HintMode = 'off' | 'on-hold' | 'always';
 export type ThemeMode = 'system' | 'light' | 'dark';
+export type AnimationMode = 'system' | 'full' | 'reduced' | 'off';
 
 export type ModeId =
   | 'merge'
@@ -158,7 +159,7 @@ export interface UserSettings {
   wildcardEnabled: boolean;
   smartSpawn: boolean;
   haptics: boolean;
-  reducedMotion: boolean;
+  animations: AnimationMode;
   theme: ThemeMode;
   mistakesAllowed: MistakesLimit;
   modeHints: ModeHintLimit;
