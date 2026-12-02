@@ -2,21 +2,17 @@ import {describe, expect, it} from 'vitest';
 import {getCountryFlagUrl} from '../CountryFlag';
 
 describe('getCountryFlagUrl', () => {
-  it('uses the Lion and Sun flag override for Iran (IRN / IR)', () => {
-    const expected =
-      'https://commons.wikimedia.org/wiki/Special:FilePath/State_flag_of_Iran_(1964–1980).svg';
-    expect(getCountryFlagUrl('IR')).toBe(expected);
-    expect(getCountryFlagUrl('ir')).toBe(expected);
-    expect(getCountryFlagUrl('IR', 'IRN')).toBe(expected);
-    expect(getCountryFlagUrl('XX', 'irn')).toBe(expected);
+  it('uses the local ISO3 WebP asset for Iran', () => {
+    expect(getCountryFlagUrl('IR', 'IRN')).toBe('/flags/IRN.webp');
+    expect(getCountryFlagUrl('ir', 'irn')).toBe('/flags/IRN.webp');
   });
 
-  it('uses flag-icons 4x3 SVG for other countries', () => {
-    expect(getCountryFlagUrl('FR')).toBe(
-      'https://cdn.jsdelivr.net/gh/lipis/flag-icons/flags/4x3/fr.svg'
-    );
-    expect(getCountryFlagUrl('DE', 'DEU')).toBe(
-      'https://cdn.jsdelivr.net/gh/lipis/flag-icons/flags/4x3/de.svg'
-    );
+  it('uses local ISO3 WebP assets for other countries', () => {
+    expect(getCountryFlagUrl('FR', 'FRA')).toBe('/flags/FRA.webp');
+    expect(getCountryFlagUrl('DE', 'DEU')).toBe('/flags/DEU.webp');
+  });
+
+  it('does not construct remote flag URLs when only ISO2 is provided', () => {
+    expect(getCountryFlagUrl('DE')).toBe('/flags/DEU.webp');
   });
 });

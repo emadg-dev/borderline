@@ -22,7 +22,7 @@
   },
 
   "mapHints": {
-    "datasetUrl": "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json",
+    "datasetUrl": "/data/countries-50m.json",
     "matchBy": "Use mapName if present, otherwise name. Log every unmatched id at startup.",
     "dropSmallPolygons": "Keep only polygons whose area is at least 5 percent of the country's largest polygon (removes remote islands).",
     "clip": {

@@ -1,4 +1,5 @@
-import React, {useMemo, useState} from 'react';
+import React, {useEffect, useMemo, useState} from 'react';
+import {preloadCountryFlags, scheduleCountryFlagPreload} from '../utils/flagCache';
 import {CONTINENTS, COUNTRIES, GROUPS, RULES} from '../data';
 import {
   getPoolCountriesForSelection,
@@ -148,6 +149,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   const [removeIsolated, setRemoveIsolated] = useState(false);
   const [customSeed, setCustomSeed] = useState('');
   const [isDaily, setIsDaily] = useState(false);
+  const [isPreparingFlags, setIsPreparingFlags] = useState(false);
 
   const activeMode = getModeById(modeId) ?? MODES[0];
   const caps = activeMode.capabilities;
@@ -203,6 +205,10 @@ export const StartScreen: React.FC<StartScreenProps> = ({
       ),
     [effectiveContinents, matchedCountryIds]
   );
+
+  useEffect(() => {
+    scheduleCountryFlagPreload(basePoolCountries);
+  }, [basePoolCountries]);
 
   const baseValidation = useMemo(
     () => validateCountryPool(basePoolCountries, effectiveRuleId, ruleSettings),
@@ -353,7 +359,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 
   const dailyCompleted = useDaily && Boolean(todayDailyResult);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canStart || dailyCompleted) return;
     const trimmedSeed = customSeed.trim();
@@ -362,6 +368,14 @@ export const StartScreen: React.FC<StartScreenProps> = ({
       : trimmedSeed.length > 0
         ? trimmedSeed
         : undefined;
+    setIsPreparingFlags(true);
+    try {
+      await preloadCountryFlags(
+        useDaily ? COUNTRIES.filter((country) => country.cont !== 'Oceania') : basePoolCountries
+      );
+    } finally {
+      setIsPreparingFlags(false);
+    }
     onStart(
       {
         modeId,
@@ -1393,7 +1407,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 
           <button
             type="submit"
-            disabled={!canStart || dailyCompleted}
+            disabled={!canStart || dailyCompleted || isPreparingFlags}
             className="w-full min-h-[48px] px-5 py-3 text-sm font-semibold disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2"
             style={{
               backgroundColor: 'var(--accent)',
@@ -1402,7 +1416,9 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               outlineColor: 'var(--accent)',
             }}
           >
-            {atlasLoading
+            {isPreparingFlags
+              ? 'Preparing flags...'
+              : atlasLoading
               ? 'Loading world map...'
               : dailyCompleted
                 ? 'Daily completed today'

@@ -1,20 +1,11 @@
 import React, {useEffect, useState} from 'react';
-
-const FLAG_OVERRIDES_BY_ID: Record<string, string> = {
-  IRN: 'https://commons.wikimedia.org/wiki/Special:FilePath/State_flag_of_Iran_(1964–1980).svg',
-};
-
-const FLAG_OVERRIDES_BY_A2: Record<string, string> = {
-  IR: FLAG_OVERRIDES_BY_ID.IRN,
-};
-
-export function getCountryFlagUrl(a2: string, id?: string): string {
-  const idOverride = id ? FLAG_OVERRIDES_BY_ID[id.toUpperCase()] : undefined;
-  if (idOverride) return idOverride;
-  const a2Override = FLAG_OVERRIDES_BY_A2[a2.toUpperCase()];
-  if (a2Override) return a2Override;
-  return `https://cdn.jsdelivr.net/gh/lipis/flag-icons/flags/4x3/${a2.toLowerCase()}.svg`;
-}
+import {COUNTRIES} from '../data';
+import {
+  getCachedFlag,
+  getFlagSrc,
+  isFlagMissing,
+  preloadFlag,
+} from '../utils/flagCache';
 
 interface CountryFlagProps {
   a2: string;
@@ -23,55 +14,85 @@ interface CountryFlagProps {
   size?: 'sm' | 'lg';
 }
 
+export function getCountryFlagUrl(a2: string, id?: string): string {
+  const countryId = id ?? COUNTRIES.find(
+    (country) => country.a2.toUpperCase() === a2.toUpperCase()
+  )?.id ?? a2;
+  return getFlagSrc(countryId);
+}
+
 export const CountryFlag: React.FC<CountryFlagProps> = ({
   a2,
   id,
   name,
   size = 'sm',
 }) => {
-  const [failed, setFailed] = useState(false);
-  const code = a2.toUpperCase();
+  const iso3 = (id ?? COUNTRIES.find(
+    (country) => country.a2.toUpperCase() === a2.toUpperCase()
+  )?.id ?? a2).toUpperCase();
+  const iso2 = a2.toUpperCase();
   const isLarge = size === 'lg';
-  const sizeClass = isLarge ? 'w-14 h-[42px]' : 'w-6 h-[18px]';
-  const flagUrl = getCountryFlagUrl(a2, id);
+  const width = isLarge ? 56 : 24;
+  const height = isLarge ? 42 : 18;
+  const [ready, setReady] = useState(() => Boolean(getCachedFlag(iso3)));
+  const [failed, setFailed] = useState(() => isFlagMissing(iso3));
 
   useEffect(() => {
-    setFailed(false);
-  }, [flagUrl]);
-
-  if (failed) {
-    return (
-      <span
-        aria-label={`${name} (${code})`}
-        className={`inline-flex items-center justify-center ${sizeClass} shrink-0 border font-semibold tracking-tight tabular-nums ${
-          isLarge ? 'text-xs' : 'text-[10px]'
-        }`}
-        style={{
-          backgroundColor: 'var(--surface-muted)',
-          borderColor: 'var(--border)',
-          borderRadius: '4px',
-          color: 'var(--text-muted)',
-        }}
-      >
-        {code}
-      </span>
-    );
-  }
+    let active = true;
+    const cached = getCachedFlag(iso3);
+    if (cached) {
+      setReady(true);
+      setFailed(false);
+    } else {
+      setReady(false);
+      setFailed(isFlagMissing(iso3));
+      void preloadFlag(iso3).then((image) => {
+        if (!active) return;
+        setReady(Boolean(image));
+        setFailed(!image);
+      });
+    }
+    return () => {
+      active = false;
+    };
+  }, [iso3]);
 
   return (
-    <img
-      src={flagUrl}
-      alt={`${name} flag`}
-      width={isLarge ? 56 : 24}
-      height={isLarge ? 42 : 18}
-      loading="lazy"
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-      className={`${sizeClass} shrink-0 object-cover border`}
+    <span
+      className="country-flag-frame inline-flex shrink-0 items-center justify-center overflow-hidden"
       style={{
-        borderColor: 'var(--border)',
+        width,
+        height,
+        aspectRatio: '4 / 3',
+        border: '1px solid var(--border)',
         borderRadius: isLarge ? '4px' : '3px',
+        backgroundColor: 'var(--surface-muted)',
       }}
-    />
+      role="img"
+      aria-label={failed ? `${name} (${iso2})` : `${name} flag`}
+    >
+      {failed ? (
+        <span
+          className={`inline-flex h-full w-full items-center justify-center font-semibold tracking-tight tabular-nums ${isLarge ? 'text-xs' : 'text-[10px]'}`}
+          style={{color: 'var(--text-muted)'}}
+          aria-hidden="true"
+        >
+          {iso2}
+        </span>
+      ) : (
+        <img
+          src={getFlagSrc(iso3)}
+          alt=""
+          width={width}
+          height={height}
+          decoding="async"
+          draggable={false}
+          onLoad={() => setReady(true)}
+          onError={() => setFailed(true)}
+          className="block h-full w-full object-cover"
+          style={{visibility: ready ? 'visible' : 'hidden'}}
+        />
+      )}
+    </span>
   );
 };
