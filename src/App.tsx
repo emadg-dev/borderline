@@ -1928,7 +1928,7 @@ export default function App() {
             }
           />
         ) : (
-          <>
+          <div className="w-full flex flex-col gap-4 touch-none">
             <GameBoard
               board={game.board}
               atlas={atlas}
@@ -1948,9 +1948,9 @@ export default function App() {
               className="text-xs text-center"
               style={{color: 'var(--text-muted)'}}
             >
-              Swipe or use arrow keys / WASD to merge. Tap any tile to inspect it.
+              Swipe anywhere in this area or use arrow keys / WASD to merge. Tap any tile to inspect it.
             </p>
-          </>
+          </div>
         )}
       </main>
 

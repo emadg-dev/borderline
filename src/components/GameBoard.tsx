@@ -87,6 +87,31 @@ export const GameBoard: React.FC<GameBoardProps> = ({
 
   useEffect(() => () => clearHoldTimer(), []);
 
+  // Track swipes across the whole Merge play area, not only over the tile grid.
+  useEffect(() => {
+    const isInsidePlayArea = (target: EventTarget | null) =>
+      target instanceof Element && Boolean(target.closest('main'));
+    const isInteractiveTarget = (target: EventTarget | null) =>
+      target instanceof Element && Boolean(target.closest('button, a, input, textarea, select, [role="dialog"]'));
+    const onDown = (event: PointerEvent) => {
+      if (!isInsidePlayArea(event.target) || isInteractiveTarget(event.target)) return;
+      handlePointerDown(event);
+    };
+    const onMove = (event: PointerEvent) => handlePointerMove(event);
+    const onUp = (event: PointerEvent) => handlePointerUp(event);
+    const onCancel = () => handlePointerCancel();
+    window.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+    return () => {
+      window.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+    };
+  });
+
   const findTileByUid = (uid: string): Tile | null => {
     for (const row of board) {
       for (const cell of row) {
@@ -133,7 +158,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     return map;
   }, [board, hintMode, activeHintTileUid, ruleId, ruleSettings]);
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerDown = (e: PointerEvent) => {
     if (!atlas) return;
     if (e.button !== 0 && e.pointerType === 'mouse') return;
 
@@ -157,7 +182,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     }
   };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerMove = (e: PointerEvent) => {
     const start = pointerStartRef.current;
     if (!start) return;
     const dx = e.clientX - start.x;
@@ -170,7 +195,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     }
   };
 
-  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handlePointerUp = (e: PointerEvent) => {
     clearHoldTimer();
     if (!atlas) return;
     const start = pointerStartRef.current;
@@ -269,10 +294,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     <div
       role="grid"
       aria-label="Borderline 4 by 4 country puzzle board"
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerCancel}
       className="w-full max-w-[480px] aspect-square p-2.5 sm:p-3 border touch-none select-none"
       style={{
         backgroundColor: 'var(--surface)',

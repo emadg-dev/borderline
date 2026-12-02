@@ -11,47 +11,75 @@ interface GrowMapPickerProps {
   shakeKey: number;
 }
 
+const MAP_WIDTH = 480;
+const MAP_HEIGHT = 240;
+
 export const GrowMapPicker: React.FC<GrowMapPickerProps> = ({
   atlas, groupIds, hintCountryId, lastAddedCountryId, invalidCountryId, shakeKey,
 }) => {
   const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({x: 0, y: 0});
   const pointers = useRef(new Map<number, {x: number; y: number}>());
   const pinchStart = useRef<{distance: number; zoom: number} | null>(null);
-  const mapData = useMemo(() => renderPoolCountryMap(atlas, COUNTRIES, 480, 240, 10), [atlas]);
+  const dragStart = useRef<{id: number; x: number; y: number; panX: number; panY: number} | null>(null);
+  const mapData = useMemo(() => renderPoolCountryMap(atlas, COUNTRIES, MAP_WIDTH, MAP_HEIGHT, 10), [atlas]);
   const groupSet = useMemo(() => new Set(groupIds), [groupIds]);
-  const viewWidth = 480 / zoom;
-  const viewHeight = 240 / zoom;
-  const viewBox = `${(480 - viewWidth) / 2} ${(240 - viewHeight) / 2} ${viewWidth} ${viewHeight}`;
-
-  const updatePointer = (id: number, x: number, y: number) => {
-    pointers.current.set(id, {x, y});
-    if (pointers.current.size === 2) {
-      const [a, b] = Array.from(pointers.current.values());
-      const distance = Math.hypot(a.x - b.x, a.y - b.y);
-      if (pinchStart.current) setZoom(Math.max(1, Math.min(5, pinchStart.current.zoom * distance / pinchStart.current.distance)));
-    }
-  };
+  const clampPan = (x: number, y: number, scale: number) => ({
+    x: Math.max(-(MAP_WIDTH * (scale - 1)) / 2, Math.min((MAP_WIDTH * (scale - 1)) / 2, x)),
+    y: Math.max(-(MAP_HEIGHT * (scale - 1)) / 2, Math.min((MAP_HEIGHT * (scale - 1)) / 2, y)),
+  });
+  const viewWidth = MAP_WIDTH / zoom;
+  const viewHeight = MAP_HEIGHT / zoom;
+  const viewBox = `${(MAP_WIDTH - viewWidth) / 2 - pan.x / zoom} ${(MAP_HEIGHT - viewHeight) / 2 - pan.y / zoom} ${viewWidth} ${viewHeight}`;
 
   return (
     <div className="border overflow-hidden" style={{backgroundColor:'var(--surface)', borderColor:'var(--border)', borderRadius:'var(--radius)'}}>
-      <svg viewBox={viewBox} className="w-full h-auto block select-none" role="img" aria-label="World map showing growth progress"
-        style={{touchAction:'none'}}
+      <svg viewBox={viewBox} className="w-full h-auto block select-none touch-none" role="img" aria-label="World map showing growth progress"
+        style={{touchAction:'none', cursor: zoom > 1 ? 'grab' : 'zoom-in'}}
         onWheel={(event) => {
           event.preventDefault();
-          setZoom((value) => Math.max(1, Math.min(5, value * (event.deltaY < 0 ? 1.12 : 0.89))));
+          const next = Math.max(1, Math.min(5, zoom * (event.deltaY < 0 ? 1.12 : 0.89)));
+          setZoom(next);
+          setPan((current) => clampPan(current.x, current.y, next));
         }}
         onPointerDown={(event) => {
+          if (event.button !== 0 && event.pointerType === 'mouse') return;
+          event.currentTarget.setPointerCapture(event.pointerId);
           pointers.current.set(event.pointerId, {x:event.clientX, y:event.clientY});
           if (pointers.current.size === 2) {
             const [a,b] = Array.from(pointers.current.values());
             pinchStart.current = {distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)), zoom};
+            dragStart.current = null;
+          } else {
+            dragStart.current = {id:event.pointerId, x:event.clientX, y:event.clientY, panX:pan.x, panY:pan.y};
           }
         }}
         onPointerMove={(event) => {
-          if (pointers.current.has(event.pointerId)) updatePointer(event.pointerId,event.clientX,event.clientY);
+          if (!pointers.current.has(event.pointerId)) return;
+          pointers.current.set(event.pointerId, {x:event.clientX, y:event.clientY});
+          if (pointers.current.size === 2 && pinchStart.current) {
+            const [a,b] = Array.from(pointers.current.values());
+            const distance = Math.hypot(a.x-b.x,a.y-b.y);
+            const next = Math.max(1, Math.min(5, pinchStart.current.zoom * distance / pinchStart.current.distance));
+            setZoom(next);
+            setPan((current) => clampPan(current.x,current.y,next));
+            return;
+          }
+          const drag = dragStart.current;
+          if (!drag || drag.id !== event.pointerId || zoom <= 1) return;
+          setPan(clampPan(drag.panX + event.clientX - drag.x, drag.panY + event.clientY - drag.y, zoom));
         }}
-        onPointerUp={(event) => {pointers.current.delete(event.pointerId); pinchStart.current = null;}}
-        onPointerCancel={(event) => {pointers.current.delete(event.pointerId); pinchStart.current = null;}}
+        onPointerUp={(event) => {
+          pointers.current.delete(event.pointerId);
+          if (pointers.current.size < 2) pinchStart.current = null;
+          if (dragStart.current?.id === event.pointerId) dragStart.current = null;
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+        }}
+        onPointerCancel={(event) => {
+          pointers.current.delete(event.pointerId);
+          pinchStart.current = null;
+          dragStart.current = null;
+        }}
       >
         {mapData.contextPaths.map((d, index) => (
           <path key={`context-${index}`} d={d} transform={mapData.transform} fill="var(--surface-muted)" stroke="var(--border)" strokeWidth={0.55 / Math.sqrt(zoom)} pointerEvents="none" />
@@ -73,7 +101,7 @@ export const GrowMapPicker: React.FC<GrowMapPickerProps> = ({
         <span className="inline-flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-sm" style={{background:'#75A98B'}}/> In group</span>
         <span className="inline-flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-sm" style={{background:'#6A9FCB'}}/> Hint</span>
         <span className="inline-flex items-center gap-1.5"><i className="w-2.5 h-2.5 rounded-sm" style={{background:'#D95C59'}}/> Incorrect</span>
-        <span className="ms-auto">Scroll or pinch to zoom</span>
+        <span className="ms-auto">Drag to move · Scroll or pinch to zoom</span>
       </div>
     </div>
   );

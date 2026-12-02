@@ -515,7 +515,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
             <h2 id="modes-heading" className="text-sm font-semibold mb-2.5">
               Game mode
             </h2>
-            <div ref={modesGridRef} className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div ref={modesGridRef} className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {MODES.map((mode) => {
                 const active = mode.id === modeId;
                 return (
@@ -524,7 +524,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                     type="button"
                     aria-pressed={active}
                     onClick={() => handleModeChange(mode.id)}
-                    className="w-full min-h-[68px] p-3 pe-12 border text-start flex items-start gap-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+                    className="w-full aspect-square sm:aspect-[1.5/1] sm:min-h-[92px] p-3 pt-5 border text-center flex flex-col items-center justify-center gap-2 transition-all focus-visible:outline-2 focus-visible:outline-offset-2"
                     style={{
                       backgroundColor: active
                         ? 'var(--surface-muted)'
@@ -535,7 +535,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                     }}
                   >
                     <span
-                      className="w-9 h-9 border flex items-center justify-center shrink-0"
+                      className="w-11 h-11 border flex items-center justify-center shrink-0"
                       style={{
                         backgroundColor: active
                           ? 'var(--accent)'
@@ -547,7 +547,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                     >
                       <ModeGlyph glyph={mode.glyph} className="w-5 h-5" />
                     </span>
-                    <span className="min-w-0 flex flex-col">
+                    <span className="min-w-0 flex flex-col items-center">
                       <span className="text-sm font-semibold leading-snug">
                         {mode.title}
                       </span>
@@ -555,7 +555,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                   </button>
                   <InfoButton
                     title={mode.title}
-                    className="absolute right-1 top-1/2 -translate-y-1/2"
+                    className="absolute right-1 top-1"
                     onOpen={(el) => openInfo({kind: 'mode', id: mode.id}, el)}
                   />
                   </div>
@@ -641,12 +641,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                   ref={rulesListRef}
                   role="radiogroup"
                   aria-labelledby="rule-heading"
-                  className="border divide-y overflow-hidden"
-                  style={{
-                    backgroundColor: 'var(--surface)',
-                    borderColor: 'var(--border)',
-                    borderRadius: 'var(--radius)',
-                  }}
+                  className="grid grid-cols-2 sm:grid-cols-3 gap-2"
                 >
                   {availableRules.map((id) => {
                     const def = RULES[id];
@@ -656,22 +651,23 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                       effectiveContinents.length <= 1;
                     const active = !ruleDisabled && effectiveRuleId === id;
                     return (
-                      <div key={id} className="relative">
+                      <div
+                        key={id}
+                        className="relative min-w-0 overflow-hidden rounded-xl border transition-colors"
+                        style={{
+                          backgroundColor: active ? 'var(--surface-muted)' : 'var(--surface)',
+                          borderColor: active ? 'var(--accent)' : 'var(--border)',
+                          opacity: ruleDisabled ? 0.55 : 1,
+                        }}
+                      >
                       <button
                         type="button"
                         role="radio"
                         aria-checked={active}
                         disabled={ruleDisabled}
                         onClick={() => handleRuleChange(id)}
-                        className="w-full min-h-[48px] px-3.5 pe-12 py-2.5 flex items-start gap-3 text-start transition-colors focus-visible:outline-2 focus-visible:outline-inset disabled:cursor-not-allowed"
-                        style={{
-                          backgroundColor: active
-                            ? 'var(--surface-muted)'
-                            : 'transparent',
-                          borderColor: 'var(--border)',
-                          outlineColor: 'var(--accent)',
-                          opacity: ruleDisabled ? 0.55 : 1,
-                        }}
+                        className="w-full min-h-[76px] px-3 py-3 pe-9 flex items-center gap-2 text-start transition-colors focus-visible:outline-2 focus-visible:outline-inset disabled:cursor-not-allowed"
+                        style={{outlineColor: 'var(--accent)'}}
                       >
                         <span
                           aria-hidden="true"
@@ -697,7 +693,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                       </button>
                       <InfoButton
                         title={def.label}
-                        className="absolute right-1 top-1/2 -translate-y-1/2"
+                        className="absolute right-1 top-1"
                         onOpen={(el) => openInfo({kind: 'rule', id, unavailableReason: ruleDisabled ? 'Select at least 2 continents.' : undefined}, el)}
                       />
                       </div>
@@ -709,12 +705,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                   ref={rulesListRef}
                   role="group"
                   aria-labelledby="rule-heading"
-                  className="border divide-y overflow-hidden"
-                  style={{
-                    backgroundColor: 'var(--surface)',
-                    borderColor: 'var(--border)',
-                    borderRadius: 'var(--radius)',
-                  }}
+                  className="grid grid-cols-2 sm:grid-cols-3 gap-2"
                 >
                   {availableRules.map((id) => {
                     const def = RULES[id];
@@ -722,17 +713,18 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                     const isDisabled = !avail.enabled;
                     const checked = !isDisabled && selectedRules.includes(id);
                     return (
-                      <div key={id} className="relative">
-                      <label
-                        className="w-full min-h-[48px] pe-12 px-3.5 py-2.5 flex items-start gap-3 text-start transition-colors"
+                      <div
+                        key={id}
+                        className="relative min-w-0 overflow-hidden rounded-xl border transition-colors"
                         style={{
-                          backgroundColor: checked
-                            ? 'var(--surface-muted)'
-                            : 'transparent',
-                          borderColor: 'var(--border)',
+                          backgroundColor: checked ? 'var(--surface-muted)' : 'var(--surface)',
+                          borderColor: checked ? 'var(--accent)' : 'var(--border)',
                           opacity: isDisabled ? 0.55 : 1,
-                          cursor: isDisabled ? 'not-allowed' : 'pointer',
                         }}
+                      >
+                      <label
+                        className="w-full min-h-[76px] pe-9 px-3 py-3 flex items-center gap-2 text-start transition-colors"
+                        style={{cursor: isDisabled ? 'not-allowed' : 'pointer'}}
                       >
                         <input
                           type="checkbox"
@@ -752,7 +744,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                       </label>
                       <InfoButton
                         title={def.label}
-                        className="absolute right-1 top-1/2 -translate-y-1/2"
+                        className="absolute right-1 top-1"
                         onOpen={(el) => openInfo({kind: 'rule', id, unavailableReason: isDisabled ? avail.reason : undefined}, el)}
                       />
                       </div>

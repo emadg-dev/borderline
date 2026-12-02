@@ -36,6 +36,7 @@ export const LocateMap: React.FC<LocateMapProps> = ({
 
   const pointersRef = useRef<Map<number, {x: number; y: number}>>(new Map());
   const pinchStartRef = useRef<{dist: number; zoom: number} | null>(null);
+  const suppressClickRef = useRef(false);
   const dragRef = useRef<{
     pointerId: number;
     startX: number;
@@ -102,6 +103,10 @@ export const LocateMap: React.FC<LocateMapProps> = ({
     e: React.MouseEvent,
     countryId: string
   ) => {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
     const drag = dragRef.current;
     if (drag) {
       if (drag.wasPinch) return;
@@ -189,7 +194,7 @@ export const LocateMap: React.FC<LocateMapProps> = ({
 
       <svg
         viewBox={activeViewBox}
-        className="w-full h-auto block select-none touch-none"
+        className="w-full h-auto block select-none touch-none cursor-grab active:cursor-grabbing"
         role="group"
         aria-label="Unlabeled continent map"
         onWheel={(e) => {
@@ -198,8 +203,12 @@ export const LocateMap: React.FC<LocateMapProps> = ({
           adjustZoom(e.deltaY < 0 ? 0.5 : -0.5);
         }}
         onPointerDown={(e) => {
+          const captureTarget = e.target instanceof SVGElement ? e.target : e.currentTarget;
+          captureTarget.setPointerCapture(e.pointerId);
           pointersRef.current.set(e.pointerId, {x: e.clientX, y: e.clientY});
+          if (pointersRef.current.size === 1) suppressClickRef.current = false;
           if (pointersRef.current.size === 2) {
+            suppressClickRef.current = true;
             const pts = Array.from(pointersRef.current.values());
             const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
             pinchStartRef.current = {dist: Math.max(1, dist), zoom};
@@ -235,9 +244,13 @@ export const LocateMap: React.FC<LocateMapProps> = ({
           }
 
           const drag = dragRef.current;
-          if (!drag || drag.pointerId !== e.pointerId || zoom <= 1) return;
-          const dx = (e.clientX - drag.startX) / zoom;
-          const dy = (e.clientY - drag.startY) / zoom;
+          if (!drag || drag.pointerId !== e.pointerId) return;
+          const movedX = e.clientX - drag.startX;
+          const movedY = e.clientY - drag.startY;
+          if (Math.hypot(movedX, movedY) >= 8) suppressClickRef.current = true;
+          if (zoom <= 1) return;
+          const dx = movedX / zoom;
+          const dy = movedY / zoom;
           setPan(clampPan(drag.startPanX + dx, drag.startPanY + dy, zoom));
         }}
         onPointerUp={(e) => {
