@@ -389,6 +389,7 @@ export default function App() {
       <>
         <StartScreen
           initialConfig={setupConfig}
+          atlas={atlas}
           matchedCountryIds={atlas?.matchedCountryIds ?? null}
           atlasLoading={atlasLoading}
           atlasError={atlasError}

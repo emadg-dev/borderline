@@ -3,12 +3,14 @@ import type {Feature, FeatureCollection, Geometry, MultiPolygon, Polygon, Positi
 import {feature} from 'topojson-client';
 import type {GeometryCollection, Topology} from 'topojson-specification';
 import {COUNTRIES, MAP_HINTS} from '../data';
-import type {Country, MapClipBox} from '../types/game';
+import type {Continent, Country, MapClipBox} from '../types/game';
 
 export interface AtlasData {
   featuresById: ReadonlyMap<string, Feature<Polygon | MultiPolygon>>;
   matchedCountryIds: string[];
   unmatchedCountries: Array<{id: string; expectedName: string}>;
+  contextFeatures?: Feature<Geometry>[];
+  oceaniaContextFeatures?: Feature<Geometry>[];
 }
 
 export interface TileMapPath {
@@ -295,4 +297,106 @@ export function renderGroupMapPaths(
 
 export function clearMapPathCacheForTests(): void {
   tilePathCache.clear();
+  worldMapCache = new WeakMap<AtlasData, WorldContinentMapData>();
 }
+
+export interface WorldContinentMapData {
+  viewBox: string;
+  contextPaths: string[];
+  oceaniaContextPaths: string[];
+  continentPaths: Record<Continent, Array<{id: string; d: string}>>;
+  labelCoords: Record<Continent, [number, number]>;
+}
+
+let worldMapCache = new WeakMap<AtlasData, WorldContinentMapData>();
+
+const CONTINENT_LABEL_LONLAT: Record<Continent, [number, number]> = {
+  'North America': [-102, 42],
+  'South America': [-60, -16],
+  Europe: [15, 52],
+  Africa: [20, 4],
+  Asia: [92, 40],
+  Oceania: [135, -24],
+};
+
+export function renderWorldContinentMap(
+  atlas: AtlasData,
+  countries: Country[] = COUNTRIES,
+  width = 480,
+  height = 260
+): WorldContinentMapData {
+  const cached = worldMapCache.get(atlas);
+  if (cached) return cached;
+
+  const allFeatures: Feature<Geometry>[] = [
+    ...Array.from(atlas.featuresById.values()),
+    ...(atlas.contextFeatures ?? []),
+    ...(atlas.oceaniaContextFeatures ?? []),
+  ];
+
+  const projection = geoNaturalEarth1().rotate([-10, 0]);
+  if (allFeatures.length > 0) {
+    projection.fitExtent(
+      [
+        [8, 8],
+        [width - 8, height - 8],
+      ],
+      {
+        type: 'FeatureCollection',
+        features: allFeatures,
+      }
+    );
+  }
+
+  const pathGen = geoPath(projection);
+
+  const continentPaths: Record<Continent, Array<{id: string; d: string}>> = {
+    Africa: [],
+    Asia: [],
+    Europe: [],
+    'North America': [],
+    'South America': [],
+    Oceania: [],
+  };
+
+  for (const country of countries) {
+    const feat = atlas.featuresById.get(country.id);
+    if (!feat) continue;
+    const d = pathGen(feat);
+    if (d) {
+      continentPaths[country.cont].push({id: country.id, d});
+    }
+  }
+
+  const contextPaths: string[] = [];
+  for (const feat of atlas.contextFeatures ?? []) {
+    const d = pathGen(feat);
+    if (d) contextPaths.push(d);
+  }
+
+  const oceaniaContextPaths: string[] = [];
+  for (const feat of atlas.oceaniaContextFeatures ?? []) {
+    const d = pathGen(feat);
+    if (d) oceaniaContextPaths.push(d);
+  }
+
+  const labelCoords = {} as Record<Continent, [number, number]>;
+  for (const [continent, lonLat] of Object.entries(CONTINENT_LABEL_LONLAT)) {
+    const projected = projection(lonLat);
+    labelCoords[continent as Continent] = projected
+      ? [projected[0], projected[1]]
+      : [width / 2, height / 2];
+  }
+
+  const result: WorldContinentMapData = {
+    viewBox: `0 0 ${width} ${height}`,
+    contextPaths,
+    oceaniaContextPaths,
+    continentPaths,
+    labelCoords,
+  };
+
+  worldMapCache.set(atlas, result);
+  return result;
+}
+

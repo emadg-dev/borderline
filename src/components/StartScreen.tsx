@@ -4,6 +4,7 @@ import {
   getPoolCountriesForSelection,
   validateCountryPool,
 } from '../game/poolValidation';
+import type {AtlasData} from '../maps/atlas';
 import type {
   Continent,
   RuleId,
@@ -11,6 +12,7 @@ import type {
   UndoLimit,
   WinGoal,
 } from '../types/game';
+import {ContinentMapSelector} from './ContinentMapSelector';
 import {SettingsIcon} from './Icons';
 
 export interface GameSetupConfig {
@@ -23,6 +25,7 @@ export interface GameSetupConfig {
 
 interface StartScreenProps {
   initialConfig: GameSetupConfig;
+  atlas: AtlasData | null;
   matchedCountryIds: string[] | null;
   atlasLoading: boolean;
   atlasError: string | null;
@@ -61,6 +64,7 @@ const RULE_ORDER: RuleId[] = [
 
 export const StartScreen: React.FC<StartScreenProps> = ({
   initialConfig,
+  atlas,
   matchedCountryIds,
   atlasLoading,
   atlasError,
@@ -226,47 +230,28 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {CONTINENTS.map((continent) => {
-                const isOceaniaDisabled =
-                  ruleId === 'land_border' && continent === 'Oceania';
-                const selected =
-                  !isOceaniaDisabled && effectiveContinents.includes(continent);
-                const count = countsByContinent[continent];
-
-                return (
-                  <button
-                    key={continent}
-                    type="button"
-                    disabled={isOceaniaDisabled}
-                    aria-pressed={selected}
-                    onClick={() => toggleContinent(continent)}
-                    className="min-h-[44px] px-3 py-2 border flex items-center justify-between gap-2 text-start text-sm transition-colors disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2"
-                    style={{
-                      backgroundColor: selected
-                        ? 'var(--accent)'
-                        : 'var(--surface)',
-                      borderColor: selected ? 'var(--accent)' : 'var(--border)',
-                      borderRadius: 'var(--radius)',
-                      color: selected ? 'var(--accent-text)' : 'var(--text)',
-                      outlineColor: 'var(--accent)',
-                    }}
-                  >
-                    <span className="font-semibold truncate">{continent}</span>
-                    <span
-                      className="text-xs tabular-nums shrink-0"
-                      style={{
-                        color: selected
-                          ? 'var(--accent-text)'
-                          : 'var(--text-muted)',
-                      }}
-                    >
-                      {count}
-                    </span>
-                  </button>
+            <ContinentMapSelector
+              atlas={atlas}
+              atlasLoading={atlasLoading}
+              atlasError={atlasError}
+              onRetryAtlas={onRetryAtlas}
+              selectedContinents={effectiveContinents}
+              countsByContinent={countsByContinent}
+              ruleId={ruleId}
+              onToggle={toggleContinent}
+              onSelectAll={() => {
+                setRemoveIsolated(false);
+                setSelectedContinents(
+                  ruleId === 'land_border'
+                    ? CONTINENTS.filter((c) => c !== 'Oceania')
+                    : [...CONTINENTS]
                 );
-              })}
-            </div>
+              }}
+              onClearAll={() => {
+                setRemoveIsolated(false);
+                setSelectedContinents([]);
+              }}
+            />
 
             {ruleId === 'land_border' && (
               <p

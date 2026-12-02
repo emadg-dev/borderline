@@ -8,6 +8,7 @@ import {
   getGroupCacheKey,
   processCountryGeometry,
   renderGroupMapPaths,
+  renderWorldContinentMap,
 } from '../atlas';
 
 function rectRing(lonMin: number, latMin: number, lonMax: number, latMax: number) {
@@ -166,5 +167,46 @@ describe('map geometry pipeline and hints', () => {
     const rusPaths = renderGroupMapPaths([rus], atlas);
     expect(rusPaths.paths).toHaveLength(1);
     expect(rusPaths.paths[0].d.length).toBeGreaterThan(10);
+  });
+
+  it('builds and memoizes world continent map paths grouped by continent', () => {
+    const fra = COUNTRIES_BY_ID.get('FRA')!;
+    const png = COUNTRIES_BY_ID.get('PNG')!;
+
+    const featuresById = new Map<string, Feature<MultiPolygon>>([
+      [
+        'FRA',
+        {
+          type: 'Feature',
+          id: 'FRA',
+          properties: {},
+          geometry: {type: 'MultiPolygon', coordinates: [[rectRing(0, 43, 6, 49)]]},
+        },
+      ],
+      [
+        'PNG',
+        {
+          type: 'Feature',
+          id: 'PNG',
+          properties: {},
+          geometry: {type: 'MultiPolygon', coordinates: [[rectRing(141, -9, 150, -3)]]},
+        },
+      ],
+    ]);
+
+    const atlas: AtlasData = {
+      featuresById,
+      matchedCountryIds: ['FRA', 'PNG'],
+      unmatchedCountries: [],
+      contextFeatures: [],
+      oceaniaContextFeatures: [],
+    };
+
+    const world1 = renderWorldContinentMap(atlas, [fra, png]);
+    const world2 = renderWorldContinentMap(atlas, [fra, png]);
+    expect(world1).toBe(world2);
+    expect(world1.continentPaths.Europe).toHaveLength(1);
+    expect(world1.continentPaths.Oceania).toHaveLength(1);
+    expect(world1.continentPaths.Africa).toHaveLength(0);
   });
 });
