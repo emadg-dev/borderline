@@ -6,6 +6,7 @@ import {
 } from '../game/poolValidation';
 import type {AtlasData} from '../maps/atlas';
 import {MODES, getModeById} from '../modes';
+import {canCreateNeighborsPuzzle} from '../modes/neighbors';
 import {canCreateOddOneOutPuzzle} from '../modes/odd_one_out';
 import type {
   Continent,
@@ -196,6 +197,9 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   const oddOneOutUnavailable =
     modeId === 'odd_one_out' &&
     !canCreateOddOneOutPuzzle(basePoolCountries, ruleId, ruleSettings);
+  const neighborsUnavailable =
+    modeId === 'neighbors' &&
+    !canCreateNeighborsPuzzle(basePoolCountries, ruleId, ruleSettings);
   const noConnectedPair =
     modeId === 'chain' && baseValidation.largestComponentSize < 2;
   const canStart =
@@ -203,7 +207,8 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     !atlasError &&
     activePoolCount >= 2 &&
     !noConnectedPair &&
-    !oddOneOutUnavailable;
+    !oddOneOutUnavailable &&
+    !neighborsUnavailable;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -746,7 +751,8 @@ export const StartScreen: React.FC<StartScreenProps> = ({
           {/* Pool validation warning / status */}
           {(baseValidation.hasWarning ||
             removeIsolated ||
-            oddOneOutUnavailable) && (
+            oddOneOutUnavailable ||
+            neighborsUnavailable) && (
             <div
               role="status"
               className="p-3.5 border flex flex-col gap-2.5 text-xs leading-relaxed"
@@ -756,6 +762,14 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                 borderRadius: 'var(--radius)',
               }}
             >
+              {neighborsUnavailable && (
+                <p>
+                  At least 4 countries with a compatible match under{' '}
+                  <span className="font-semibold">{RULES[ruleId].label}</span>{' '}
+                  are required for Neighbors.
+                </p>
+              )}
+
               {oddOneOutUnavailable && (
                 <p>
                   Not enough countries form a group of 3 with an odd decoy

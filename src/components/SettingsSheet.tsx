@@ -320,7 +320,10 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               </div>
             </div>
 
-            <div className="border-t pt-1" style={{borderColor: 'var(--border)'}}>
+            <div
+              className="border-t pt-1 divide-y"
+              style={{borderColor: 'var(--border)'}}
+            >
               <ToggleRow
                 label="Free undo in Chain"
                 description="Remove the last country from your chain without costing a life."
@@ -329,6 +332,17 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                   onChange({
                     ...settings,
                     chainFreeUndo: !settings.chainFreeUndo,
+                  })
+                }
+              />
+              <ToggleRow
+                label="Show count in Neighbors"
+                description="Display how many compatible countries to select in each round."
+                checked={settings.neighborsShowCount}
+                onToggle={() =>
+                  onChange({
+                    ...settings,
+                    neighborsShowCount: !settings.neighborsShowCount,
                   })
                 }
               />
