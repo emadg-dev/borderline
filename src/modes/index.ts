@@ -1,6 +1,8 @@
 import {generateSeedString} from '../game/rng';
 import type {ModeId} from '../types/game';
 import {CHAIN_MODE} from './chain';
+import {GROW_MODE} from './grow';
+import {LOCATE_MODE} from './locate';
 import {MERGE_MODE} from './merge';
 import {NEIGHBORS_MODE} from './neighbors';
 import {ODD_ONE_OUT_MODE} from './odd_one_out';
@@ -13,6 +15,8 @@ export const MODES: readonly ModeDefinition<any, any>[] = [
   CHAIN_MODE,
   ODD_ONE_OUT_MODE,
   NEIGHBORS_MODE,
+  GROW_MODE,
+  LOCATE_MODE,
 ];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

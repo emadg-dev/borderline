@@ -16,6 +16,8 @@ export interface AtlasData {
 export interface TileMapPath {
   countryId: string;
   d: string;
+  centroid?: [number, number];
+  size?: number;
 }
 
 export interface RenderedMapData {
@@ -450,9 +452,17 @@ export function renderPoolCountryMap(
   for (const feat of features) {
     const d = pathGen(feat);
     if (d) {
+      const centroid = pathGen.centroid(feat);
+      const [[x0, y0], [x1, y1]] = pathGen.bounds(feat);
+      const size = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
       paths.push({
         countryId: String(feat.id),
         d,
+        centroid:
+          Number.isFinite(centroid[0]) && Number.isFinite(centroid[1])
+            ? [centroid[0], centroid[1]]
+            : undefined,
+        size: Number.isFinite(size) ? size : undefined,
       });
     }
   }

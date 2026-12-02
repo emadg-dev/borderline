@@ -27,6 +27,12 @@ import {
 } from './modes';
 import {CHAIN_MODE, type ChainPuzzle} from './modes/chain';
 import {
+  DEFAULT_GROW_GOAL,
+  GROW_MODE,
+  type GrowPuzzle,
+} from './modes/grow';
+import {LOCATE_MODE, type LocatePuzzle} from './modes/locate';
+import {
   NEIGHBORS_MODE,
   type NeighborsPuzzle,
 } from './modes/neighbors';
@@ -37,6 +43,8 @@ import {
 import {DEFAULT_RULE_SETTINGS} from './rules';
 import type {GameState, MoveDirection, Tile, UserSettings} from './types/game';
 import {ChainView} from './ui/modes/chain/ChainView';
+import {GrowView} from './ui/modes/grow/GrowView';
+import {LocateView} from './ui/modes/locate/LocateView';
 import {NeighborsView} from './ui/modes/neighbors/NeighborsView';
 import {OddOneOutView} from './ui/modes/odd_one_out/OddOneOutView';
 
@@ -50,6 +58,7 @@ const DEFAULT_SETUP: GameSetupConfig = {
   ruleSettings: DEFAULT_RULE_SETTINGS,
   winGoal: 12,
   undoLimit: 3,
+  growGoal: DEFAULT_GROW_GOAL,
 };
 
 const DEFAULT_SETTINGS: UserSettings = {
@@ -93,6 +102,10 @@ function readSavedSetup(): GameSetupConfig {
       },
       winGoal: parsed.winGoal ?? DEFAULT_SETUP.winGoal,
       undoLimit: parsed.undoLimit ?? DEFAULT_SETUP.undoLimit,
+      growGoal:
+        parsed.growGoal === 6 || parsed.growGoal === 8 || parsed.growGoal === 12
+          ? parsed.growGoal
+          : DEFAULT_SETUP.growGoal,
     };
   } catch {
     return DEFAULT_SETUP;
@@ -168,6 +181,8 @@ export default function App() {
     useState<OddOneOutPuzzle | null>(null);
   const [neighborsPuzzle, setNeighborsPuzzle] =
     useState<NeighborsPuzzle | null>(null);
+  const [growPuzzle, setGrowPuzzle] = useState<GrowPuzzle | null>(null);
+  const [locatePuzzle, setLocatePuzzle] = useState<LocatePuzzle | null>(null);
   const [modeIsNewBest, setModeIsNewBest] = useState(false);
 
   const [selectedTile, setSelectedTile] = useState<Tile | null>(null);
@@ -233,9 +248,13 @@ export default function App() {
         ? oddOneOutPuzzle.ruleId
         : setupConfig.modeId === 'neighbors' && neighborsPuzzle
           ? neighborsPuzzle.ruleId
-          : game
-            ? game.ruleId
-            : setupConfig.ruleId;
+          : setupConfig.modeId === 'grow' && growPuzzle
+            ? growPuzzle.ruleId
+            : setupConfig.modeId === 'locate' && locatePuzzle
+              ? locatePuzzle.ruleId
+              : game
+                ? game.ruleId
+                : setupConfig.ruleId;
 
   const activeContinents =
     setupConfig.modeId === 'chain' && chainPuzzle
@@ -244,9 +263,13 @@ export default function App() {
         ? oddOneOutPuzzle.selectedContinents
         : setupConfig.modeId === 'neighbors' && neighborsPuzzle
           ? neighborsPuzzle.selectedContinents
-          : game
-            ? game.selectedContinents
-            : setupConfig.selectedContinents;
+          : setupConfig.modeId === 'grow' && growPuzzle
+            ? growPuzzle.selectedContinents
+            : setupConfig.modeId === 'locate' && locatePuzzle
+              ? locatePuzzle.selectedContinents
+              : game
+                ? game.selectedContinents
+                : setupConfig.selectedContinents;
 
   const bestKey = getModeBestScoreStorageKey(
     setupConfig.modeId,
@@ -305,6 +328,30 @@ export default function App() {
     }
   }, [neighborsPuzzle, bestScore, bestKey]);
 
+  useEffect(() => {
+    if (
+      growPuzzle &&
+      growPuzzle.status !== 'playing' &&
+      growPuzzle.score > bestScore
+    ) {
+      setBestScore(growPuzzle.score);
+      writeBestScore(bestKey, growPuzzle.score);
+      setModeIsNewBest(true);
+    }
+  }, [growPuzzle, bestScore, bestKey]);
+
+  useEffect(() => {
+    if (
+      locatePuzzle &&
+      locatePuzzle.status !== 'playing' &&
+      locatePuzzle.score > bestScore
+    ) {
+      setBestScore(locatePuzzle.score);
+      writeBestScore(bestKey, locatePuzzle.score);
+      setModeIsNewBest(true);
+    }
+  }, [locatePuzzle, bestScore, bestKey]);
+
   const handleSettingsChange = useCallback((next: UserSettings) => {
     setUserSettings(next);
     writeSavedSettings(next);
@@ -347,6 +394,24 @@ export default function App() {
       return {
         ...prev,
         showCount: next.neighborsShowCount,
+        mistakesAllowed: next.mistakesAllowed,
+        status: out ? 'lost' : prev.status,
+      };
+    });
+    setGrowPuzzle((prev) => {
+      if (!prev || prev.status !== 'playing') return prev;
+      const out = isOutOfLives(prev.mistakesUsed, next.mistakesAllowed);
+      return {
+        ...prev,
+        mistakesAllowed: next.mistakesAllowed,
+        status: out ? 'lost' : prev.status,
+      };
+    });
+    setLocatePuzzle((prev) => {
+      if (!prev || prev.status !== 'playing') return prev;
+      const out = isOutOfLives(prev.mistakesUsed, next.mistakesAllowed);
+      return {
+        ...prev,
         mistakesAllowed: next.mistakesAllowed,
         status: out ? 'lost' : prev.status,
       };
@@ -395,6 +460,8 @@ export default function App() {
         setGame(null);
         setOddOneOutPuzzle(null);
         setNeighborsPuzzle(null);
+        setGrowPuzzle(null);
+        setLocatePuzzle(null);
         setChainPuzzle(validated.puzzle);
         setScreen('playing');
         return;
@@ -418,6 +485,8 @@ export default function App() {
         setGame(null);
         setChainPuzzle(null);
         setNeighborsPuzzle(null);
+        setGrowPuzzle(null);
+        setLocatePuzzle(null);
         setOddOneOutPuzzle(validated.puzzle);
         setScreen('playing');
         return;
@@ -442,7 +511,60 @@ export default function App() {
         setGame(null);
         setChainPuzzle(null);
         setOddOneOutPuzzle(null);
+        setGrowPuzzle(null);
+        setLocatePuzzle(null);
         setNeighborsPuzzle(validated.puzzle);
+        setScreen('playing');
+        return;
+      }
+
+      if (config.modeId === 'grow') {
+        const validated = createValidatedPuzzle(
+          GROW_MODE,
+          {
+            selectedContinents: config.selectedContinents,
+            ruleId: config.ruleId,
+            ruleSettings: config.ruleSettings,
+            allowedCountryIds,
+            excludedCountryIds,
+            mistakesAllowed: userSettings.mistakesAllowed,
+            difficulty: userSettings.difficulty,
+            growGoal: config.growGoal ?? DEFAULT_GROW_GOAL,
+            seed: customSeed,
+          },
+          customSeed
+        );
+        setGame(null);
+        setChainPuzzle(null);
+        setOddOneOutPuzzle(null);
+        setNeighborsPuzzle(null);
+        setLocatePuzzle(null);
+        setGrowPuzzle(validated.puzzle);
+        setScreen('playing');
+        return;
+      }
+
+      if (config.modeId === 'locate') {
+        const validated = createValidatedPuzzle(
+          LOCATE_MODE,
+          {
+            selectedContinents: config.selectedContinents,
+            ruleId: config.ruleId,
+            ruleSettings: config.ruleSettings,
+            allowedCountryIds,
+            excludedCountryIds,
+            mistakesAllowed: userSettings.mistakesAllowed,
+            difficulty: userSettings.difficulty,
+            seed: customSeed,
+          },
+          customSeed
+        );
+        setGame(null);
+        setChainPuzzle(null);
+        setOddOneOutPuzzle(null);
+        setNeighborsPuzzle(null);
+        setGrowPuzzle(null);
+        setLocatePuzzle(validated.puzzle);
         setScreen('playing');
         return;
       }
@@ -450,6 +572,8 @@ export default function App() {
       setChainPuzzle(null);
       setOddOneOutPuzzle(null);
       setNeighborsPuzzle(null);
+      setGrowPuzzle(null);
+      setLocatePuzzle(null);
       setGame(
         createInitialGameState({
           ruleId: config.ruleId,
@@ -588,7 +712,12 @@ export default function App() {
 
   if (
     screen === 'start' ||
-    (!game && !chainPuzzle && !oddOneOutPuzzle && !neighborsPuzzle)
+    (!game &&
+      !chainPuzzle &&
+      !oddOneOutPuzzle &&
+      !neighborsPuzzle &&
+      !growPuzzle &&
+      !locatePuzzle)
   ) {
     return (
       <>
@@ -811,6 +940,142 @@ export default function App() {
           open={confirmSetupOpen}
           title="Return to setup?"
           description="Leave this session to change mode, rules, or continents."
+          primaryLabel="Change setup"
+          secondaryLabel="Cancel"
+          onPrimary={handleReturnToSetup}
+          onSecondary={() => setConfirmSetupOpen(false)}
+          onClose={() => setConfirmSetupOpen(false)}
+        />
+      </>
+    );
+  }
+
+  if (setupConfig.modeId === 'grow' && growPuzzle && atlas) {
+    return (
+      <>
+        <GrowView
+          puzzle={growPuzzle}
+          atlas={atlas}
+          bestScore={bestScore}
+          isNewBest={modeIsNewBest}
+          haptics={userSettings.haptics}
+          onUpdatePuzzle={setGrowPuzzle}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onInspectCountry={setSelectedTile}
+          onRestart={() => {
+            if (growPuzzle.status === 'playing') {
+              setConfirmRestartOpen(true);
+            } else {
+              handleNewGame();
+            }
+          }}
+          onChangeMode={() => {
+            if (growPuzzle.status === 'playing') {
+              setConfirmSetupOpen(true);
+            } else {
+              handleReturnToSetup();
+            }
+          }}
+        />
+        <TileDetailModal
+          tile={selectedTile}
+          atlas={atlas}
+          onClose={() => setSelectedTile(null)}
+        />
+        <SettingsSheet
+          open={settingsOpen}
+          settings={userSettings}
+          seed={growPuzzle.seed}
+          onChange={handleSettingsChange}
+          onRestart={() => {
+            setSettingsOpen(false);
+            setConfirmRestartOpen(true);
+          }}
+          onChangeSetup={() => {
+            setSettingsOpen(false);
+            setConfirmSetupOpen(true);
+          }}
+          onClose={() => setSettingsOpen(false)}
+        />
+        <ConfirmDialog
+          open={confirmRestartOpen}
+          title="Start a new puzzle?"
+          description="Your current group and progress will be reset."
+          primaryLabel="New puzzle"
+          secondaryLabel="Cancel"
+          onPrimary={handleNewGame}
+          onSecondary={() => setConfirmRestartOpen(false)}
+          onClose={() => setConfirmRestartOpen(false)}
+        />
+        <ConfirmDialog
+          open={confirmSetupOpen}
+          title="Return to setup?"
+          description="Leave this puzzle to change mode, rules, or continents."
+          primaryLabel="Change setup"
+          secondaryLabel="Cancel"
+          onPrimary={handleReturnToSetup}
+          onSecondary={() => setConfirmSetupOpen(false)}
+          onClose={() => setConfirmSetupOpen(false)}
+        />
+      </>
+    );
+  }
+
+  if (setupConfig.modeId === 'locate' && locatePuzzle && atlas) {
+    return (
+      <>
+        <LocateView
+          puzzle={locatePuzzle}
+          atlas={atlas}
+          bestScore={bestScore}
+          isNewBest={modeIsNewBest}
+          haptics={userSettings.haptics}
+          onUpdatePuzzle={setLocatePuzzle}
+          onOpenSettings={() => setSettingsOpen(true)}
+          onRestart={() => {
+            if (locatePuzzle.status === 'playing') {
+              setConfirmRestartOpen(true);
+            } else {
+              handleNewGame();
+            }
+          }}
+          onChangeMode={() => {
+            if (locatePuzzle.status === 'playing') {
+              setConfirmSetupOpen(true);
+            } else {
+              handleReturnToSetup();
+            }
+          }}
+        />
+        <SettingsSheet
+          open={settingsOpen}
+          settings={userSettings}
+          seed={locatePuzzle.seed}
+          onChange={handleSettingsChange}
+          onRestart={() => {
+            setSettingsOpen(false);
+            setConfirmRestartOpen(true);
+          }}
+          onChangeSetup={() => {
+            setSettingsOpen(false);
+            setConfirmSetupOpen(true);
+          }}
+          onClose={() => setSettingsOpen(false)}
+        />
+        <ConfirmDialog
+          open={confirmRestartOpen}
+          title="Start a new session?"
+          description="Your current score and round progress will be reset."
+          primaryLabel="New session"
+          secondaryLabel="Cancel"
+          onPrimary={handleNewGame}
+          onSecondary={() => setConfirmRestartOpen(false)}
+          onClose={() => setConfirmRestartOpen(false)}
+        />
+        <ConfirmDialog
+          open={confirmSetupOpen}
+          title="Return to setup?"
+          description="Leave this session to change mode or continents."
           primaryLabel="Change setup"
           secondaryLabel="Cancel"
           onPrimary={handleReturnToSetup}

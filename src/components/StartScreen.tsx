@@ -6,6 +6,13 @@ import {
 } from '../game/poolValidation';
 import type {AtlasData} from '../maps/atlas';
 import {MODES, getModeById} from '../modes';
+import {
+  DEFAULT_GROW_GOAL,
+  GROW_GOAL_OPTIONS,
+  type GrowGoal,
+  canCreateGrowPuzzle,
+} from '../modes/grow';
+import {canCreateLocatePuzzle} from '../modes/locate';
 import {canCreateNeighborsPuzzle} from '../modes/neighbors';
 import {canCreateOddOneOutPuzzle} from '../modes/odd_one_out';
 import type {
@@ -30,6 +37,7 @@ export interface GameSetupConfig {
   ruleSettings: RuleSettings;
   winGoal: WinGoal;
   undoLimit: UndoLimit;
+  growGoal?: GrowGoal;
 }
 
 interface StartScreenProps {
@@ -108,6 +116,9 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   );
   const [winGoal, setWinGoal] = useState<WinGoal>(initialConfig.winGoal);
   const [undoLimit, setUndoLimit] = useState<UndoLimit>(initialConfig.undoLimit);
+  const [growGoal, setGrowGoal] = useState<GrowGoal>(
+    initialConfig.growGoal ?? DEFAULT_GROW_GOAL
+  );
   const [removeIsolated, setRemoveIsolated] = useState(false);
   const [customSeed, setCustomSeed] = useState('');
 
@@ -136,10 +147,10 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 
   const effectiveContinents = useMemo(
     () =>
-      ruleId === 'land_border'
+      activeMode.usesRule && ruleId === 'land_border'
         ? selectedContinents.filter((c) => c !== 'Oceania')
         : selectedContinents,
-    [ruleId, selectedContinents]
+    [activeMode.usesRule, ruleId, selectedContinents]
   );
 
   const basePoolCountries = useMemo(
@@ -157,8 +168,11 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   );
 
   const isolatedIds = useMemo(
-    () => baseValidation.isolatedCountries.map((c) => c.id),
-    [baseValidation.isolatedCountries]
+    () =>
+      activeMode.usesRule
+        ? baseValidation.isolatedCountries.map((c) => c.id)
+        : [],
+    [activeMode.usesRule, baseValidation.isolatedCountries]
   );
 
   const activePoolCount = removeIsolated
@@ -166,7 +180,9 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     : baseValidation.totalCount;
 
   const toggleContinent = (continent: Continent) => {
-    if (ruleId === 'land_border' && continent === 'Oceania') return;
+    if (activeMode.usesRule && ruleId === 'land_border' && continent === 'Oceania') {
+      return;
+    }
     setRemoveIsolated(false);
     setSelectedContinents((prev) =>
       prev.includes(continent)
@@ -200,6 +216,12 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   const neighborsUnavailable =
     modeId === 'neighbors' &&
     !canCreateNeighborsPuzzle(basePoolCountries, ruleId, ruleSettings);
+  const growUnavailable =
+    modeId === 'grow' &&
+    !canCreateGrowPuzzle(basePoolCountries, ruleId, ruleSettings, growGoal);
+  const locateUnavailable =
+    modeId === 'locate' &&
+    !canCreateLocatePuzzle(basePoolCountries, settings.difficulty);
   const noConnectedPair =
     modeId === 'chain' && baseValidation.largestComponentSize < 2;
   const canStart =
@@ -208,7 +230,9 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     activePoolCount >= 2 &&
     !noConnectedPair &&
     !oddOneOutUnavailable &&
-    !neighborsUnavailable;
+    !neighborsUnavailable &&
+    !growUnavailable &&
+    !locateUnavailable;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -222,6 +246,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
         ruleSettings,
         winGoal,
         undoLimit,
+        growGoal,
       },
       removeIsolated ? isolatedIds : [],
       trimmedSeed.length > 0 ? trimmedSeed : undefined
@@ -335,12 +360,12 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               onRetryAtlas={onRetryAtlas}
               selectedContinents={effectiveContinents}
               countsByContinent={countsByContinent}
-              ruleId={ruleId}
+              ruleId={activeMode.usesRule ? ruleId : 'continent'}
               onToggle={toggleContinent}
               onSelectAll={() => {
                 setRemoveIsolated(false);
                 setSelectedContinents(
-                  ruleId === 'land_border'
+                  activeMode.usesRule && ruleId === 'land_border'
                     ? CONTINENTS.filter((c) => c !== 'Oceania')
                     : [...CONTINENTS]
                 );
@@ -351,7 +376,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               }}
             />
 
-            {ruleId === 'land_border' && (
+            {activeMode.usesRule && ruleId === 'land_border' && (
               <p
                 className="text-xs mt-2"
                 style={{color: 'var(--text-muted)'}}
@@ -363,10 +388,11 @@ export const StartScreen: React.FC<StartScreenProps> = ({
           </section>
 
           {/* Merge rule */}
-          <section aria-labelledby="rule-heading">
-            <h2 id="rule-heading" className="text-sm font-semibold mb-2.5">
-              Merge rule
-            </h2>
+          {activeMode.usesRule && (
+            <section aria-labelledby="rule-heading">
+              <h2 id="rule-heading" className="text-sm font-semibold mb-2.5">
+                Merge rule
+              </h2>
 
             <div
               role="radiogroup"
@@ -617,6 +643,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               </div>
             )}
           </section>
+          )}
 
           {/* Mode-specific options */}
           {modeId === 'merge' ? (
@@ -745,14 +772,53 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                   })}
                 </div>
               </div>
+
+              {modeId === 'grow' && (
+                <div className="sm:col-span-2">
+                  <h2 className="text-sm font-semibold mb-2">
+                    Group goal size (countries)
+                  </h2>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {GROW_GOAL_OPTIONS.map((goal) => {
+                      const active = growGoal === goal;
+                      return (
+                        <button
+                          key={goal}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setGrowGoal(goal)}
+                          className="min-h-[44px] px-2 border text-xs font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2"
+                          style={{
+                            backgroundColor: active
+                              ? 'var(--accent)'
+                              : 'var(--surface)',
+                            borderColor: active
+                              ? 'var(--accent)'
+                              : 'var(--border)',
+                            borderRadius: 'var(--radius)',
+                            color: active
+                              ? 'var(--accent-text)'
+                              : 'var(--text)',
+                            outlineColor: 'var(--accent)',
+                          }}
+                        >
+                          {goal} countries
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </section>
           )}
 
           {/* Pool validation warning / status */}
-          {(baseValidation.hasWarning ||
-            removeIsolated ||
+          {((activeMode.usesRule &&
+            (baseValidation.hasWarning || removeIsolated)) ||
             oddOneOutUnavailable ||
-            neighborsUnavailable) && (
+            neighborsUnavailable ||
+            growUnavailable ||
+            locateUnavailable) && (
             <div
               role="status"
               className="p-3.5 border flex flex-col gap-2.5 text-xs leading-relaxed"
@@ -762,6 +828,23 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                 borderRadius: 'var(--radius)',
               }}
             >
+              {locateUnavailable && (
+                <p>
+                  Select at least 2 countries in your chosen continents to play
+                  Locate.
+                </p>
+              )}
+
+              {growUnavailable && (
+                <p>
+                  No connected group of at least{' '}
+                  <span className="font-semibold tabular-nums">{growGoal}</span>{' '}
+                  countries exists under{' '}
+                  <span className="font-semibold">{RULES[ruleId].label}</span>.
+                  Lower the goal size, add continents, or change the rule.
+                </p>
+              )}
+
               {neighborsUnavailable && (
                 <p>
                   At least 4 countries with a compatible match under{' '}
@@ -797,17 +880,20 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                 </p>
               )}
 
-              {!baseValidation.tooSmall && baseValidation.tooFragmented && (
-                <p>
-                  Pool is fragmented: largest connected group has{' '}
-                  <span className="font-semibold tabular-nums">
-                    {baseValidation.largestComponentSize}
-                  </span>{' '}
-                  countries (10 or more recommended).
-                </p>
-              )}
+              {activeMode.usesRule &&
+                !baseValidation.tooSmall &&
+                baseValidation.tooFragmented && (
+                  <p>
+                    Pool is fragmented: largest connected group has{' '}
+                    <span className="font-semibold tabular-nums">
+                      {baseValidation.largestComponentSize}
+                    </span>{' '}
+                    countries (10 or more recommended).
+                  </p>
+                )}
 
-              {baseValidation.isolatedCountries.length > 0 && (
+              {activeMode.usesRule &&
+                baseValidation.isolatedCountries.length > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span style={{color: 'var(--text-muted)'}}>
                     {removeIsolated
