@@ -204,7 +204,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close settings"
-            className="min-w-[44px] min-h-[44px] -my-1.5 -me-2 flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="ui-control min-w-[44px] min-h-[44px] -my-1.5 -me-2 flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2"
             style={{
               borderRadius: 'var(--radius)',
               color: 'var(--text-muted)',

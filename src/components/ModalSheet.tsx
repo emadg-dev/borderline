@@ -5,6 +5,7 @@ export interface ModalSheetProps {
   open: boolean;
   onClose: () => void;
   labelledBy: string;
+  describedBy?: string;
   variant?: 'sheet' | 'dialog';
   maxWidthClass?: string;
   initialFocusRef?: React.RefObject<HTMLElement | null>;
@@ -13,7 +14,15 @@ export interface ModalSheetProps {
 }
 
 const FOCUSABLE_SELECTOR =
-  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function getDialogFocusables(panel: HTMLElement): HTMLElement[] {
+  return Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (element) =>
+      !element.closest('[hidden], [inert], [aria-hidden="true"]') &&
+      getComputedStyle(element).visibility !== 'hidden'
+  );
+}
 
 const DRAG_DISMISS_RATIO = 0.3;
 const DRAG_DISMISS_VELOCITY = 0.5;
@@ -29,6 +38,7 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
   open,
   onClose,
   labelledBy,
+  describedBy,
   variant = 'sheet',
   maxWidthClass = 'sm:max-w-md',
   initialFocusRef,
@@ -207,9 +217,8 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
     if (focusTarget) {
       focusTarget.focus();
     } else if (panelRef.current) {
-      const firstFocusable =
-        panelRef.current.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
-      firstFocusable?.focus();
+      const firstFocusable = getDialogFocusables(panelRef.current)[0];
+      (firstFocusable ?? panelRef.current).focus();
     }
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -220,11 +229,10 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
       }
 
       if (e.key === 'Tab' && panelRef.current) {
-        const focusables = Array.from(
-          panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-        );
+        const focusables = getDialogFocusables(panelRef.current);
         if (focusables.length === 0) {
           e.preventDefault();
+          panelRef.current.focus();
           return;
         }
         const first = focusables[0];
@@ -359,7 +367,9 @@ export const ModalSheet: React.FC<ModalSheetProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className={`relative z-10 w-full ${maxWidthClass} max-h-[88dvh] flex flex-col border overflow-hidden ${
+        aria-describedby={describedBy}
+        tabIndex={-1}
+        className={`ui-card relative z-10 w-full ${maxWidthClass} max-h-[88dvh] flex flex-col border overflow-hidden ${
           isSheetMode
             ? 'rounded-t-[10px] sm:rounded-[10px]'
             : 'rounded-[10px]'

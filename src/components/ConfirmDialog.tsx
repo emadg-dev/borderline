@@ -30,6 +30,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       open={open}
       onClose={onClose}
       labelledBy="dialog-title"
+      describedBy="dialog-description"
       variant="dialog"
       maxWidthClass="max-w-sm"
       initialFocusRef={primaryBtnRef}
@@ -43,7 +44,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="min-w-[44px] min-h-[44px] -mt-2 -me-2 flex items-center justify-center border border-transparent focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="ui-control min-w-[44px] min-h-[44px] -mt-2 -me-2 flex items-center justify-center border-transparent focus-visible:outline-2 focus-visible:outline-offset-2"
             style={{
               borderRadius: 'var(--radius)',
               color: 'var(--text-muted)',
@@ -55,6 +56,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         </div>
 
         <p
+          id="dialog-description"
           className="mt-2 text-sm leading-relaxed"
           style={{color: 'var(--text-muted)'}}
         >
@@ -66,7 +68,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             <button
               type="button"
               onClick={onSecondary}
-              className="min-h-[44px] px-4 py-2 text-sm font-semibold border whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="ui-control min-h-[44px] px-4 py-2 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2"
               style={{
                 backgroundColor: 'var(--surface)',
                 borderColor: 'var(--border)',
@@ -82,7 +84,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             ref={primaryBtnRef}
             type="button"
             onClick={onPrimary}
-            className="min-h-[44px] px-4 py-2 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="ui-control min-h-[44px] px-4 py-2 text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2"
             style={{
               backgroundColor: 'var(--accent)',
               borderRadius: 'var(--radius)',

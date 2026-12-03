@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react';
 import {clearActiveAccount, flushPendingRuns, removePendingRunsForUser, setActiveAccount} from '../account/sync';
+import {ModalSheet} from './ModalSheet';
 
 interface AccountUser {
   id: string;
@@ -169,26 +170,14 @@ export function AccountAccess() {
         {user ? user.username : 'Account'}
       </button>
 
-      {open && (
-        <div
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4"
-          style={{backgroundColor: 'rgba(0,0,0,.52)'}}
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setOpen(false);
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="account-dialog-title"
-            className="w-full max-w-[420px] max-h-[90dvh] overflow-y-auto border p-5 flex flex-col gap-4 shadow-2xl"
-            style={{
-              backgroundColor: 'var(--surface)',
-              borderColor: 'var(--border)',
-              borderRadius: 'var(--radius)',
-              color: 'var(--text)',
-            }}
-          >
+      <ModalSheet
+        open={open}
+        onClose={() => setOpen(false)}
+        labelledBy="account-dialog-title"
+        variant="dialog"
+        maxWidthClass="max-w-[420px]"
+      >
+        <div className="w-full max-h-[90dvh] overflow-y-auto p-5 flex flex-col gap-4" style={{color: 'var(--text)'}}>
             <div className="flex items-center justify-between gap-3">
               <h2 id="account-dialog-title" className="text-lg font-semibold">Player account</h2>
               <button type="button" onClick={() => setOpen(false)} className="min-w-[44px] min-h-[44px] border text-sm" style={fieldStyle}>Close</button>
@@ -256,9 +245,8 @@ export function AccountAccess() {
             )}
             {message && <p role="status" aria-live="polite" className="text-xs p-3 border" style={{borderColor: 'var(--border)', borderRadius: 'var(--radius)', color: 'var(--text-muted)'}}>{message}</p>}
             <p className="text-[11px]" style={{color: 'var(--text-muted)'}}>You can always play without an account. Signing in does not delete or merge local guest progress.</p>
-          </section>
         </div>
-      )}
+      </ModalSheet>
     </>
   );
 }

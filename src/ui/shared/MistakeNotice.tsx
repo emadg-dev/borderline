@@ -14,27 +14,32 @@ export const MistakeNotice: React.FC<MistakeNoticeProps> = ({
 
   const bg =
     tone === 'success'
-      ? 'var(--state-correct)'
+      ? 'var(--success-bg)'
       : tone === 'error'
-        ? 'var(--state-wrong)'
+        ? 'var(--danger-bg)'
         : 'var(--surface-muted)';
   const borderColor =
     tone === 'success'
-      ? 'var(--state-correct)'
+      ? 'var(--success-border)'
       : tone === 'error'
-        ? 'var(--state-wrong)'
+        ? 'var(--danger-border)'
         : 'var(--border)';
+  const textColor =
+    tone === 'success'
+      ? 'var(--success)'
+      : tone === 'error'
+        ? 'var(--danger)'
+        : 'var(--text)';
 
   return (
     <div
-      role="status"
-      aria-live="polite"
-      className="px-3.5 py-2.5 border flex items-center gap-2.5 text-xs leading-snug"
+      role={tone === 'error' ? 'alert' : 'status'}
+      aria-live={tone === 'error' ? 'assertive' : 'polite'}
+      className="ui-status flex items-center gap-2.5"
       style={{
         backgroundColor: bg,
         borderColor,
-        borderRadius: 'var(--radius)',
-        color: 'var(--text)',
+        color: textColor,
       }}
     >
       {tone === 'success' ? (

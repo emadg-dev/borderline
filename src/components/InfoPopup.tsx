@@ -53,6 +53,7 @@ export const InfoPopup: React.FC<InfoPopupProps> = ({
       open={request !== null}
       onClose={onClose}
       labelledBy="info-popup-title"
+      describedBy="info-popup-description"
       variant="dialog"
       maxWidthClass="sm:max-w-sm"
       initialFocusRef={closeButtonRef}
@@ -72,14 +73,14 @@ export const InfoPopup: React.FC<InfoPopupProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close information"
-              className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="ui-control min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
               style={{color: 'var(--text-muted)', outlineColor: 'var(--accent)'}}
             >
               <CloseIcon />
             </button>
           </div>
           <div className="p-4 flex flex-col gap-3">
-            <p className="text-sm leading-relaxed">{content.description}</p>
+            <p id="info-popup-description" className="text-sm leading-relaxed">{content.description}</p>
             {content.example && (
               <div className="rounded-lg p-3 text-xs leading-relaxed" style={{backgroundColor: 'var(--surface-muted)'}}>
                 <span className="font-semibold">Example</span>
