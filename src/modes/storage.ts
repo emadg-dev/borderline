@@ -16,6 +16,7 @@ export interface DailyResult {
   mistakesAllowed: MistakesLimit;
   didYouKnow: string;
   detailLine?: string;
+  shareText?: string;
   completedAt: number;
 }
 
@@ -173,6 +174,7 @@ export function writeDailyResult(entry: DailyResult): void {
 }
 
 export function buildDailyShareText(entry: DailyResult): string {
+  if (entry.shareText) return entry.shareText;
   const mistakesLabel =
     entry.mistakesAllowed === 'unlimited'
       ? `${entry.mistakesUsed}`

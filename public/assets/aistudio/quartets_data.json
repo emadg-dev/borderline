@@ -1,0 +1,2127 @@
+{
+  "meta": {
+    "name": "Quartets data pack",
+    "version": "1.0",
+    "requires": "borderline_data.json (playable ISO3 ids; Oceania and Papua New Guinea excluded)",
+    "purpose": "Curated and derived groups of playable countries for Quartets, with difficulty tiers and familiarity scores.",
+    "accuracyNote": "Compiled from general knowledge as of 2026. Spot-check memberships before release, especially: UN subregions (UN M49), river basins, coastlines (CIA World Factbook), BRICS/OPEC/EU/NATO membership, former colonial rulers and flag descriptions.",
+    "avoidSemantics": "A country listed in a bucket's avoid array is never part of that bucket's intended group. Reject a puzzle if it contains an avoided country while at least three other bucket members are also present."
+  },
+  "tiers": {
+    "1": {
+      "label": "Very easy",
+      "fameAvgMin": 3.5,
+      "fameMin": 3
+    },
+    "2": {
+      "label": "Easy",
+      "fameAvgMin": 3,
+      "fameMin": 2
+    },
+    "3": {
+      "label": "Medium",
+      "fameAvgMin": 2.5,
+      "fameMin": 2
+    },
+    "4": {
+      "label": "Hard",
+      "fameAvgMin": 0,
+      "fameMin": 1
+    }
+  },
+  "fame": {
+    "ALB": 2,
+    "AND": 2,
+    "AUT": 4,
+    "BLR": 3,
+    "BEL": 4,
+    "BIH": 2,
+    "BGR": 3,
+    "HRV": 3,
+    "CZE": 3,
+    "DNK": 4,
+    "EST": 2,
+    "FIN": 4,
+    "FRA": 5,
+    "DEU": 5,
+    "GRC": 4,
+    "HUN": 3,
+    "IRL": 4,
+    "ITA": 5,
+    "LVA": 2,
+    "LIE": 2,
+    "LTU": 2,
+    "LUX": 3,
+    "MDA": 2,
+    "MCO": 3,
+    "MNE": 2,
+    "NLD": 4,
+    "MKD": 2,
+    "NOR": 4,
+    "POL": 4,
+    "PRT": 4,
+    "ROU": 3,
+    "RUS": 5,
+    "SMR": 2,
+    "SRB": 3,
+    "SVK": 3,
+    "SVN": 2,
+    "ESP": 5,
+    "SWE": 4,
+    "CHE": 4,
+    "UKR": 4,
+    "GBR": 5,
+    "VAT": 3,
+    "AFG": 4,
+    "ARM": 2,
+    "AZE": 2,
+    "BGD": 3,
+    "BTN": 2,
+    "BRN": 2,
+    "KHM": 3,
+    "CHN": 5,
+    "GEO": 3,
+    "IND": 5,
+    "IDN": 4,
+    "IRN": 4,
+    "IRQ": 4,
+    "ISR": 4,
+    "JOR": 3,
+    "KAZ": 3,
+    "KWT": 3,
+    "KGZ": 2,
+    "LAO": 2,
+    "LBN": 3,
+    "MYS": 3,
+    "MNG": 3,
+    "MMR": 3,
+    "NPL": 3,
+    "PRK": 4,
+    "OMN": 2,
+    "PAK": 4,
+    "QAT": 3,
+    "SAU": 4,
+    "KOR": 4,
+    "SYR": 3,
+    "TJK": 2,
+    "THA": 4,
+    "TLS": 2,
+    "TUR": 4,
+    "TKM": 2,
+    "ARE": 4,
+    "UZB": 2,
+    "VNM": 4,
+    "YEM": 3,
+    "DZA": 3,
+    "AGO": 2,
+    "BEN": 2,
+    "BWA": 2,
+    "BFA": 2,
+    "BDI": 1,
+    "CMR": 2,
+    "CAF": 2,
+    "TCD": 2,
+    "COG": 2,
+    "COD": 3,
+    "CIV": 3,
+    "DJI": 2,
+    "EGY": 5,
+    "GNQ": 1,
+    "ERI": 2,
+    "SWZ": 2,
+    "ETH": 3,
+    "GAB": 2,
+    "GMB": 2,
+    "GHA": 3,
+    "GIN": 2,
+    "GNB": 1,
+    "KEN": 4,
+    "LSO": 2,
+    "LBR": 2,
+    "LBY": 3,
+    "MWI": 2,
+    "MLI": 2,
+    "MRT": 2,
+    "MAR": 4,
+    "MOZ": 2,
+    "NAM": 2,
+    "NER": 2,
+    "NGA": 4,
+    "RWA": 3,
+    "SEN": 3,
+    "SLE": 2,
+    "SOM": 3,
+    "ZAF": 4,
+    "SSD": 2,
+    "SDN": 3,
+    "TZA": 3,
+    "TGO": 2,
+    "TUN": 3,
+    "UGA": 3,
+    "ZMB": 2,
+    "ZWE": 3,
+    "ARG": 4,
+    "BOL": 3,
+    "BRA": 5,
+    "CHL": 4,
+    "COL": 4,
+    "ECU": 3,
+    "GUY": 2,
+    "PRY": 2,
+    "PER": 4,
+    "SUR": 2,
+    "URY": 3,
+    "VEN": 3,
+    "CAN": 5,
+    "USA": 5,
+    "MEX": 5,
+    "BLZ": 2,
+    "GTM": 3,
+    "SLV": 2,
+    "HND": 2,
+    "NIC": 2,
+    "CRI": 3,
+    "PAN": 3,
+    "HTI": 3,
+    "DOM": 3
+  },
+  "derived": [
+    {
+      "id": "continent",
+      "tier": 1,
+      "family": "regions",
+      "label": "Countries in {continent}",
+      "source": "countries[].cont",
+      "excludeCountries": [
+        "RUS",
+        "TUR",
+        "KAZ",
+        "GEO",
+        "AZE",
+        "EGY"
+      ],
+      "disabledWhenSingleContinent": true
+    },
+    {
+      "id": "name_initial",
+      "tier": 1,
+      "family": "names",
+      "label": "Names starting with {letter}",
+      "source": "tile display name (short if present, otherwise n)",
+      "minMembers": 4
+    },
+    {
+      "id": "language",
+      "family": "language",
+      "label": "Official language: {label}",
+      "source": "groups.language",
+      "minMembers": 4,
+      "tier": {
+        "default": 3,
+        "en": 2,
+        "fr": 2,
+        "es": 2,
+        "pt": 2,
+        "ar": 2,
+        "sw": 4
+      }
+    },
+    {
+      "id": "currency_exact",
+      "family": "economy",
+      "label": "Currency: {label}",
+      "source": "groups.currency_exact",
+      "minMembers": 4,
+      "tier": {
+        "default": 3,
+        "EUR": 2,
+        "ZAR": 4
+      }
+    },
+    {
+      "id": "currency_family",
+      "family": "economy",
+      "label": "Currency named {label}",
+      "source": "groups.currency_family",
+      "minMembers": 4,
+      "tier": {
+        "default": 3
+      }
+    },
+    {
+      "id": "organization",
+      "family": "politics",
+      "label": "Members of {label}",
+      "source": "groups.organization",
+      "minMembers": 4,
+      "skip": [
+        "NORDIC",
+        "BENELUX"
+      ],
+      "tier": {
+        "default": 3,
+        "EU": 2,
+        "NATO": 2,
+        "ASEAN": 2,
+        "ARAB_LEAGUE": 2,
+        "EAC": 4,
+        "MERCOSUR": 4,
+        "ANDEAN": 4
+      }
+    },
+    {
+      "id": "capital_initial",
+      "family": "capitals",
+      "label": "Capital starts with {letter}",
+      "source": "countries[].cap",
+      "minMembers": 4,
+      "tier": 3,
+      "tierIfFewerThanMembers": {
+        "members": 6,
+        "tier": 4
+      }
+    },
+    {
+      "id": "flag_color_set",
+      "family": "flags",
+      "label": "Flag's main colors are exactly {colors}",
+      "source": "countries[].flag",
+      "minMembers": 4,
+      "maxMembers": 12,
+      "tier": 3,
+      "note": "Group by the exact set of dominant colors. These strings describe main colors only, not emblems."
+    },
+    {
+      "id": "population_band",
+      "family": "economy",
+      "label": "Population {band}",
+      "source": "countries[].pop with modes bounds (1, 5, 10, 25, 60, 150 million)",
+      "minMembers": 4,
+      "tier": 4
+    },
+    {
+      "id": "land_neighbors_of_hub",
+      "family": "geography",
+      "label": "Land neighbors of {hub}",
+      "source": "countries[].b",
+      "minMembers": 4,
+      "tierRules": [
+        {
+          "if": "hub fame >= 4 and neighbors >= 5",
+          "tier": 2
+        },
+        {
+          "if": "hub fame >= 3",
+          "tier": 3
+        },
+        {
+          "if": "otherwise",
+          "tier": 4
+        }
+      ],
+      "usesHubAvoid": true,
+      "revealHubAfterSolve": true
+    },
+    {
+      "id": "border_count",
+      "family": "geography",
+      "label": "Borders exactly {n} countries",
+      "source": "countries[].b length",
+      "counts": [
+        2,
+        3,
+        4
+      ],
+      "minMembers": 4,
+      "tier": 4,
+      "excludeCountries": [
+        "FRA",
+        "ESP",
+        "GBR",
+        "DNK",
+        "CAN",
+        "MAR",
+        "NLD",
+        "BRA",
+        "SUR"
+      ]
+    }
+  ],
+  "hubAvoid": {
+    "FRA": [
+      "BRA",
+      "SUR",
+      "NLD"
+    ],
+    "ESP": [
+      "MAR",
+      "GBR"
+    ],
+    "GBR": [
+      "ESP"
+    ],
+    "NLD": [
+      "FRA"
+    ],
+    "DNK": [
+      "CAN"
+    ],
+    "CAN": [
+      "DNK"
+    ],
+    "MAR": [
+      "ESP"
+    ],
+    "BRA": [
+      "FRA"
+    ],
+    "SUR": [
+      "FRA"
+    ]
+  },
+  "generator": {
+    "groupsPerPuzzle": 4,
+    "tiersPerPuzzle": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "oneBucketPerTier": true,
+    "distinctFamiliesPerPuzzle": true,
+    "bucketsOverlapRejectJaccard": 0.6,
+    "redHerringsTarget": {
+      "min": 2,
+      "max": 4,
+      "definition": "A country that is a member of a chosen bucket but is placed in a different group. It makes that bucket have 5 members in the puzzle."
+    },
+    "maxAttempts": 400,
+    "uniquePartitionRequired": true,
+    "minPoolCountries": 40,
+    "minViableBucketsPerTier": 3
+  },
+  "buckets": [
+    {
+      "id": "nordic",
+      "label": "Nordic countries",
+      "tier": 1,
+      "family": "regions",
+      "members": [
+        "DNK",
+        "FIN",
+        "NOR",
+        "SWE"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "stan",
+      "label": "Names ending in -stan",
+      "tier": 2,
+      "family": "names",
+      "members": [
+        "AFG",
+        "KAZ",
+        "KGZ",
+        "PAK",
+        "TJK",
+        "TKM",
+        "UZB"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "land_names",
+      "label": "Names ending in -land",
+      "tier": 1,
+      "family": "names",
+      "members": [
+        "CHE",
+        "FIN",
+        "IRL",
+        "NLD",
+        "POL",
+        "THA"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "compass_names",
+      "label": "A compass direction in the name",
+      "tier": 2,
+      "family": "names",
+      "members": [
+        "KOR",
+        "PRK",
+        "SSD",
+        "ZAF",
+        "MKD"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "largest_area",
+      "label": "Among the five largest countries by area",
+      "tier": 1,
+      "family": "geography",
+      "members": [
+        "RUS",
+        "CAN",
+        "CHN",
+        "USA",
+        "BRA"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "g7",
+      "label": "G7 members",
+      "tier": 1,
+      "family": "politics",
+      "members": [
+        "CAN",
+        "FRA",
+        "DEU",
+        "ITA",
+        "GBR",
+        "USA"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "unsc",
+      "label": "Permanent members of the UN Security Council",
+      "tier": 1,
+      "family": "politics",
+      "members": [
+        "CHN",
+        "FRA",
+        "RUS",
+        "GBR",
+        "USA"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "central_america",
+      "label": "Central America",
+      "tier": 3,
+      "family": "regions",
+      "members": [
+        "BLZ",
+        "GTM",
+        "SLV",
+        "HND",
+        "NIC",
+        "CRI",
+        "PAN"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "central_asia",
+      "label": "Central Asia",
+      "tier": 4,
+      "family": "regions",
+      "members": [
+        "KAZ",
+        "KGZ",
+        "TJK",
+        "TKM",
+        "UZB"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "southeast_asia",
+      "label": "Southeast Asia",
+      "tier": 2,
+      "family": "regions",
+      "members": [
+        "BRN",
+        "KHM",
+        "IDN",
+        "LAO",
+        "MYS",
+        "MMR",
+        "THA",
+        "TLS",
+        "VNM"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "south_asia",
+      "label": "South Asia",
+      "tier": 2,
+      "family": "regions",
+      "members": [
+        "AFG",
+        "BGD",
+        "BTN",
+        "IND",
+        "NPL",
+        "PAK"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "east_asia",
+      "label": "East Asia",
+      "tier": 2,
+      "family": "regions",
+      "members": [
+        "CHN",
+        "MNG",
+        "PRK",
+        "KOR"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "arabian_peninsula",
+      "label": "Arabian Peninsula",
+      "tier": 2,
+      "family": "regions",
+      "members": [
+        "KWT",
+        "OMN",
+        "QAT",
+        "SAU",
+        "ARE",
+        "YEM"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "maghreb",
+      "label": "Maghreb",
+      "tier": 2,
+      "family": "regions",
+      "members": [
+        "DZA",
+        "LBY",
+        "MAR",
+        "MRT",
+        "TUN"
+      ],
+      "avoid": [
+        "MRT"
+      ]
+    },
+    {
+      "id": "west_africa",
+      "label": "West Africa",
+      "tier": 2,
+      "family": "regions",
+      "members": [
+        "BEN",
+        "BFA",
+        "CIV",
+        "GMB",
+        "GHA",
+        "GIN",
+        "GNB",
+        "LBR",
+        "MLI",
+        "MRT",
+        "NER",
+        "NGA",
+        "SEN",
+        "SLE",
+        "TGO"
+      ],
+      "avoid": [
+        "MRT"
+      ]
+    },
+    {
+      "id": "western_balkans",
+      "label": "Western Balkans",
+      "tier": 4,
+      "family": "regions",
+      "members": [
+        "ALB",
+        "BIH",
+        "MKD",
+        "MNE",
+        "SRB"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "former_yugoslavia",
+      "label": "Former Yugoslav republics",
+      "tier": 3,
+      "family": "history",
+      "members": [
+        "BIH",
+        "HRV",
+        "MKD",
+        "MNE",
+        "SRB",
+        "SVN"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "former_soviet",
+      "label": "Former Soviet republics",
+      "tier": 2,
+      "family": "history",
+      "members": [
+        "ARM",
+        "AZE",
+        "BLR",
+        "EST",
+        "GEO",
+        "KAZ",
+        "KGZ",
+        "LVA",
+        "LTU",
+        "MDA",
+        "RUS",
+        "TJK",
+        "TKM",
+        "UKR",
+        "UZB"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "andes",
+      "label": "Countries crossed by the Andes",
+      "tier": 2,
+      "family": "geography",
+      "members": [
+        "ARG",
+        "BOL",
+        "CHL",
+        "COL",
+        "ECU",
+        "PER",
+        "VEN"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "alps",
+      "label": "Alpine countries",
+      "tier": 2,
+      "family": "geography",
+      "members": [
+        "AUT",
+        "CHE",
+        "FRA",
+        "DEU",
+        "ITA",
+        "LIE",
+        "MCO",
+        "SVN"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "himalaya",
+      "label": "Himalayan countries",
+      "tier": 2,
+      "family": "geography",
+      "members": [
+        "BTN",
+        "CHN",
+        "IND",
+        "NPL",
+        "PAK"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "mediterranean",
+      "label": "Mediterranean coast",
+      "tier": 2,
+      "family": "water",
+      "members": [
+        "ALB",
+        "DZA",
+        "EGY",
+        "ESP",
+        "FRA",
+        "GRC",
+        "HRV",
+        "ISR",
+        "ITA",
+        "LBN",
+        "LBY",
+        "MAR",
+        "MCO",
+        "MNE",
+        "SVN",
+        "SYR",
+        "TUN",
+        "TUR"
+      ],
+      "avoid": [
+        "BIH"
+      ]
+    },
+    {
+      "id": "pacific_americas",
+      "label": "Pacific coast of the Americas",
+      "tier": 2,
+      "family": "water",
+      "members": [
+        "CAN",
+        "USA",
+        "MEX",
+        "GTM",
+        "SLV",
+        "HND",
+        "NIC",
+        "CRI",
+        "PAN",
+        "COL",
+        "ECU",
+        "PER",
+        "CHL"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "landlocked_europe",
+      "label": "Landlocked countries in Europe",
+      "tier": 2,
+      "family": "geography",
+      "members": [
+        "AND",
+        "AUT",
+        "BLR",
+        "CZE",
+        "HUN",
+        "LIE",
+        "LUX",
+        "MDA",
+        "MKD",
+        "SMR",
+        "SRB",
+        "SVK",
+        "CHE",
+        "VAT"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "capital_in_name",
+      "label": "Capital's name includes the country's name",
+      "tier": 2,
+      "family": "capitals",
+      "members": [
+        "AND",
+        "DJI",
+        "GTM",
+        "KWT",
+        "LUX",
+        "MEX",
+        "MCO",
+        "PAN",
+        "SMR",
+        "VAT"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "monarchies",
+      "label": "Countries with a monarch as head of state",
+      "tier": 2,
+      "family": "politics",
+      "members": [
+        "BEL",
+        "BTN",
+        "BRN",
+        "CAN",
+        "DNK",
+        "ESP",
+        "GBR",
+        "JOR",
+        "KHM",
+        "KWT",
+        "LIE",
+        "LSO",
+        "LUX",
+        "MAR",
+        "MCO",
+        "MYS",
+        "NLD",
+        "NOR",
+        "OMN",
+        "QAT",
+        "SAU",
+        "SWE",
+        "SWZ",
+        "THA"
+      ],
+      "avoid": [
+        "AND",
+        "VAT",
+        "ARE"
+      ]
+    },
+    {
+      "id": "transcontinental",
+      "label": "Spanning two continents",
+      "tier": 2,
+      "family": "geography",
+      "members": [
+        "EGY",
+        "KAZ",
+        "RUS",
+        "TUR"
+      ],
+      "avoid": [
+        "ARM",
+        "AZE",
+        "GEO",
+        "IDN",
+        "PAN"
+      ]
+    },
+    {
+      "id": "communist",
+      "label": "Ruled by a Communist party",
+      "tier": 2,
+      "family": "politics",
+      "members": [
+        "CHN",
+        "LAO",
+        "PRK",
+        "VNM"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "buddhist",
+      "label": "Buddhist-majority countries",
+      "tier": 2,
+      "family": "culture",
+      "members": [
+        "BTN",
+        "KHM",
+        "LAO",
+        "MMR",
+        "THA"
+      ],
+      "avoid": [
+        "MNG",
+        "VNM"
+      ]
+    },
+    {
+      "id": "crescent_flags",
+      "label": "Flags with a crescent",
+      "tier": 2,
+      "family": "flags",
+      "members": [
+        "AZE",
+        "DZA",
+        "LBY",
+        "MRT",
+        "MYS",
+        "PAK",
+        "TKM",
+        "TUN",
+        "TUR",
+        "UZB"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "cross_flags",
+      "label": "Flags with a cross",
+      "tier": 2,
+      "family": "flags",
+      "members": [
+        "CHE",
+        "DNK",
+        "DOM",
+        "FIN",
+        "GBR",
+        "GEO",
+        "GRC",
+        "NOR",
+        "SWE"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "cyrillic",
+      "label": "Cyrillic is an official script",
+      "tier": 2,
+      "family": "culture",
+      "members": [
+        "BGR",
+        "BLR",
+        "KAZ",
+        "KGZ",
+        "MKD",
+        "MNG",
+        "RUS",
+        "SRB",
+        "TJK",
+        "UKR"
+      ],
+      "avoid": [
+        "MNE",
+        "BIH"
+      ]
+    },
+    {
+      "id": "europe_non_eu",
+      "label": "European countries outside the EU",
+      "tier": 2,
+      "family": "politics",
+      "members": [
+        "ALB",
+        "AND",
+        "BLR",
+        "BIH",
+        "CHE",
+        "GBR",
+        "LIE",
+        "MDA",
+        "MKD",
+        "MCO",
+        "MNE",
+        "NOR",
+        "RUS",
+        "SMR",
+        "SRB",
+        "UKR"
+      ],
+      "avoid": [
+        "TUR",
+        "VAT"
+      ]
+    },
+    {
+      "id": "brics",
+      "label": "BRICS members",
+      "tier": 2,
+      "family": "politics",
+      "members": [
+        "BRA",
+        "CHN",
+        "EGY",
+        "ETH",
+        "IND",
+        "IDN",
+        "IRN",
+        "RUS",
+        "ZAF",
+        "ARE"
+      ],
+      "avoid": [
+        "SAU"
+      ]
+    },
+    {
+      "id": "visegrad",
+      "label": "Visegrad Group",
+      "tier": 2,
+      "family": "politics",
+      "members": [
+        "CZE",
+        "HUN",
+        "POL",
+        "SVK"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "wc_winners",
+      "label": "FIFA World Cup winners",
+      "tier": 2,
+      "family": "sports",
+      "members": [
+        "ARG",
+        "BRA",
+        "DEU",
+        "ESP",
+        "FRA",
+        "ITA",
+        "URY"
+      ],
+      "avoid": [
+        "GBR"
+      ]
+    },
+    {
+      "id": "former_spanish",
+      "label": "Former Spanish colonies in the Americas",
+      "tier": 2,
+      "family": "history",
+      "members": [
+        "ARG",
+        "BOL",
+        "CHL",
+        "COL",
+        "CRI",
+        "DOM",
+        "ECU",
+        "SLV",
+        "GTM",
+        "HND",
+        "MEX",
+        "NIC",
+        "PAN",
+        "PRY",
+        "PER",
+        "URY",
+        "VEN"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "pop_150m",
+      "label": "Population above 150 million",
+      "tier": 2,
+      "family": "economy",
+      "members": [
+        "BGD",
+        "BRA",
+        "CHN",
+        "IDN",
+        "IND",
+        "NGA",
+        "PAK",
+        "USA"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "mainland_sea",
+      "label": "Mainland Southeast Asia",
+      "tier": 2,
+      "family": "regions",
+      "members": [
+        "KHM",
+        "LAO",
+        "MMR",
+        "THA",
+        "VNM"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "black_sea",
+      "label": "Black Sea coast",
+      "tier": 3,
+      "family": "water",
+      "members": [
+        "BGR",
+        "GEO",
+        "ROU",
+        "RUS",
+        "TUR",
+        "UKR"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "baltic_sea",
+      "label": "Baltic Sea coast",
+      "tier": 3,
+      "family": "water",
+      "members": [
+        "DNK",
+        "DEU",
+        "EST",
+        "FIN",
+        "LVA",
+        "LTU",
+        "POL",
+        "RUS",
+        "SWE"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "caspian",
+      "label": "Caspian Sea coast",
+      "tier": 3,
+      "family": "water",
+      "members": [
+        "AZE",
+        "IRN",
+        "KAZ",
+        "RUS",
+        "TKM"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "red_sea",
+      "label": "Red Sea coast",
+      "tier": 3,
+      "family": "water",
+      "members": [
+        "EGY",
+        "ERI",
+        "ISR",
+        "JOR",
+        "SAU",
+        "SDN",
+        "YEM"
+      ],
+      "avoid": [
+        "DJI",
+        "SOM"
+      ]
+    },
+    {
+      "id": "persian_gulf",
+      "label": "Persian Gulf coast",
+      "tier": 3,
+      "family": "water",
+      "members": [
+        "IRN",
+        "IRQ",
+        "KWT",
+        "QAT",
+        "SAU",
+        "ARE"
+      ],
+      "avoid": [
+        "OMN"
+      ]
+    },
+    {
+      "id": "north_sea",
+      "label": "North Sea coast",
+      "tier": 3,
+      "family": "water",
+      "members": [
+        "BEL",
+        "DNK",
+        "DEU",
+        "FRA",
+        "GBR",
+        "NLD",
+        "NOR"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "gulf_of_guinea",
+      "label": "Gulf of Guinea coast",
+      "tier": 3,
+      "family": "water",
+      "members": [
+        "BEN",
+        "CMR",
+        "CIV",
+        "GAB",
+        "GHA",
+        "GNQ",
+        "NGA",
+        "TGO"
+      ],
+      "avoid": [
+        "LBR",
+        "GIN",
+        "SLE",
+        "AGO",
+        "COG"
+      ]
+    },
+    {
+      "id": "landlocked_africa",
+      "label": "Landlocked countries in Africa",
+      "tier": 3,
+      "family": "geography",
+      "members": [
+        "BWA",
+        "BFA",
+        "BDI",
+        "CAF",
+        "TCD",
+        "SWZ",
+        "ETH",
+        "LSO",
+        "MWI",
+        "MLI",
+        "NER",
+        "RWA",
+        "SSD",
+        "UGA",
+        "ZMB",
+        "ZWE"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "landlocked_asia",
+      "label": "Landlocked countries in Asia",
+      "tier": 3,
+      "family": "geography",
+      "members": [
+        "AFG",
+        "ARM",
+        "BTN",
+        "KGZ",
+        "LAO",
+        "MNG",
+        "NPL",
+        "TJK",
+        "UZB"
+      ],
+      "avoid": [
+        "AZE",
+        "KAZ",
+        "TKM"
+      ]
+    },
+    {
+      "id": "equator",
+      "label": "Crossed by the equator",
+      "tier": 3,
+      "family": "geography",
+      "members": [
+        "BRA",
+        "COD",
+        "COG",
+        "COL",
+        "ECU",
+        "GAB",
+        "IDN",
+        "KEN",
+        "SOM",
+        "UGA"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "arctic_circle",
+      "label": "Crossed by the Arctic Circle",
+      "tier": 3,
+      "family": "geography",
+      "members": [
+        "CAN",
+        "FIN",
+        "NOR",
+        "RUS",
+        "SWE",
+        "USA"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "danube",
+      "label": "Danube flows through",
+      "tier": 3,
+      "family": "water",
+      "members": [
+        "AUT",
+        "BGR",
+        "DEU",
+        "HRV",
+        "HUN",
+        "MDA",
+        "ROU",
+        "SRB",
+        "SVK",
+        "UKR"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "rhine",
+      "label": "Rhine flows through or along",
+      "tier": 3,
+      "family": "water",
+      "members": [
+        "AUT",
+        "CHE",
+        "DEU",
+        "FRA",
+        "LIE",
+        "NLD"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "mekong",
+      "label": "Mekong flows through",
+      "tier": 3,
+      "family": "water",
+      "members": [
+        "CHN",
+        "KHM",
+        "LAO",
+        "MMR",
+        "THA",
+        "VNM"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "amazon_treaty",
+      "label": "Amazon Cooperation Treaty members",
+      "tier": 3,
+      "family": "water",
+      "members": [
+        "BOL",
+        "BRA",
+        "COL",
+        "ECU",
+        "GUY",
+        "PER",
+        "SUR",
+        "VEN"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "carpathians",
+      "label": "Carpathian Mountains countries",
+      "tier": 3,
+      "family": "geography",
+      "members": [
+        "CZE",
+        "HUN",
+        "POL",
+        "ROU",
+        "SRB",
+        "SVK",
+        "UKR"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "horn_of_africa",
+      "label": "Horn of Africa",
+      "tier": 3,
+      "family": "regions",
+      "members": [
+        "DJI",
+        "ERI",
+        "ETH",
+        "SOM"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "southern_africa",
+      "label": "Southern Africa (UN subregion)",
+      "tier": 3,
+      "family": "regions",
+      "members": [
+        "BWA",
+        "LSO",
+        "NAM",
+        "SWZ",
+        "ZAF"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "central_africa",
+      "label": "Middle Africa (UN subregion)",
+      "tier": 4,
+      "family": "regions",
+      "members": [
+        "AGO",
+        "CMR",
+        "CAF",
+        "TCD",
+        "COG",
+        "COD",
+        "GNQ",
+        "GAB"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "sahel",
+      "label": "Former G5 Sahel members",
+      "tier": 4,
+      "family": "regions",
+      "members": [
+        "BFA",
+        "TCD",
+        "MLI",
+        "MRT",
+        "NER"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "former_british_africa",
+      "label": "Former British colonies or protectorates in Africa",
+      "tier": 3,
+      "family": "history",
+      "members": [
+        "BWA",
+        "GMB",
+        "GHA",
+        "KEN",
+        "LSO",
+        "MWI",
+        "NGA",
+        "SLE",
+        "SWZ",
+        "TZA",
+        "UGA",
+        "ZMB",
+        "ZWE",
+        "ZAF"
+      ],
+      "avoid": [
+        "SDN",
+        "SSD",
+        "NAM",
+        "SOM",
+        "EGY"
+      ]
+    },
+    {
+      "id": "former_french_africa",
+      "label": "Former French colonies or protectorates in Africa",
+      "tier": 3,
+      "family": "history",
+      "members": [
+        "BEN",
+        "BFA",
+        "CMR",
+        "CAF",
+        "TCD",
+        "COG",
+        "CIV",
+        "DJI",
+        "GAB",
+        "GIN",
+        "MLI",
+        "MRT",
+        "NER",
+        "SEN",
+        "TGO",
+        "DZA",
+        "MAR",
+        "TUN"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "former_portuguese",
+      "label": "Former Portuguese colonies",
+      "tier": 3,
+      "family": "history",
+      "members": [
+        "AGO",
+        "BRA",
+        "GNB",
+        "MOZ",
+        "TLS"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "drive_left",
+      "label": "Drive on the left",
+      "tier": 3,
+      "family": "culture",
+      "members": [
+        "BGD",
+        "BTN",
+        "BWA",
+        "BRN",
+        "GBR",
+        "GUY",
+        "IDN",
+        "IND",
+        "IRL",
+        "KEN",
+        "LSO",
+        "MWI",
+        "MYS",
+        "MOZ",
+        "NAM",
+        "NPL",
+        "PAK",
+        "SUR",
+        "SWZ",
+        "TZA",
+        "THA",
+        "TLS",
+        "UGA",
+        "ZAF",
+        "ZMB",
+        "ZWE"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "vertical_tricolor",
+      "label": "Vertical tricolor flags",
+      "tier": 3,
+      "family": "flags",
+      "members": [
+        "AND",
+        "BEL",
+        "CMR",
+        "CIV",
+        "FRA",
+        "GIN",
+        "IRL",
+        "ITA",
+        "MDA",
+        "MEX",
+        "MLI",
+        "NGA",
+        "PER",
+        "ROU",
+        "SEN",
+        "TCD"
+      ],
+      "avoid": [
+        "GTM",
+        "AFG"
+      ]
+    },
+    {
+      "id": "sun_flags",
+      "label": "Flags with a sun",
+      "tier": 3,
+      "family": "flags",
+      "members": [
+        "ARG",
+        "KAZ",
+        "KGZ",
+        "MKD",
+        "MWI",
+        "NAM",
+        "NPL",
+        "RWA",
+        "URY"
+      ],
+      "avoid": [
+        "NER",
+        "BGD"
+      ]
+    },
+    {
+      "id": "pan_arab_flags",
+      "label": "Flags in Pan-Arab colors",
+      "tier": 3,
+      "family": "flags",
+      "members": [
+        "ARE",
+        "EGY",
+        "IRQ",
+        "JOR",
+        "KWT",
+        "LBY",
+        "SDN",
+        "SYR",
+        "YEM"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "pan_african_flags",
+      "label": "Flags in Pan-African colors",
+      "tier": 3,
+      "family": "flags",
+      "members": [
+        "BEN",
+        "BFA",
+        "CMR",
+        "COG",
+        "ETH",
+        "GHA",
+        "GIN",
+        "GNB",
+        "MLI",
+        "SEN",
+        "TGO"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "one_neighbor",
+      "label": "Only one land neighbor",
+      "tier": 3,
+      "family": "geography",
+      "members": [
+        "PRT",
+        "IRL",
+        "KOR",
+        "LSO",
+        "GMB",
+        "QAT",
+        "BRN",
+        "TLS",
+        "HTI",
+        "DOM",
+        "MCO",
+        "SMR",
+        "VAT"
+      ],
+      "avoid": [
+        "CAN",
+        "DNK",
+        "GBR",
+        "MAR"
+      ]
+    },
+    {
+      "id": "sahara",
+      "label": "Sahara Desert countries",
+      "tier": 3,
+      "family": "geography",
+      "members": [
+        "DZA",
+        "TCD",
+        "EGY",
+        "LBY",
+        "MLI",
+        "MRT",
+        "NER",
+        "SDN",
+        "TUN",
+        "MAR"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "south_of_equator",
+      "label": "Entirely south of the equator",
+      "tier": 3,
+      "family": "geography",
+      "members": [
+        "AGO",
+        "ARG",
+        "BDI",
+        "BWA",
+        "BOL",
+        "CHL",
+        "LSO",
+        "MWI",
+        "MOZ",
+        "NAM",
+        "PRY",
+        "PER",
+        "RWA",
+        "SWZ",
+        "TZA",
+        "TLS",
+        "URY",
+        "ZAF",
+        "ZMB",
+        "ZWE"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "capital_not_largest",
+      "label": "Capital is not the largest city",
+      "tier": 3,
+      "family": "capitals",
+      "members": [
+        "BRA",
+        "TUR",
+        "CHE",
+        "USA",
+        "CAN",
+        "PAK",
+        "NGA",
+        "TZA",
+        "CIV",
+        "MMR",
+        "BLZ",
+        "MAR",
+        "VNM",
+        "ECU",
+        "KAZ",
+        "BDI",
+        "BEN"
+      ],
+      "avoid": [
+        "CMR",
+        "ZAF",
+        "BOL"
+      ]
+    },
+    {
+      "id": "eastern_orthodox",
+      "label": "Eastern Orthodox majority",
+      "tier": 3,
+      "family": "culture",
+      "members": [
+        "BLR",
+        "BGR",
+        "GEO",
+        "GRC",
+        "MDA",
+        "MKD",
+        "MNE",
+        "ROU",
+        "RUS",
+        "SRB",
+        "UKR"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "euro_non_eu",
+      "label": "Use the euro but are not in the EU",
+      "tier": 3,
+      "family": "economy",
+      "members": [
+        "AND",
+        "MCO",
+        "MNE",
+        "SMR",
+        "VAT"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "founding_six",
+      "label": "Founding members of the European Community",
+      "tier": 3,
+      "family": "history",
+      "members": [
+        "BEL",
+        "FRA",
+        "DEU",
+        "ITA",
+        "LUX",
+        "NLD"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "worldcup_hosts",
+      "label": "FIFA World Cup hosts since 1990",
+      "tier": 3,
+      "family": "sports",
+      "members": [
+        "BRA",
+        "CAN",
+        "DEU",
+        "FRA",
+        "ITA",
+        "KOR",
+        "MEX",
+        "QAT",
+        "RUS",
+        "USA",
+        "ZAF"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "olympic_hosts",
+      "label": "Summer Olympics hosts, 2000 to 2028",
+      "tier": 3,
+      "family": "sports",
+      "members": [
+        "BRA",
+        "CHN",
+        "FRA",
+        "GBR",
+        "GRC",
+        "USA"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "levant",
+      "label": "Levant",
+      "tier": 3,
+      "family": "regions",
+      "members": [
+        "ISR",
+        "JOR",
+        "LBN",
+        "SYR"
+      ],
+      "avoid": [
+        "TUR",
+        "IRQ",
+        "EGY"
+      ]
+    },
+    {
+      "id": "caucasus",
+      "label": "Caucasus region",
+      "tier": 3,
+      "family": "regions",
+      "members": [
+        "ARM",
+        "AZE",
+        "GEO",
+        "RUS"
+      ],
+      "avoid": [
+        "TUR",
+        "IRN"
+      ]
+    },
+    {
+      "id": "borders_nine_plus",
+      "label": "Borders nine or more countries",
+      "tier": 3,
+      "family": "geography",
+      "members": [
+        "BRA",
+        "CHN",
+        "COD",
+        "DEU",
+        "RUS"
+      ],
+      "avoid": [
+        "FRA"
+      ]
+    },
+    {
+      "id": "tropic_cancer",
+      "label": "Crossed by the Tropic of Cancer",
+      "tier": 4,
+      "family": "geography",
+      "members": [
+        "BGD",
+        "CHN",
+        "DZA",
+        "EGY",
+        "IND",
+        "LBY",
+        "MEX",
+        "MLI",
+        "MMR",
+        "MRT",
+        "NER",
+        "OMN",
+        "SAU",
+        "TCD",
+        "ARE"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "tropic_capricorn",
+      "label": "Crossed by the Tropic of Capricorn",
+      "tier": 4,
+      "family": "geography",
+      "members": [
+        "ARG",
+        "BRA",
+        "BWA",
+        "CHL",
+        "MOZ",
+        "NAM",
+        "PRY",
+        "ZAF"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "prime_meridian",
+      "label": "Crossed by the Prime Meridian",
+      "tier": 4,
+      "family": "geography",
+      "members": [
+        "DZA",
+        "BFA",
+        "ESP",
+        "FRA",
+        "GBR",
+        "GHA",
+        "MLI",
+        "TGO"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "nile_basin",
+      "label": "Nile river basin",
+      "tier": 4,
+      "family": "water",
+      "members": [
+        "BDI",
+        "COD",
+        "EGY",
+        "ERI",
+        "ETH",
+        "KEN",
+        "RWA",
+        "SSD",
+        "SDN",
+        "TZA",
+        "UGA"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "niger_basin",
+      "label": "Niger river basin",
+      "tier": 4,
+      "family": "water",
+      "members": [
+        "BEN",
+        "BFA",
+        "CMR",
+        "TCD",
+        "CIV",
+        "GIN",
+        "MLI",
+        "NER",
+        "NGA"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "zambezi_basin",
+      "label": "Zambezi river basin",
+      "tier": 4,
+      "family": "water",
+      "members": [
+        "AGO",
+        "BWA",
+        "MWI",
+        "MOZ",
+        "NAM",
+        "TZA",
+        "ZMB",
+        "ZWE"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "ganges_brahmaputra",
+      "label": "Ganges-Brahmaputra basin",
+      "tier": 4,
+      "family": "water",
+      "members": [
+        "BGD",
+        "BTN",
+        "CHN",
+        "IND",
+        "NPL"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "lake_tanganyika",
+      "label": "Lake Tanganyika shores",
+      "tier": 4,
+      "family": "water",
+      "members": [
+        "BDI",
+        "COD",
+        "TZA",
+        "ZMB"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "lake_chad",
+      "label": "Lake Chad shores",
+      "tier": 4,
+      "family": "water",
+      "members": [
+        "CMR",
+        "TCD",
+        "NER",
+        "NGA"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "former_german_africa",
+      "label": "Former German colonies in Africa",
+      "tier": 4,
+      "family": "history",
+      "members": [
+        "BDI",
+        "CMR",
+        "NAM",
+        "RWA",
+        "TGO",
+        "TZA"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "flags_bird",
+      "label": "Flags featuring a bird",
+      "tier": 4,
+      "family": "flags",
+      "members": [
+        "ALB",
+        "ECU",
+        "EGY",
+        "KAZ",
+        "MDA",
+        "MEX",
+        "MNE",
+        "SRB",
+        "UGA",
+        "ZMB",
+        "ZWE"
+      ],
+      "avoid": [
+        "BOL"
+      ]
+    },
+    {
+      "id": "cocoa",
+      "label": "Leading cocoa producers",
+      "tier": 4,
+      "family": "economy",
+      "members": [
+        "BRA",
+        "CMR",
+        "CIV",
+        "ECU",
+        "GHA",
+        "IDN",
+        "NGA"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "democratic_names",
+      "label": "'Democratic' in the official name",
+      "tier": 4,
+      "family": "names",
+      "members": [
+        "COD",
+        "DZA",
+        "ETH",
+        "LAO",
+        "NPL",
+        "PRK",
+        "TLS"
+      ],
+      "avoid": []
+    },
+    {
+      "id": "relocated_capitals",
+      "label": "Purpose-built or relocated capitals",
+      "tier": 4,
+      "family": "capitals",
+      "members": [
+        "BDI",
+        "BRA",
+        "CIV",
+        "KAZ",
+        "MMR",
+        "NGA",
+        "TZA"
+      ],
+      "avoid": [
+        "IDN"
+      ]
+    }
+  ]
+}

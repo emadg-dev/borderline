@@ -50,6 +50,7 @@ import {
   type OddOneOutPuzzle,
 } from './modes/odd_one_out';
 import {PAIRS_MODE, type PairsPuzzle} from './modes/pairs';
+import {QUARTETS_MODE, createQuartetsDailyShare, type QuartetsPuzzle} from './modes/quartets';
 import {
   type BorderlineStats,
   type DailyResult,
@@ -77,6 +78,7 @@ import {LocateView} from './ui/modes/locate/LocateView';
 import {NeighborsView} from './ui/modes/neighbors/NeighborsView';
 import {OddOneOutView} from './ui/modes/odd_one_out/OddOneOutView';
 import {PairsView} from './ui/modes/pairs/PairsView';
+import {QuartetsView} from './ui/modes/quartets/QuartetsView';
 import {ResultsScreen} from './ui/shared/ResultsScreen';
 
 const SETUP_STORAGE_KEY = 'borderline:setup:v1';
@@ -261,6 +263,7 @@ export default function App() {
   const [growPuzzle, setGrowPuzzle] = useState<GrowPuzzle | null>(null);
   const [locatePuzzle, setLocatePuzzle] = useState<LocatePuzzle | null>(null);
   const [pairsPuzzle, setPairsPuzzle] = useState<PairsPuzzle | null>(null);
+  const [quartetsPuzzle, setQuartetsPuzzle] = useState<QuartetsPuzzle | null>(null);
   const [modeIsNewBest, setModeIsNewBest] = useState(false);
 
   const [selectedTile, setSelectedTile] = useState<Tile | null>(null);
@@ -349,14 +352,16 @@ export default function App() {
             ? growPuzzle
               ? growPuzzle.ruleId
               : setupConfig.ruleId
-            : activeModeId === 'locate' || activeModeId === 'pairs'
+            : activeModeId === 'locate' || activeModeId === 'pairs' || activeModeId === 'quartets'
               ? 'none'
               : game
                 ? game.ruleId
                 : setupConfig.ruleId;
 
   const activeContinents =
-    activeModeId === 'chain' && chainPuzzle
+    activeModeId === 'quartets'
+      ? CONTINENTS.filter((c) => c !== 'Oceania')
+      : activeModeId === 'chain' && chainPuzzle
       ? chainPuzzle.selectedContinents
       : activeModeId === 'odd_one_out' && oddOneOutPuzzle
         ? oddOneOutPuzzle.selectedContinents
@@ -401,6 +406,7 @@ export default function App() {
       totalActions: number;
       didYouKnow: string;
       detailLine?: string;
+      shareText?: string;
     }) => {
       if (recordedRunIdsRef.current.has(params.runId)) return;
       recordedRunIdsRef.current.add(params.runId);
@@ -429,6 +435,7 @@ export default function App() {
           mistakesAllowed: params.mistakesAllowed,
           didYouKnow: params.didYouKnow,
           detailLine: params.detailLine,
+          shareText: params.shareText,
           completedAt: Date.now(),
         };
         writeDailyResult(entry);
@@ -616,6 +623,27 @@ export default function App() {
   }, [locatePuzzle, bestScore, bestKey, activeRunId, recordCompletedRun]);
 
   useEffect(() => {
+    if (!quartetsPuzzle) return;
+    if (quartetsPuzzle.status !== 'playing' && quartetsPuzzle.score > bestScore) {
+      setBestScore(quartetsPuzzle.score);
+      writeBestScore(bestKey, quartetsPuzzle.score);
+      setModeIsNewBest(true);
+    }
+    if (quartetsPuzzle.status !== 'playing') {
+      const solved = quartetsPuzzle.solvedGroupIds.length;
+      recordCompletedRun({
+        runId: activeRunId, modeId: 'quartets', ruleId: null,
+        won: quartetsPuzzle.status === 'won', score: quartetsPuzzle.score,
+        mistakesUsed: quartetsPuzzle.mistakesUsed, mistakesAllowed: quartetsPuzzle.mistakesAllowed,
+        correctActions: solved, totalActions: quartetsPuzzle.attempts,
+        didYouKnow: 'You found connections between countries from around the world.',
+        detailLine: `${solved}/4 groups`,
+        shareText: isDailyRun ? createQuartetsDailyShare(quartetsPuzzle) : undefined,
+      });
+    }
+  }, [quartetsPuzzle, bestScore, bestKey, activeRunId, recordCompletedRun]);
+
+  useEffect(() => {
     if (!pairsPuzzle) return;
     if (pairsPuzzle.status !== 'playing' && pairsPuzzle.score > bestScore) {
       setBestScore(pairsPuzzle.score);
@@ -711,12 +739,12 @@ export default function App() {
       setPairsPuzzle((prev) => {
         if (!prev || prev.status !== 'playing') return prev;
         const out = isOutOfLives(prev.mistakesUsed, next.mistakesAllowed);
-        return {
-          ...prev,
-          cardFace: next.pairsCardFace,
-          mistakesAllowed: next.mistakesAllowed,
-          status: out ? 'lost' : prev.status,
-        };
+        return {...prev, cardFace: next.pairsCardFace, mistakesAllowed: next.mistakesAllowed, status: out ? 'lost' : prev.status};
+      });
+      setQuartetsPuzzle((prev) => {
+        if (!prev || prev.status !== 'playing') return prev;
+        const out = isOutOfLives(prev.mistakesUsed, next.mistakesAllowed);
+        return {...prev, mistakesAllowed: next.mistakesAllowed, status: out ? 'lost' : prev.status};
       });
     },
     [isDailyRun]
@@ -741,11 +769,11 @@ export default function App() {
       setActiveModeId(config.modeId);
       setPreviewModeId(config.modeId);
 
-      const effectiveExcluded = effectiveIsDaily ? [] : excludedCountryIds;
+      const effectiveExcluded = effectiveIsDaily || config.modeId === 'quartets' ? [] : excludedCountryIds;
       const excludedSet = new Set(effectiveExcluded);
-      const allowedCountryIds = atlas.matchedCountryIds.filter(
-        (id) => !excludedSet.has(id)
-      );
+      const allowedCountryIds = config.modeId === 'quartets'
+        ? atlas.matchedCountryIds
+        : atlas.matchedCountryIds.filter((id) => !excludedSet.has(id));
 
       setSelectedTile(null);
       setSettingsOpen(false);
@@ -768,6 +796,7 @@ export default function App() {
           ? 'land_border'
           : config.ruleId);
 
+      setQuartetsPuzzle(null);
       if (config.modeId === 'chain') {
         const validated = createValidatedPuzzle(
           CHAIN_MODE,
@@ -905,6 +934,20 @@ export default function App() {
         return;
       }
 
+      if (config.modeId === 'quartets') {
+        const validated = createValidatedPuzzle(QUARTETS_MODE, dailyModeConfig ?? {
+          selectedContinents: CONTINENTS.filter((c) => c !== 'Oceania'),
+          ruleId: 'land_border', ruleSettings: config.ruleSettings,
+          allowedCountryIds: atlas.matchedCountryIds, excludedCountryIds: [],
+          mistakesAllowed: userSettings.mistakesAllowed, difficulty: 'medium', seed: seedForRun,
+        }, seedForRun, 1);
+        setGame(null); setChainPuzzle(null); setOddOneOutPuzzle(null);
+        setNeighborsPuzzle(null); setGrowPuzzle(null); setLocatePuzzle(null); setPairsPuzzle(null);
+        setQuartetsPuzzle(validated.puzzle);
+        setScreen('playing');
+        return;
+      }
+
       if (config.modeId === 'pairs') {
         const validated = createValidatedPuzzle(
           PAIRS_MODE,
@@ -938,6 +981,7 @@ export default function App() {
       setGrowPuzzle(null);
       setLocatePuzzle(null);
       setPairsPuzzle(null);
+      setQuartetsPuzzle(null);
       setGame(
         createInitialGameState({
           ruleId: config.ruleId,
@@ -1009,6 +1053,7 @@ export default function App() {
     setGrowPuzzle(null);
     setLocatePuzzle(null);
     setPairsPuzzle(null);
+    setQuartetsPuzzle(null);
     setIsDailyRun(false);
     setDailyShareText(undefined);
   }, []);
@@ -1193,7 +1238,8 @@ export default function App() {
       !neighborsPuzzle &&
       !growPuzzle &&
       !locatePuzzle &&
-      !pairsPuzzle)
+      !pairsPuzzle &&
+      !quartetsPuzzle)
   ) {
     return (
       <>
@@ -1602,6 +1648,15 @@ export default function App() {
         />
       </>
     );
+  }
+
+  if (activeModeId === 'quartets' && quartetsPuzzle) {
+    return <>
+      <QuartetsView puzzle={quartetsPuzzle} bestScore={bestScore} isNewBest={modeIsNewBest} isDaily={isDailyRun} dailyShareText={dailyShareText} onUpdatePuzzle={setQuartetsPuzzle} onOpenSettings={() => setSettingsOpen(true)} onRestart={() => quartetsPuzzle.status === 'playing' ? setConfirmRestartOpen(true) : isDailyRun ? startGameWithConfig(setupConfig, [], undefined, true) : handleNewGame()} onChangeMode={() => quartetsPuzzle.status === 'playing' ? setConfirmSetupOpen(true) : handleReturnToSetup()} />
+      <SettingsSheet open={settingsOpen} modeId="quartets" settings={userSettings} seed={quartetsPuzzle.seed} onChange={handleSettingsChange} onRestart={isDailyRun ? undefined : () => {setSettingsOpen(false);setConfirmRestartOpen(true);}} onChangeSetup={() => {setSettingsOpen(false);setConfirmSetupOpen(true);}} onClose={() => setSettingsOpen(false)} />
+      <ConfirmDialog open={confirmRestartOpen} title="Start a new puzzle?" description="Your current guesses and progress will be reset." primaryLabel="New puzzle" secondaryLabel="Cancel" onPrimary={() => isDailyRun ? startGameWithConfig(setupConfig, [], undefined, true) : handleNewGame()} onSecondary={() => setConfirmRestartOpen(false)} onClose={() => setConfirmRestartOpen(false)} />
+      <ConfirmDialog open={confirmSetupOpen} title="Return to setup?" description="Leave this puzzle to change game mode." primaryLabel="Change setup" secondaryLabel="Cancel" onPrimary={handleReturnToSetup} onSecondary={() => setConfirmSetupOpen(false)} onClose={() => setConfirmSetupOpen(false)} />
+    </>;
   }
 
   if (activeModeId === 'pairs' && pairsPuzzle && atlas) {

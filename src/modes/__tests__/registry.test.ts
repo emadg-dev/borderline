@@ -117,6 +117,14 @@ describe('mode registry, lives, and validation', () => {
       hintStyle: 'none',
       daily: true,
     });
+    expect(getModeById('quartets')?.capabilities).toEqual({
+      ruleSelection: 'none',
+      lives: true,
+      undo: 'none',
+      usesMergeSettings: false,
+      hintStyle: 'none',
+      daily: true,
+    });
   });
 
   it('regenerates with the next seed when puzzle validation fails', () => {
@@ -246,8 +254,8 @@ describe('mode registry, lives, and validation', () => {
     });
     expect(MODE_HINTS.growGoals).toEqual([6, 8, 12]);
 
-    // Oceania alone is disabled in every mode
-    for (const mode of MODES) {
+    // Oceania alone is disabled in every mode that uses continent selection.
+    for (const mode of MODES.filter((item) => item.id !== 'quartets')) {
       const res = validateModePool(mode.id, {
         ...BASE_CONFIG,
         selectedContinents: ['Oceania'],
@@ -276,6 +284,7 @@ describe('mode registry, lives, and validation', () => {
     expect(validateModePool('locate', BASE_CONFIG).ok).toBe(true);
     expect(validateModePool('grow', {...BASE_CONFIG, growGoal: 6}).ok).toBe(true);
     expect(validateModePool('pairs', BASE_CONFIG).ok).toBe(true);
+    expect(validateModePool('quartets', {...BASE_CONFIG, selectedContinents: ['Oceania'], excludedCountryIds: COUNTRIES.map((country) => country.id)}).ok).toBe(true);
     expect(
       validateModePool('odd_one_out', {
         ...BASE_CONFIG,

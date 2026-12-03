@@ -19,7 +19,8 @@ export type ModeGlyphId =
   | 'neighbors'
   | 'grow'
   | 'locate'
-  | 'pairs';
+  | 'pairs'
+  | 'quartets';
 
 export interface ModeCapabilities {
   ruleSelection: 'none' | 'single' | 'multi';

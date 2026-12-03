@@ -9,6 +9,18 @@
   --border: #E3DED5;
   --accent: #5E7FA3;
   --accent-text: #FBF9F5;
+  --quartets-tier-1-bg: #F7E8A6;
+  --quartets-tier-1-border: #D8BD58;
+  --quartets-tier-1-text: #514317;
+  --quartets-tier-2-bg: #D9EBCB;
+  --quartets-tier-2-border: #91B477;
+  --quartets-tier-2-text: #294323;
+  --quartets-tier-3-bg: #D5E5F4;
+  --quartets-tier-3-border: #85A9CC;
+  --quartets-tier-3-text: #233F5B;
+  --quartets-tier-4-bg: #E8DDF2;
+  --quartets-tier-4-border: #B39ACD;
+  --quartets-tier-4-text: #49365D;
 
   --tile-bg: #ECE7DD;
   --map-shape: #A9BBD0;
@@ -50,6 +62,18 @@
   --state-wrong: #A66666;
   --brand-mark-a: #8FADD1;
   --brand-mark-b: #55677D;
+  --quartets-tier-1-bg: #51451F;
+  --quartets-tier-1-border: #8C7836;
+  --quartets-tier-1-text: #F8E9AC;
+  --quartets-tier-2-bg: #29412B;
+  --quartets-tier-2-border: #5D8056;
+  --quartets-tier-2-text: #DCEFD1;
+  --quartets-tier-3-bg: #23394F;
+  --quartets-tier-3-border: #567B9F;
+  --quartets-tier-3-text: #D8E9F8;
+  --quartets-tier-4-bg: #3F304F;
+  --quartets-tier-4-border: #765E91;
+  --quartets-tier-4-text: #EBDDF7;
 }
 
 :root[data-motion="reduced"] {

@@ -129,7 +129,8 @@ export type ModeId =
   | 'neighbors'
   | 'grow'
   | 'locate'
-  | 'pairs';
+  | 'pairs'
+  | 'quartets';
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export type MistakesLimit = 1 | 3 | 5 | 'unlimited';

@@ -71,6 +71,14 @@ export const ModeGlyph: React.FC<ModeGlyphProps> = ({glyph, className}) => {
           <rect x="13" y="9" width="7" height="10" rx="1.5" />
         </>
       )}
+      {glyph === 'quartets' && (
+        <>
+          <rect x="3" y="3" width="8" height="8" rx="1.5" />
+          <rect x="13" y="3" width="8" height="8" rx="1.5" />
+          <rect x="3" y="13" width="8" height="8" rx="1.5" />
+          <rect x="13" y="13" width="8" height="8" rx="1.5" />
+        </>
+      )}
     </svg>
   );
 };

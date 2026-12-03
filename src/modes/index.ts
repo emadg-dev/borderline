@@ -9,6 +9,7 @@ import {MERGE_MODE} from './merge';
 import {NEIGHBORS_MODE} from './neighbors';
 import {ODD_ONE_OUT_MODE} from './odd_one_out';
 import {PAIRS_MODE} from './pairs';
+import {QUARTETS_MODE} from './quartets';
 import {createSeededRng, getUtcDailySeed} from './rng';
 import type {
   BasePuzzle,
@@ -26,6 +27,7 @@ export const MODES: readonly ModeDefinition<any, any>[] = [
   GROW_MODE,
   LOCATE_MODE,
   PAIRS_MODE,
+  QUARTETS_MODE,
 ];
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

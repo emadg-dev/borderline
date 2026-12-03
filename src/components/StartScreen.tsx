@@ -225,7 +225,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
       });
     });
   }, [modeId, caps.ruleSelection, motionMode, tokens, animate, finishAll]);
-  const effectiveContinents = selectedContinents;
+  const effectiveContinents = modeId === 'quartets' ? CONTINENTS.filter((c) => c !== 'Oceania') : selectedContinents;
   const availableRules = useMemo(
     () => RULE_ORDER.filter((id) => !(caps.excludedRules ?? []).includes(id)),
     [caps.excludedRules]
@@ -470,7 +470,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Borderline</h1>
             <p className="text-sm mt-1" style={{color: 'var(--text-muted)'}}>
-              Slide and merge countries that share a geographic or cultural link.
+              {modeId === 'quartets' ? activeMode.description : 'Slide and merge countries that share a geographic or cultural link.'}
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -565,7 +565,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
           </section>
 
           {/* Continents */}
-          <section aria-labelledby="continents-heading">
+          {modeId !== 'quartets' && <section aria-labelledby="continents-heading">
             <div className="flex items-baseline justify-between mb-2.5">
               <h2 id="continents-heading" className="text-sm font-semibold">
                 Continents
@@ -596,7 +596,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               }}
             />
 
-           </section>
+           </section>}
 
           {/* Rules (single or multi-select when declared by mode capabilities) */}
           {caps.ruleSelection !== 'none' && (
@@ -1020,7 +1020,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 
             {caps.lives && (
               <>
-                <div>
+                {modeId !== 'quartets' && <div>
                   <h2 className="text-sm font-semibold mb-2">Difficulty</h2>
                   <div className="grid grid-cols-3 gap-1.5">
                     {DIFFICULTY_OPTIONS.map((opt) => {
@@ -1049,7 +1049,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                       );
                     })}
                   </div>
-                </div>
+                </div>}
 
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
