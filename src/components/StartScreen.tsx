@@ -35,6 +35,7 @@ import {ContinentMapSelector} from './ContinentMapSelector';
 import {CalendarIcon, SettingsIcon, StatsIcon} from './Icons';
 import {InfoButton} from './InfoButton';
 import {InfoPopup} from './InfoPopup';
+import {AccountAccess} from './AccountAccess';
 
 export interface GameSetupConfig {
   modeId: ModeId;
@@ -480,6 +481,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
+            <AccountAccess />
             <button
               type="button"
               onClick={onOpenStats}

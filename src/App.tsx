@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {ConfirmDialog} from './components/ConfirmDialog';
+import {queueCompletedRun} from './account/sync';
 import {BrandHomeButton} from './brand/BrandMark';
 import {CountryFlag} from './components/CountryFlag';
 import {GameBoard} from './components/GameBoard';
@@ -421,6 +422,15 @@ export default function App() {
         totalActions: params.totalActions,
       });
       setStats(nextStats);
+      queueCompletedRun({
+        modeId: params.modeId,
+        ruleId: params.ruleId,
+        won: params.won,
+        score: params.score,
+        mistakesUsed: params.mistakesUsed,
+        correctActions: params.correctActions,
+        totalActions: params.totalActions,
+      });
 
       if (isDailyRun && getModeById(params.modeId)?.capabilities.daily) {
         const modeDef = getModeById(params.modeId);

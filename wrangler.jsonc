@@ -1,9 +1,19 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "borderline",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-02",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "borderline-db",
+      "database_id": "01220bdb-27b8-46e0-87cb-ee529087bd77",
+      "migrations_dir": "migrations"
+    }
+  ]
 }

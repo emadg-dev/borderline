@@ -5,17 +5,23 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
+    "dev:worker": "wrangler dev --port 8787",
     "build": "vite build",
     "preview": "vite preview",
+    "db:migrate:local": "wrangler d1 migrations apply borderline-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply borderline-db --remote",
+    "deploy": "npm run build && wrangler deploy",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test": "vitest run",
+    "test:account": "node scripts/account-smoke-test.mjs",
     "prebuild": "node scripts/build-flags.mjs && node build-maps.mjs ./public/assets/aistudio/borderline_data_85bf8817.json ./public/data/country-shapes.json",
     "build:maps": "node build-maps.mjs ./public/assets/aistudio/borderline_data_85bf8817.json ./public/data/country-shapes.json",
     "build:icons": "node scripts/build-icons.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
+    "@noble/hashes": "^2.4.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/d3-geo": "^3.1.1",
     "@types/topojson-client": "^3.1.5",
@@ -43,7 +49,8 @@
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2",
-    "world-atlas": "^2.0.2"
+    "world-atlas": "^2.0.2",
+    "wrangler": "^4.170.0"
   },
   "allowScripts": {
     "esbuild@0.25.12": true,
