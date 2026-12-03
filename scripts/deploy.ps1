@@ -1,6 +1,10 @@
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot\..
 
+# Pin Wrangler independently so deployment does not rewrite or replace a
+# node_modules tree that may be in use by the local development servers.
+$Wrangler = @('--yes', 'wrangler@4.170.0')
+
 function Invoke-Step {
     param(
         [Parameter(Mandatory = $true)][string]$Label,
@@ -36,12 +40,18 @@ try {
         }
     }
 
-    Invoke-Step -Label 'Checking Cloudflare authentication' -Command 'npx.cmd' -Arguments @('wrangler', 'whoami')
-    Invoke-Step -Label 'Installing locked dependencies' -Command 'npm.cmd' -Arguments @('ci')
-    Invoke-Step -Label 'Applying remote D1 migrations' -Command 'npx.cmd' -Arguments @('wrangler', 'd1', 'migrations', 'apply', [string]$config.d1_databases[0].database_name, '--remote')
+    Invoke-Step -Label 'Checking Cloudflare authentication' -Command 'npx.cmd' -Arguments ($Wrangler + @('whoami'))
+
+    if (-not (Test-Path '.\node_modules\.bin\vite.cmd')) {
+        Invoke-Step -Label 'Installing locked project dependencies' -Command 'npm.cmd' -Arguments @('ci')
+    } else {
+        Write-Host 'Using the existing project dependencies; no node_modules replacement needed.'
+    }
+
+    Invoke-Step -Label 'Applying remote D1 migrations' -Command 'npx.cmd' -Arguments ($Wrangler + @('d1', 'migrations', 'apply', [string]$config.d1_databases[0].database_name, '--remote'))
     Invoke-Step -Label 'Building application' -Command 'npm.cmd' -Arguments @('run', 'build')
-    Invoke-Step -Label 'Deploying Worker' -Command 'npx.cmd' -Arguments @('wrangler', 'deploy')
-    Invoke-Step -Label 'Deploying Cloudflare Pages' -Command 'npx.cmd' -Arguments @('wrangler', 'pages', 'deploy', '.\dist', '--project-name=borderline', '--branch=main')
+    Invoke-Step -Label 'Deploying Worker' -Command 'npx.cmd' -Arguments ($Wrangler + @('deploy'))
+    Invoke-Step -Label 'Deploying Cloudflare Pages' -Command 'npx.cmd' -Arguments ($Wrangler + @('pages', 'deploy', '.\dist', '--project-name=borderline', '--branch=main'))
 
     Write-Host ""
     Write-Host 'Deployment completed successfully.' -ForegroundColor Green
