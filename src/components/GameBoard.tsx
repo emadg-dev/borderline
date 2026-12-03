@@ -292,8 +292,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({
 
   return (
     <div
-      role="grid"
-      aria-label="Borderline 4 by 4 country puzzle board"
+      role="group"
+      aria-label="Merge game board"
       className="w-full max-w-[480px] aspect-square p-2.5 sm:p-3 border touch-none select-none"
       style={{
         backgroundColor: 'var(--surface)',
@@ -301,7 +301,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
         borderRadius: 'var(--radius)',
       }}
     >
-      <div className="grid grid-cols-4 grid-rows-4 gap-2 sm:gap-2.5 w-full h-full">
+      <div role="grid" aria-label="4 by 4 country puzzle board" className="grid grid-cols-4 grid-rows-4 gap-2 sm:gap-2.5 w-full h-full">
         {board.map((row, rowIndex) =>
           row.map((tile, colIndex) => (
             <div

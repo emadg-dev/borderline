@@ -153,7 +153,7 @@ export const LocateMap: React.FC<LocateMapProps> = ({
             onClick={() => adjustZoom(-0.75)}
             disabled={zoom <= 1}
             aria-label="Zoom out map"
-            className="min-w-[36px] min-h-[36px] border text-xs font-semibold disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="min-w-[44px] min-h-[44px] border text-sm font-semibold disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2"
             style={{
               backgroundColor: 'var(--surface)',
               borderColor: 'var(--border)',
@@ -168,7 +168,7 @@ export const LocateMap: React.FC<LocateMapProps> = ({
             onClick={() => adjustZoom(0.75)}
             disabled={zoom >= 12}
             aria-label="Zoom in map"
-            className="min-w-[36px] min-h-[36px] border text-xs font-semibold disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="min-w-[44px] min-h-[44px] border text-sm font-semibold disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2"
             style={{
               backgroundColor: 'var(--surface)',
               borderColor: 'var(--border)',
@@ -183,7 +183,7 @@ export const LocateMap: React.FC<LocateMapProps> = ({
               type="button"
               onClick={resetView}
               aria-label="Reset map zoom"
-              className="min-h-[36px] px-2 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="min-h-[44px] px-3 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
               style={{
                 backgroundColor: 'var(--surface)',
                 borderColor: 'var(--border)',

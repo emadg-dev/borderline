@@ -469,7 +469,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
       className="min-h-dvh flex flex-col items-center px-4 pt-6 pb-32 sm:py-8 sm:pb-32"
       style={{backgroundColor: 'var(--bg)', color: 'var(--text)'}}
     >
-      <main className="w-full max-w-[520px]">
+      <main className="w-full max-w-[1120px]">
         <header className="mb-6 flex items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2.5">
@@ -517,13 +517,13 @@ export const StartScreen: React.FC<StartScreenProps> = ({
           </div>
         </header>
 
-        <form id="borderline-setup-form" onSubmit={handleSubmit} className="flex flex-col gap-6">
+        <form id="borderline-setup-form" onSubmit={handleSubmit} className="setup-layout grid grid-cols-1 gap-6">
           {/* Mode cards */}
-          <section aria-labelledby="modes-heading">
+          <section aria-labelledby="modes-heading" className="setup-modes">
             <h2 id="modes-heading" className="text-sm font-semibold mb-2.5">
               Game mode
             </h2>
-            <div ref={modesGridRef} className="grid grid-cols-3 gap-2">
+            <div ref={modesGridRef} className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {MODES.map((mode) => {
                 const active = mode.id === modeId;
                 return (
@@ -532,7 +532,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                     type="button"
                     aria-pressed={active}
                     onClick={() => handleModeChange(mode.id)}
-                    className="w-full aspect-square sm:aspect-[1.5/1] sm:min-h-[92px] p-3 pt-5 border text-center flex flex-col items-center justify-center gap-2 transition-all focus-visible:outline-2 focus-visible:outline-offset-2"
+                    className="w-full min-h-[112px] sm:min-h-[124px] p-3 border text-center flex flex-col items-center justify-center gap-2 transition-all focus-visible:outline-2 focus-visible:outline-offset-2"
                     style={{
                       backgroundColor: active
                         ? 'var(--surface-muted)'
@@ -559,10 +559,11 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                       <span className="text-sm font-semibold leading-snug">
                         {mode.title}
                       </span>
+                      <span className="text-[11px] leading-snug line-clamp-2" style={{color: 'var(--text-muted)'}}>{mode.description}</span>
                     </span>
                   </button>
-                  <InfoButton
-                    title={mode.title}
+                  {active && <span aria-hidden="true" className="absolute left-2 top-2 text-[10px] font-semibold" style={{color: 'var(--accent)'}}>✓ Selected</span>}
+                  <InfoButton title={mode.title}
                     className="absolute right-1 top-1"
                     onOpen={(el) => openInfo({kind: 'mode', id: mode.id}, el)}
                   />
@@ -573,7 +574,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
           </section>
 
           {/* Continents */}
-          {modeId !== 'quartets' && <section aria-labelledby="continents-heading">
+          {modeId !== 'quartets' && <section aria-labelledby="continents-heading" className="setup-continents">
             <div className="flex items-baseline justify-between mb-2.5">
               <h2 id="continents-heading" className="text-sm font-semibold">
                 Continents
@@ -586,7 +587,15 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               </span>
             </div>
 
-            <ContinentMapSelector
+            <details className="setup-continent-details">
+              <summary className="min-h-[48px] px-3 py-2 border flex items-center justify-between gap-3 cursor-pointer text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2" style={{backgroundColor: 'var(--surface)', borderColor: 'var(--border)', borderRadius: 'var(--radius)', outlineColor: 'var(--accent)'}}>
+                <span className="min-w-0">
+                  <span className="block">Adjust continents</span>
+                  <span className="block text-xs font-normal mt-0.5 truncate" style={{color: 'var(--text-muted)'}}>{effectiveContinents.join(' · ') || 'No continents selected'}</span>
+                </span>
+                <span className="shrink-0 text-xs tabular-nums" style={{color: 'var(--text-muted)'}}>{effectiveContinents.length} / {CONTINENTS.length}</span>
+              </summary>
+              <div className="pt-2"><ContinentMapSelector
               atlas={atlas}
               atlasLoading={atlasLoading}
               atlasError={atlasError}
@@ -603,12 +612,14 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                 setSelectedContinents([]);
               }}
             />
+              </div>
+            </details>
 
            </section>}
 
           {/* Rules (single or multi-select when declared by mode capabilities) */}
           {caps.ruleSelection !== 'none' && (
-            <section aria-labelledby="rule-heading">
+            <section aria-labelledby="rule-heading" className="setup-rules">
               <div className="flex items-baseline justify-between mb-2.5">
                 <h2 id="rule-heading" className="text-sm font-semibold">
                   {caps.usesMergeSettings
@@ -961,7 +972,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
           )}
 
           {/* Mode-specific options driven by capabilities */}
-          <section className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <section className="setup-options grid grid-cols-1 sm:grid-cols-2 gap-4">
             {caps.usesMergeSettings && (
               <div>
                 <h2 className="text-sm font-semibold mb-2">
@@ -1312,7 +1323,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
           {caps.daily && (
             <section
               aria-labelledby="daily-heading"
-              className="p-3.5 border flex flex-col gap-3"
+              className="setup-daily p-3.5 border flex flex-col gap-3"
               style={{
                 backgroundColor: 'var(--surface)',
                 borderColor: isDaily ? 'var(--accent)' : 'var(--border)',
@@ -1445,7 +1456,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
           )}
 
           {!(caps.daily && isDaily) && (
-            <div>
+            <details className="setup-advanced border p-3.5" style={{backgroundColor: 'var(--surface)', borderColor: 'var(--border)', borderRadius: 'var(--radius)'}}><summary className="min-h-[40px] flex items-center justify-between gap-3 cursor-pointer text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2" style={{outlineColor: 'var(--accent)'}}><span>Advanced settings</span><span className="text-xs font-normal" style={{color: 'var(--text-muted)'}}>Seed (optional)</span></summary><div className="pt-3">
               <label
                 htmlFor="seed-input"
                 className="block text-xs font-semibold mb-1.5"
@@ -1468,13 +1479,13 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                   outlineColor: 'var(--accent)',
                 }}
               />
-            </div>
+            </div></details>
           )}
 
                   </form>
       </main>
       <div className="fixed inset-x-0 bottom-0 z-30 border-t px-4 pt-3 backdrop-blur-xl" style={{backgroundColor: 'color-mix(in srgb, var(--bg) 92%, transparent)', borderColor: 'var(--border)', paddingBottom: 'max(12px, env(safe-area-inset-bottom))'}}>
-        <div className="mx-auto w-full max-w-[520px] flex items-center gap-3">
+        <div className="mx-auto w-full max-w-[1120px] flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <div className="text-xs font-semibold truncate">{activePoolCount} countries · {activeMode.title}</div>
             <div className="text-[11px] mt-0.5 truncate" style={{color: 'var(--text-muted)'}}>

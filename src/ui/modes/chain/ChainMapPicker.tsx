@@ -35,12 +35,29 @@ export const ChainMapPicker: React.FC<ChainMapPickerProps> = ({
     x: Math.max(-(MAP_WIDTH * (scale - 1)) / 2, Math.min((MAP_WIDTH * (scale - 1)) / 2, x)),
     y: Math.max(-(MAP_HEIGHT * (scale - 1)) / 2, Math.min((MAP_HEIGHT * (scale - 1)) / 2, y)),
   });
+  const adjustZoom = (delta: number) => {
+    setZoom((current) => {
+      const next = Math.max(1, Math.min(12, current + delta));
+      setPan((position) => clampPan(position.x, position.y, next));
+      return next;
+    });
+  };
+  const resetView = () => { setZoom(1); setPan({x: 0, y: 0}); };
   const viewWidth = MAP_WIDTH / zoom;
   const viewHeight = MAP_HEIGHT / zoom;
   const viewBox = `${(MAP_WIDTH - viewWidth) / 2 - pan.x / zoom} ${(MAP_HEIGHT - viewHeight) / 2 - pan.y / zoom} ${viewWidth} ${viewHeight}`;
 
   return (
     <div className="border overflow-hidden" style={{backgroundColor: 'var(--surface)', borderColor: 'var(--border)', borderRadius: 'var(--radius)'}}>
+      <div className="px-3 py-2 border-b flex items-center justify-between gap-2" style={{backgroundColor:"var(--surface-muted)",borderColor:"var(--border)"}}>
+        <span className="text-xs" style={{color:"var(--text-muted)"}}>Chain map controls</span>
+        <div className="flex items-center gap-1.5">
+          <button type="button" onClick={() => adjustZoom(-0.75)} disabled={zoom <= 1} aria-label="Zoom out map" className="min-w-[44px] min-h-[44px] border text-lg font-semibold disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2" style={{backgroundColor:"var(--surface)",borderColor:"var(--border)",borderRadius:"var(--radius)",outlineColor:"var(--accent)"}}>−</button>
+          <span className="min-w-[3.5rem] text-center text-xs font-semibold tabular-nums" aria-live="polite">{zoom.toFixed(1)}×</span>
+          <button type="button" onClick={() => adjustZoom(0.75)} disabled={zoom >= 12} aria-label="Zoom in map" className="min-w-[44px] min-h-[44px] border text-lg font-semibold disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2" style={{backgroundColor:"var(--surface)",borderColor:"var(--border)",borderRadius:"var(--radius)",outlineColor:"var(--accent)"}}>+</button>
+          <button type="button" onClick={resetView} disabled={zoom <= 1} aria-label="Reset map view" className="min-h-[44px] px-3 border text-xs font-semibold disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2" style={{backgroundColor:"var(--surface)",borderColor:"var(--border)",borderRadius:"var(--radius)",outlineColor:"var(--accent)"}}>Reset</button>
+        </div>
+      </div>
       <svg ref={wheelZoomRef} viewBox={viewBox} className="w-full h-auto block select-none touch-none" role="img" aria-label="World map showing chain progress"
         style={{touchAction: 'none', overscrollBehavior: 'contain', cursor: zoom > 1 ? 'grab' : 'zoom-in'}}
         onPointerDown={(event) => {
