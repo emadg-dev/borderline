@@ -159,6 +159,7 @@ export const ChainView: React.FC<ChainViewProps> = ({
     puzzle.chain.length > 1;
 
   const stepsTaken = Math.max(0, puzzle.chain.length - 1);
+  const shouldShowBestSolution = puzzle.status === 'lost' || stepsTaken > puzzle.shortestSteps;
   const intermediateCountries = chainCountries.slice(1, puzzle.status === 'won' ? -1 : undefined);
   const lastCountry = chainCountries[chainCountries.length - 1];
 
@@ -413,7 +414,7 @@ export const ChainView: React.FC<ChainViewProps> = ({
                     className="font-semibold"
                     style={{color: 'var(--text-muted)'}}
                   >
-                    Shortest path
+                    Best solution
                   </span>
                   <span className="font-semibold tabular-nums">
                     {puzzle.shortestSteps}{' '}
@@ -422,8 +423,9 @@ export const ChainView: React.FC<ChainViewProps> = ({
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {puzzle.shortestPath.map((id, idx) => {
+                {shouldShowBestSolution && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {puzzle.shortestPath.map((id, idx) => {
                     const country = COUNTRIES_BY_ID.get(id);
                     if (!country) return null;
                     return (
@@ -452,8 +454,9 @@ export const ChainView: React.FC<ChainViewProps> = ({
                         )}
                       </React.Fragment>
                     );
-                  })}
-                </div>
+                    })}
+                  </div>
+                )}
               </div>
             }
           />

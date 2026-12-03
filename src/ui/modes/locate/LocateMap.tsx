@@ -328,25 +328,27 @@ export const LocateMap: React.FC<LocateMapProps> = ({
           }
 
           return (
-            <path
-              key={isShaking ? `${item.countryId}-${shakeKey}` : item.countryId}
-              d={item.d}
-              transform={mapData.transform}
-              fill={fill}
-              stroke={stroke}
-              strokeWidth={strokeWidth}
-              strokeLinejoin="round"
-              className={isShaking ? 'animate-mistake-shake' : undefined}
-              style={{
-                cursor: solved ? 'default' : 'pointer',
-              }}
-              aria-label="Country on map"
-              onPointerEnter={() => setHoveredId(item.countryId)}
-              onPointerLeave={() =>
-                setHoveredId((prev) => (prev === item.countryId ? null : prev))
-              }
-              onClick={(e) => handleCountryClick(e, item.countryId)}
-            />
+            <g key={isShaking ? `${item.countryId}-${shakeKey}` : item.countryId}>
+              <path
+                d={item.d}
+                transform={mapData.transform}
+                fill={fill}
+                stroke={stroke}
+                strokeWidth={strokeWidth}
+                strokeLinejoin="round"
+                className={isShaking ? 'animate-mistake-shake' : undefined}
+                style={{cursor: solved ? 'default' : 'pointer'}}
+                aria-label="Country on map"
+                onPointerEnter={() => setHoveredId(item.countryId)}
+                onPointerLeave={() => setHoveredId((prev) => (prev === item.countryId ? null : prev))}
+                onClick={(e) => handleCountryClick(e, item.countryId)}
+              />
+              {isWrong && (
+                <path d={item.d} transform={mapData.transform} fill="#D92D32" fillOpacity={0.38}
+                  stroke="#B4232A" strokeWidth={2 / Math.sqrt(zoom)} strokeDasharray="3 1.5"
+                  strokeLinejoin="round" pointerEvents="none"/>
+              )}
+            </g>
           );
         })}
 

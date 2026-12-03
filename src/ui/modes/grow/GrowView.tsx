@@ -13,6 +13,7 @@ import {
 } from '../../../data';
 import {type AtlasData, renderGroupMapPaths} from '../../../maps/atlas';
 import {GROW_MODE, type GrowPuzzle} from '../../../modes/grow';
+import {getCompatibilityGraph, getNeighbors} from '../../../modes/graph';
 import type {Country, Tile} from '../../../types/game';
 import {LivesIndicator} from '../../shared/LivesIndicator';
 import {MistakeNotice} from '../../shared/MistakeNotice';
@@ -75,6 +76,20 @@ export const GrowView: React.FC<GrowViewProps> = ({
     if (groupCountries.length === 0) return null;
     return renderGroupMapPaths(groupCountries, atlas, 360, 150, 8);
   }, [groupCountries, atlas]);
+  const bestGrowSolution = useMemo(() => {
+    const graph = getCompatibilityGraph(poolCountries, puzzle.ruleId, puzzle.ruleSettings);
+    const solution = puzzle.seedId ? [puzzle.seedId] : [];
+    const visited = new Set(solution);
+    for (let index = 0; index < solution.length && solution.length < puzzle.goalSize; index += 1) {
+      for (const neighborId of getNeighbors(graph, solution[index])) {
+        if (visited.has(neighborId)) continue;
+        visited.add(neighborId);
+        solution.push(neighborId);
+        if (solution.length >= puzzle.goalSize) break;
+      }
+    }
+    return solution;
+  }, [poolCountries, puzzle.ruleId, puzzle.ruleSettings, puzzle.seedId, puzzle.goalSize]);
   const groupBg = useMemo(
     () =>
       getTileBackgroundColor({
@@ -424,6 +439,24 @@ export const GrowView: React.FC<GrowViewProps> = ({
                         />
                       ))}
                     </svg>
+                  </div>
+                )}
+                {puzzle.status === 'lost' && bestGrowSolution.length === puzzle.goalSize && (
+                  <div className="pt-2 border-t flex flex-col gap-2" style={{borderColor: 'var(--border)'}}>
+                    <div className="font-semibold" style={{color: 'var(--text-muted)'}}>One optimal solution · {puzzle.goalSize - 1} picks</div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {bestGrowSolution.map((id, index) => {
+                        const country = COUNTRIES_BY_ID.get(id);
+                        if (!country) return null;
+                        return <React.Fragment key={id}>
+                          <span className="px-2 py-1 border flex items-center gap-1.5 font-semibold" style={{backgroundColor: 'var(--surface)', borderColor: 'var(--border)', borderRadius: 'var(--radius)'}}>
+                            <CountryFlag a2={country.a2} name={getCountryDisplayName(country)} />
+                            <span>{getCountryDisplayName(country)}</span>
+                          </span>
+                          {index < bestGrowSolution.length - 1 && <span style={{color: 'var(--text-muted)'}}>→</span>}
+                        </React.Fragment>;
+                      })}
+                    </div>
                   </div>
                 )}
                 <div className="flex flex-wrap items-center gap-1.5">

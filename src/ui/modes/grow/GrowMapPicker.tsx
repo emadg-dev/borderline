@@ -92,11 +92,20 @@ export const GrowMapPicker: React.FC<GrowMapPickerProps> = ({
           const isLast = item.countryId === lastAddedCountryId;
           const isInvalid = item.countryId === invalidCountryId;
           const fill = isInvalid || inGroup ? `url(#grow-flag-${item.countryId})` : isHint ? '#6A9FCB' : 'var(--surface-muted)';
-          return <path key={item.countryId} d={item.d} transform={mapData.transform} fill={fill}
-            stroke={isInvalid || isHint || isLast || inGroup ? 'var(--text)' : 'var(--border)'}
-            strokeWidth={(isInvalid || isHint || isLast || inGroup ? 1.1 : 0.65) / Math.sqrt(zoom)}
-            strokeLinejoin="round" className={isInvalid && shakeKey > 0 ? 'animate-mistake-shake' : undefined}
-            pointerEvents="none"/>;
+          return (
+            <g key={item.countryId}>
+              <path d={item.d} transform={mapData.transform} fill={fill}
+                stroke={isInvalid || isHint || isLast || inGroup ? 'var(--text)' : 'var(--border)'}
+                strokeWidth={(isInvalid || isHint || isLast || inGroup ? 1.1 : 0.65) / Math.sqrt(zoom)}
+                strokeLinejoin="round" className={isInvalid && shakeKey > 0 ? 'animate-mistake-shake' : undefined}
+                pointerEvents="none"/>
+              {isInvalid && (
+                <path d={item.d} transform={mapData.transform} fill="#D92D32" fillOpacity={0.38}
+                  stroke="#B4232A" strokeWidth={2 / Math.sqrt(zoom)} strokeDasharray="3 1.5"
+                  strokeLinejoin="round" pointerEvents="none"/>
+              )}
+            </g>
+          );
         })}
       </svg>
       <div className="px-3 py-2 border-t flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]" style={{borderColor:'var(--border)', color:'var(--text-muted)'}}>
