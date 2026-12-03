@@ -5,7 +5,7 @@ const pendingFlags = new Map<string, Promise<HTMLImageElement | null>>();
 const missingFlags = new Set<string>();
 
 export function getFlagSrc(iso3: string): string {
-  return `/flags/${iso3.toUpperCase()}.webp`;
+  return `/flags/${iso3.toUpperCase()}.svg`;
 }
 
 export function getCachedFlag(iso3: string): HTMLImageElement | undefined {

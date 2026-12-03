@@ -2,6 +2,7 @@ import React, {useMemo, useRef, useState} from 'react';
 import {COUNTRIES} from '../../../data';
 import {type AtlasData, renderPoolCountryMap} from '../../../maps/atlas';
 import {getFlagSrc} from '../../../utils/flagCache';
+import {useMapWheelZoom} from '../../../utils/mapGestures';
 
 interface GrowMapPickerProps {
   atlas: AtlasData;
@@ -25,6 +26,11 @@ export const GrowMapPicker: React.FC<GrowMapPickerProps> = ({
   const dragStart = useRef<{id: number; x: number; y: number; panX: number; panY: number} | null>(null);
   const mapData = useMemo(() => renderPoolCountryMap(atlas, COUNTRIES, MAP_WIDTH, MAP_HEIGHT, 10), [atlas]);
   const groupSet = useMemo(() => new Set(groupIds), [groupIds]);
+  const wheelZoomRef = useMapWheelZoom((deltaY) => {
+    const next = Math.max(1, Math.min(12, zoom * (deltaY < 0 ? 1.12 : 0.89)));
+    setZoom(next);
+    setPan((current) => clampPan(current.x, current.y, next));
+  });
   const clampPan = (x: number, y: number, scale: number) => ({
     x: Math.max(-(MAP_WIDTH * (scale - 1)) / 2, Math.min((MAP_WIDTH * (scale - 1)) / 2, x)),
     y: Math.max(-(MAP_HEIGHT * (scale - 1)) / 2, Math.min((MAP_HEIGHT * (scale - 1)) / 2, y)),
@@ -35,14 +41,8 @@ export const GrowMapPicker: React.FC<GrowMapPickerProps> = ({
 
   return (
     <div className="border overflow-hidden" style={{backgroundColor:'var(--surface)', borderColor:'var(--border)', borderRadius:'var(--radius)'}}>
-      <svg viewBox={viewBox} className="w-full h-auto block select-none touch-none" role="img" aria-label="World map showing growth progress"
-        style={{touchAction:'none', cursor: zoom > 1 ? 'grab' : 'zoom-in'}}
-        onWheel={(event) => {
-          event.preventDefault();
-          const next = Math.max(1, Math.min(5, zoom * (event.deltaY < 0 ? 1.12 : 0.89)));
-          setZoom(next);
-          setPan((current) => clampPan(current.x, current.y, next));
-        }}
+      <svg ref={wheelZoomRef} viewBox={viewBox} className="w-full h-auto block select-none touch-none" role="img" aria-label="World map showing growth progress"
+        style={{touchAction:'none', overscrollBehavior:'contain', cursor: zoom > 1 ? 'grab' : 'zoom-in'}}
         onPointerDown={(event) => {
           if (event.button !== 0 && event.pointerType === 'mouse') return;
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -61,7 +61,7 @@ export const GrowMapPicker: React.FC<GrowMapPickerProps> = ({
           if (pointers.current.size === 2 && pinchStart.current) {
             const [a,b] = Array.from(pointers.current.values());
             const distance = Math.hypot(a.x-b.x,a.y-b.y);
-            const next = Math.max(1, Math.min(5, pinchStart.current.zoom * distance / pinchStart.current.distance));
+            const next = Math.max(1, Math.min(12, pinchStart.current.zoom * distance / pinchStart.current.distance));
             setZoom(next);
             setPan((current) => clampPan(current.x,current.y,next));
             return;

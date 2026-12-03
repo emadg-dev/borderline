@@ -4,6 +4,7 @@ import {isSmallHardCountry} from '../../../modes/locate';
 import type {Country} from '../../../types/game';
 import {isTapGesture} from '../../../utils/format';
 import {getFlagSrc} from '../../../utils/flagCache';
+import {useMapWheelZoom} from '../../../utils/mapGestures';
 
 interface LocateMapProps {
   atlas: AtlasData;
@@ -61,7 +62,7 @@ export const LocateMap: React.FC<LocateMapProps> = ({
   const wrongSet = useMemo(() => new Set(wrongTappedIds), [wrongTappedIds]);
 
   const clampZoom = (val: number) =>
-    Math.min(6, Math.max(1, Number(val.toFixed(2))));
+    Math.min(12, Math.max(1, Number(val.toFixed(2))));
 
   const clampPan = (nextPanX: number, nextPanY: number, nextZoom: number) => {
     if (nextZoom <= 1) return {x: 0, y: 0};
@@ -82,6 +83,9 @@ export const LocateMap: React.FC<LocateMapProps> = ({
       return next;
     });
   };
+  const wheelZoomRef = useMapWheelZoom((deltaY) => {
+    adjustZoom(deltaY < 0 ? 0.5 : -0.5);
+  });
 
   const resetView = () => {
     setZoom(1);
@@ -162,7 +166,7 @@ export const LocateMap: React.FC<LocateMapProps> = ({
           <button
             type="button"
             onClick={() => adjustZoom(0.75)}
-            disabled={zoom >= 6}
+            disabled={zoom >= 12}
             aria-label="Zoom in map"
             className="min-w-[36px] min-h-[36px] border text-xs font-semibold disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2"
             style={{
@@ -194,15 +198,12 @@ export const LocateMap: React.FC<LocateMapProps> = ({
       </div>
 
       <svg
+        ref={wheelZoomRef}
         viewBox={activeViewBox}
         className="w-full h-auto block select-none touch-none cursor-grab active:cursor-grabbing"
+        style={{touchAction: 'none', overscrollBehavior: 'contain'}}
         role="group"
         aria-label="Unlabeled continent map"
-        onWheel={(e) => {
-          if (Math.abs(e.deltaY) < 1) return;
-          e.preventDefault();
-          adjustZoom(e.deltaY < 0 ? 0.5 : -0.5);
-        }}
         onPointerDown={(e) => {
           const captureTarget = e.target instanceof SVGElement ? e.target : e.currentTarget;
           captureTarget.setPointerCapture(e.pointerId);

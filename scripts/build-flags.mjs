@@ -1,6 +1,5 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import sharp from 'sharp';
 
 const root = process.cwd();
 const dataPath = path.resolve(root, process.argv[2] ?? 'public/assets/aistudio/borderline_data_85bf8817.json');
@@ -23,12 +22,9 @@ for (const country of data.countries) {
 
   try {
     await fs.access(source);
-    const destination = path.join(outputDir, `${iso3}.webp`);
-    await sharp(source)
-      .resize(160, 120, {fit: 'fill'})
-      .webp({quality: 90})
-      .toFile(destination);
-    generated.push(`/flags/${iso3}.webp`);
+    const destination = path.join(outputDir, `${iso3}.svg`);
+    await fs.copyFile(source, destination);
+    generated.push(`/flags/${iso3}.svg`);
   } catch (error) {
     missing.push({iso3, iso2, reason: error instanceof Error ? error.message : String(error)});
   }
@@ -40,7 +36,7 @@ await fs.writeFile(
   'utf8'
 );
 
-console.log(`Generated ${generated.length}/${data.countries.length} local flags (160x120 WebP).`);
+console.log(`Generated ${generated.length}/${data.countries.length} vector SVG flags.`);
 if (missing.length > 0) {
   console.error('Missing flag source files:', missing);
   process.exitCode = 1;
