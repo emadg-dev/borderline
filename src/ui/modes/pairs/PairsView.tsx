@@ -1,5 +1,5 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {BrandMark} from '../../../brand/BrandMark';
+import {BrandHomeButton} from '../../../brand/BrandMark';
 import {CountryFlag} from '../../../components/CountryFlag';
 import {AlertIcon, CheckIcon, HomeIcon, SettingsIcon} from '../../../components/Icons';
 import {getCountryShadeFill} from '../../../components/MapTile';
@@ -143,7 +143,7 @@ export const PairsView: React.FC<PairsViewProps> = ({
       <main className="w-full max-w-[520px] flex flex-col gap-3.5">
         <header className="flex items-center justify-between gap-2">
           <h1 className="text-xl font-semibold tracking-tight whitespace-nowrap">
-            <BrandMark size={20} className="inline-block align-middle me-2"/>Pairs
+            <BrandHomeButton onClick={onChangeMode} />Pairs
           </h1>
           <div className="flex items-center gap-2">
             <div className="px-3 py-1.5 border text-end" style={{backgroundColor: 'var(--surface)', borderColor: 'var(--border)', borderRadius: 'var(--radius)'}}>

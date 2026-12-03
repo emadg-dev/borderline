@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {ConfirmDialog} from './components/ConfirmDialog';
-import {BrandMark} from './brand/BrandMark';
+import {BrandHomeButton} from './brand/BrandMark';
 import {CountryFlag} from './components/CountryFlag';
 import {GameBoard} from './components/GameBoard';
 import {HomeIcon, SettingsIcon, UndoIcon} from './components/Icons';
@@ -1762,7 +1762,7 @@ export default function App() {
       <main className="w-full max-w-[480px] flex flex-col gap-4">
         <header className="flex items-center justify-between gap-2.5">
           <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight whitespace-nowrap">
-            <BrandMark size={20} />
+            <BrandHomeButton onClick={() => setConfirmSetupOpen(true)} />
             {isDailyRun && <span className="text-xs font-semibold" style={{color: 'var(--text-muted)'}}>Daily</span>}
           </h1>
 

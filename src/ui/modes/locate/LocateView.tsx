@@ -1,5 +1,5 @@
 import React, {useMemo, useState} from 'react';
-import {BrandMark} from '../../../brand/BrandMark';
+import {BrandHomeButton} from '../../../brand/BrandMark';
 import {CountryFlag} from '../../../components/CountryFlag';
 import {HomeIcon, SettingsIcon} from '../../../components/Icons';
 import {
@@ -124,7 +124,7 @@ export const LocateView: React.FC<LocateViewProps> = ({
       <main className="w-full max-w-[520px] flex flex-col gap-3.5">
         <header className="flex items-center justify-between gap-2">
           <h1 className="text-xl font-semibold tracking-tight whitespace-nowrap">
-            <BrandMark size={20} className="inline-block align-middle me-2" />
+            <BrandHomeButton onClick={onChangeMode} />
             Locate
           </h1>
 

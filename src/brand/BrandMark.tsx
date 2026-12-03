@@ -52,3 +52,17 @@ export const Wordmark: React.FC<{className?: string}> = ({className}) => (
     Borderline
   </span>
 );
+
+
+export const BrandHomeButton: React.FC<{onClick: () => void}> = ({onClick}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-label="Go to home"
+    title="Home"
+    className="inline-flex min-w-[36px] min-h-[36px] items-center justify-center rounded-md transition-opacity hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2"
+    style={{outlineColor: 'var(--accent)'}}
+  >
+    <BrandMark size={24} />
+  </button>
+);
