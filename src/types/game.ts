@@ -135,7 +135,7 @@ export type ModeId =
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export type MistakesLimit = 1 | 3 | 5 | 'unlimited';
 export type ModeHintLimit = 'off' | 'limited' | 'unlimited';
-export type PairsCardFace = 'flag' | 'name' | 'capital';
+export type PairsCardFeature = 'map' | 'name' | 'flag' | 'capital';
 
 export interface UserSettings {
   hints: HintMode;
@@ -149,7 +149,7 @@ export interface UserSettings {
   modeHints: ModeHintLimit;
   chainFreeUndo: boolean;
   neighborsShowCount: boolean;
-  pairsCardFace: PairsCardFace;
+  pairsCardFeatures: PairsCardFeature[];
   difficulty: Difficulty;
 }
 

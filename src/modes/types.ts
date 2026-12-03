@@ -4,7 +4,7 @@ import type {
   MistakesLimit,
   ModeHintLimit,
   ModeId,
-  PairsCardFace,
+  PairsCardFeature,
   RuleId,
   RuleSettings,
   UndoLimit,
@@ -54,7 +54,7 @@ export interface ModeConfig {
   chainFreeUndo?: boolean;
   neighborsShowCount?: boolean;
   growGoal?: number;
-  pairsCardFace?: PairsCardFace;
+  pairsCardFeatures?: PairsCardFeature[];
 }
 
 export interface BasePuzzle {

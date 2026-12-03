@@ -14,7 +14,7 @@ The interface is in English.
 | **Neighbors** | Select every land-border neighbor of the target country. |
 | **Grow** | Build a connected group of countries, starting from a given seed country. |
 | **Locate** | Find named countries on an unlabeled map. |
-| **Pairs** | Match six country maps with their corresponding country cards (names, flags, or capitals, depending on the selected card face). |
+| **Pairs** | Match six pairs of countries using any two selected features: map, name, flag, or capital. Mistakes are unlimited. |
 | **Quartets** | Find four groups of four countries connected by hidden themes. Each puzzle uses one group from each tier and is shared daily by UTC date. |
 
 Most modes support difficulty settings, mistake limits, and hints where applicable. Available options depend on the mode. Quartets always uses the complete playable country pool, has no rule, continent, or difficulty selectors, and keeps the mistake limit. Its daily puzzle is deterministic by UTC date; daily share text contains only a colored-square guess grid.

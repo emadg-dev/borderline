@@ -20,7 +20,7 @@ import type {
   Difficulty,
   MistakesLimit,
   ModeId,
-  PairsCardFace,
+  PairsCardFeature,
   RuleId,
   RuleSettings,
   UndoLimit,
@@ -93,10 +93,11 @@ const MISTAKES_OPTIONS: Array<{value: MistakesLimit; label: string}> = [
   {value: 'unlimited', label: '∞'},
 ];
 
-const PAIRS_FACE_OPTIONS: Array<{value: PairsCardFace; label: string}> = [
-  {value: 'flag', label: 'Flag'},
-  {value: 'name', label: 'Name'},
-  {value: 'capital', label: 'Capital'},
+const PAIRS_FEATURE_OPTIONS: Array<{value: PairsCardFeature; label: string; description: string}> = [
+  {value: 'map', label: 'Map', description: 'Country outline'},
+  {value: 'name', label: 'Name', description: 'Country name'},
+  {value: 'flag', label: 'Flag', description: 'National flag'},
+  {value: 'capital', label: 'Capital', description: 'Capital city'},
 ];
 
 const RULE_ORDER: RuleId[] = [
@@ -419,9 +420,10 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   );
 
   const useDaily = caps.daily && isDaily;
+  const pairsFeaturesValid = modeId !== 'pairs' || settings.pairsCardFeatures.length === 2;
   const canStart = useDaily
-    ? !atlasLoading && !atlasError
-    : !atlasLoading && !atlasError && poolValidation.ok;
+    ? !atlasLoading && !atlasError && pairsFeaturesValid
+    : !atlasLoading && !atlasError && poolValidation.ok && pairsFeaturesValid;
 
   const dailyCompleted = useDaily && Boolean(todayDailyResult);
 
@@ -1188,33 +1190,28 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 
             {modeId === 'pairs' && (
               <div className="sm:col-span-2">
-                <h2 className="text-sm font-semibold mb-2">Pairs card face</h2>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {PAIRS_FACE_OPTIONS.map((opt) => {
-                    const active = settings.pairsCardFace === opt.value;
+                <h2 className="text-sm font-semibold mb-1">Choose two card features</h2>
+                <p className="text-xs mb-2" style={{color: 'var(--text-muted)'}}>Match any two different features. Select exactly two.</p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                  {PAIRS_FEATURE_OPTIONS.map((opt) => {
+                    const selected = settings.pairsCardFeatures.includes(opt.value);
+                    const locked = !selected && settings.pairsCardFeatures.length >= 2;
                     return (
                       <button
                         key={opt.value}
                         type="button"
-                        aria-pressed={active}
-                        onClick={() =>
-                          onChangeSettings({
-                            ...settings,
-                            pairsCardFace: opt.value,
-                          })
-                        }
-                        className="min-h-[44px] px-2 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
-                        style={{
-                          backgroundColor: active
-                            ? 'var(--accent)'
-                            : 'var(--surface)',
-                          borderColor: active ? 'var(--accent)' : 'var(--border)',
-                          borderRadius: 'var(--radius)',
-                          color: active ? 'var(--accent-text)' : 'var(--text)',
-                          outlineColor: 'var(--accent)',
+                        aria-pressed={selected}
+                        disabled={locked}
+                        onClick={() => {
+                          const next = selected
+                            ? settings.pairsCardFeatures.filter((feature) => feature !== opt.value)
+                            : [...settings.pairsCardFeatures, opt.value];
+                          onChangeSettings({...settings, pairsCardFeatures: next});
                         }}
+                        className="min-h-[56px] px-2 py-2 border text-xs font-semibold flex flex-col items-center justify-center gap-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40"
+                        style={{backgroundColor: selected ? 'var(--accent)' : 'var(--surface)', borderColor: selected ? 'var(--accent)' : 'var(--border)', borderRadius: 'var(--radius)', color: selected ? 'var(--accent-text)' : 'var(--text)', outlineColor: 'var(--accent)'}}
                       >
-                        {opt.label}
+                        <span>{opt.label}</span><span className="text-[10px] font-normal opacity-80">{opt.description}</span>
                       </button>
                     );
                   })}
@@ -1222,6 +1219,10 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               </div>
             )}
           </section>
+
+          {modeId === 'pairs' && !pairsFeaturesValid && (
+            <p className="text-xs" role="status" style={{color: 'var(--state-wrong)'}}>Choose exactly two card features to start Pairs.</p>
+          )}
 
           {/* Pool validation warning / status */}
           {!useDaily &&
@@ -1381,13 +1382,13 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                     color: 'var(--text-muted)',
                   }}
                 >
-                  Daily uses fixed settings: all available continents, 3
-                  lives, medium difficulty
-                  {modeId === 'odd_one_out'
+                  {modeId === 'pairs'
+                    ? 'Daily uses a fixed feature pair and all eligible countries. There is no mistake limit.'
+                    : <>Daily uses fixed settings: all available continents, 3 lives, medium difficulty{modeId === 'odd_one_out'
                     ? ', and 6 rules (excluding Continent & Population).'
                     : modeId === 'grow'
                       ? ', and Land border (goal 6).'
-                      : '.'}
+                      : '.'}</>}
                 </p>
               )}
 

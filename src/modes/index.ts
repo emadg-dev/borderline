@@ -126,7 +126,7 @@ export function buildDailyModeConfig(
     hintLimit: 'limited',
     chainFreeUndo: true,
     growGoal: DEFAULT_GROW_GOAL,
-    pairsCardFace: 'name',
+    pairsCardFeatures: ['map', 'name'],
     seed: getUtcDailySeed(modeId, date),
   };
 }

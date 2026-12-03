@@ -111,7 +111,7 @@ describe('mode registry, lives, and validation', () => {
     });
     expect(getModeById('pairs')?.capabilities).toEqual({
       ruleSelection: 'none',
-      lives: true,
+      lives: false,
       undo: 'none',
       usesMergeSettings: false,
       hintStyle: 'none',

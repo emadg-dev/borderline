@@ -18,7 +18,7 @@ function makePairsConfig(overrides: Partial<ModeConfig> = {}): ModeConfig {
     ruleSettings: DEFAULT_RULE_SETTINGS,
     mistakesAllowed: 3,
     difficulty: 'medium',
-    pairsCardFace: 'name',
+    pairsCardFeatures: ['map', 'name'],
     ...overrides,
   };
 }
@@ -30,20 +30,35 @@ describe('PAIRS_MODE', () => {
 
     const res = createValidatedPuzzle(
       PAIRS_MODE,
-      makePairsConfig({pairsCardFace: 'capital'}),
+      makePairsConfig({pairsCardFeatures: ['flag', 'capital']}),
       'pairs-seed-1'
     );
     expect(res.valid).toBe(true);
     expect(res.puzzle.cards).toHaveLength(PAIRS_CARD_COUNT);
     expect(res.puzzle.pairCountryIds).toHaveLength(PAIRS_PAIR_COUNT);
-    expect(res.puzzle.cardFace).toBe('capital');
+    expect(res.puzzle.cardFeatures).toEqual(['flag', 'capital']);
 
     for (const countryId of res.puzzle.pairCountryIds) {
       const pairCards = res.puzzle.cards.filter(
         (c) => c.countryId === countryId
       );
       expect(pairCards).toHaveLength(2);
-      expect(pairCards.map((c) => c.kind).sort()).toEqual(['map', 'pair']);
+      expect(pairCards.map((c) => c.kind).sort()).toEqual(['first', 'second']);
+      expect(pairCards.map((c) => c.feature).sort()).toEqual(['capital', 'flag']);
+    }
+  });
+
+  it('supports every distinct pair of card features', () => {
+    const features = ['map', 'name', 'flag', 'capital'] as const;
+    for (let first = 0; first < features.length; first++) {
+      for (let second = first + 1; second < features.length; second++) {
+        const puzzle = PAIRS_MODE.create(
+          makePairsConfig({pairsCardFeatures: [features[first], features[second]]}),
+          createSeededRng(`feature-pair-${features[first]}-${features[second]}`)
+        );
+        expect(puzzle.cardFeatures).toEqual([features[first], features[second]]);
+        expect(new Set(puzzle.cards.map((card) => card.feature))).toEqual(new Set([features[first], features[second]]));
+      }
     }
   });
 
@@ -77,62 +92,31 @@ describe('PAIRS_MODE', () => {
     expect(puzzle.didYouKnow).toBeTruthy();
   });
 
-  it('marks mismatch pending until resolveMismatch, costs a life, and loses when out of lives', () => {
+  it('allows unlimited mismatches without consuming lives or ending the game', () => {
     const puzzle = PAIRS_MODE.create(
-      makePairsConfig({mistakesAllowed: 3}),
+      makePairsConfig({mistakesAllowed: 1}),
       createSeededRng('pairs-mismatch')
     );
-
     const cardA = puzzle.cards[0];
-    const cardB = puzzle.cards.find((c) => c.countryId !== cardA.countryId)!;
+    const cardB = puzzle.cards.find((card) => card.countryId !== cardA.countryId)!;
 
-    const r1 = PAIRS_MODE.check(puzzle, {type: 'flip', cardId: cardA.cardId});
-    const r2 = PAIRS_MODE.check(r1.puzzle, {type: 'flip', cardId: cardB.cardId});
-    expect(r2.valid).toBe(false);
-    expect(r2.mistakeMade).toBe(true);
-    expect(r2.puzzle.mistakesUsed).toBe(1);
-    expect(r2.puzzle.pendingMismatch).toBe(true);
+    let current = puzzle;
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const first = PAIRS_MODE.check(current, {type: 'flip', cardId: cardA.cardId});
+      const mismatch = PAIRS_MODE.check(first.puzzle, {type: 'flip', cardId: cardB.cardId});
+      expect(mismatch.valid).toBe(false);
+      expect(mismatch.mistakeMade).toBe(false);
+      expect(mismatch.puzzle.mistakesUsed).toBe(0);
+      expect(mismatch.puzzle.mistakesAllowed).toBe('unlimited');
+      expect(mismatch.puzzle.status).toBe('playing');
+      expect(mismatch.puzzle.pendingMismatch).toBe(true);
 
-    // Locked while mismatch is pending
-    const anotherCard = puzzle.cards.find(
-      (c) => c.cardId !== cardA.cardId && c.cardId !== cardB.cardId
-    )!;
-    const blocked = PAIRS_MODE.check(r2.puzzle, {
-      type: 'flip',
-      cardId: anotherCard.cardId,
-    });
-    expect(blocked.valid).toBe(false);
-
-    // Resolving mismatch flips cards back
-    const resolved = PAIRS_MODE.check(r2.puzzle, {type: 'resolveMismatch'});
-    expect(resolved.valid).toBe(true);
-    expect(resolved.puzzle.pendingMismatch).toBe(false);
-    expect(resolved.puzzle.flippedCardIds).toEqual([]);
-
-    // Second mistake
-    const r3 = PAIRS_MODE.check(resolved.puzzle, {
-      type: 'flip',
-      cardId: cardA.cardId,
-    });
-    const r4 = PAIRS_MODE.check(r3.puzzle, {
-      type: 'flip',
-      cardId: cardB.cardId,
-    });
-    expect(r4.puzzle.mistakesUsed).toBe(2);
-    expect(r4.status).toBe('playing');
-    const resolved2 = PAIRS_MODE.check(r4.puzzle, {type: 'resolveMismatch'}).puzzle;
-
-    // Third mistake -> out of lives
-    const r5 = PAIRS_MODE.check(resolved2, {
-      type: 'flip',
-      cardId: cardA.cardId,
-    });
-    const r6 = PAIRS_MODE.check(r5.puzzle, {
-      type: 'flip',
-      cardId: cardB.cardId,
-    });
-    expect(r6.status).toBe('lost');
-    expect(r6.summary?.result).toBe('lost');
+      const blocked = PAIRS_MODE.check(mismatch.puzzle, {type: 'flip', cardId: puzzle.cards[2].cardId});
+      expect(blocked.valid).toBe(false);
+      const resolved = PAIRS_MODE.check(mismatch.puzzle, {type: 'resolveMismatch'});
+      expect(resolved.valid).toBe(true);
+      current = resolved.puzzle;
+    }
   });
 
   it('excludes tiny countries even on hard difficulty', async () => {

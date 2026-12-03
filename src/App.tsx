@@ -49,7 +49,7 @@ import {
   ODD_ONE_OUT_MODE,
   type OddOneOutPuzzle,
 } from './modes/odd_one_out';
-import {PAIRS_MODE, type PairsPuzzle} from './modes/pairs';
+import {normalizePairsFeatures, PAIRS_MODE, type PairsPuzzle} from './modes/pairs';
 import {QUARTETS_MODE, createQuartetsDailyShare, type QuartetsPuzzle} from './modes/quartets';
 import {
   type BorderlineStats,
@@ -114,7 +114,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   modeHints: 'limited',
   chainFreeUndo: true,
   neighborsShowCount: false,
-  pairsCardFace: 'name',
+  pairsCardFeatures: ['map', 'name'],
   difficulty: 'medium',
 };
 
@@ -738,8 +738,9 @@ export default function App() {
       });
       setPairsPuzzle((prev) => {
         if (!prev || prev.status !== 'playing') return prev;
-        const out = isOutOfLives(prev.mistakesUsed, next.mistakesAllowed);
-        return {...prev, cardFace: next.pairsCardFace, mistakesAllowed: next.mistakesAllowed, status: out ? 'lost' : prev.status};
+        if (next.pairsCardFeatures.length !== 2) return prev;
+        const cardFeatures = normalizePairsFeatures(next.pairsCardFeatures);
+        return {...prev, cardFeatures, cards: prev.cards.map((card) => ({...card, feature: card.kind === 'first' ? cardFeatures[0] : cardFeatures[1]})), flippedCardIds: [], pendingMismatch: false, lastMismatchCardIds: []};
       });
       setQuartetsPuzzle((prev) => {
         if (!prev || prev.status !== 'playing') return prev;
@@ -959,7 +960,7 @@ export default function App() {
             excludedCountryIds: effectiveExcluded,
             mistakesAllowed: userSettings.mistakesAllowed,
             difficulty: userSettings.difficulty,
-            pairsCardFace: userSettings.pairsCardFace,
+            pairsCardFeatures: userSettings.pairsCardFeatures,
             seed: seedForRun,
           },
           seedForRun

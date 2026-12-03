@@ -7,7 +7,7 @@ import type {
   MistakesLimit,
   ModeHintLimit,
   ModeId,
-  PairsCardFace,
+  PairsCardFeature,
   ThemeMode,
   UserSettings,
 } from '../types/game';
@@ -47,9 +47,10 @@ const MISTAKES_OPTIONS: Array<{value: MistakesLimit; label: string}> = [
   {value: 'unlimited', label: '∞'},
 ];
 
-const PAIRS_FACE_OPTIONS: Array<{value: PairsCardFace; label: string}> = [
-  {value: 'flag', label: 'Flag'},
+const PAIRS_FEATURE_OPTIONS: Array<{value: PairsCardFeature; label: string}> = [
+  {value: 'map', label: 'Map'},
   {value: 'name', label: 'Name'},
+  {value: 'flag', label: 'Flag'},
   {value: 'capital', label: 'Capital'},
 ];
 
@@ -296,28 +297,26 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
 
               {showPairsFace && (
                 <div>
-                  <div className="text-sm font-semibold mb-1.5">Pairs card face</div>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {PAIRS_FACE_OPTIONS.map((opt) => {
-                      const active = settings.pairsCardFace === opt.value;
+                  <div className="text-sm font-semibold mb-1">Choose two card features</div>
+                  <p className="text-xs mb-2" style={{color: 'var(--text-muted)'}}>Select exactly two different features to match.</p>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    {PAIRS_FEATURE_OPTIONS.map((opt) => {
+                      const selected = settings.pairsCardFeatures.includes(opt.value);
+                      const locked = !selected && settings.pairsCardFeatures.length >= 2;
                       return (
                         <button
                           key={opt.value}
                           type="button"
-                          aria-pressed={active}
-                          onClick={() =>
-                            onChange({...settings, pairsCardFace: opt.value})
-                          }
-                          className="min-h-[44px] px-2 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
-                          style={{
-                            backgroundColor: active
-                              ? 'var(--accent)'
-                              : 'var(--surface)',
-                            borderColor: active ? 'var(--accent)' : 'var(--border)',
-                            borderRadius: 'var(--radius)',
-                            color: active ? 'var(--accent-text)' : 'var(--text)',
-                            outlineColor: 'var(--accent)',
+                          aria-pressed={selected}
+                          disabled={locked}
+                          onClick={() => {
+                            const next = selected
+                              ? settings.pairsCardFeatures.filter((feature) => feature !== opt.value)
+                              : [...settings.pairsCardFeatures, opt.value];
+                            onChange({...settings, pairsCardFeatures: next});
                           }}
+                          className="min-h-[44px] px-2 border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40"
+                          style={{backgroundColor: selected ? 'var(--accent)' : 'var(--surface)', borderColor: selected ? 'var(--accent)' : 'var(--border)', borderRadius: 'var(--radius)', color: selected ? 'var(--accent-text)' : 'var(--text)', outlineColor: 'var(--accent)'}}
                         >
                           {opt.label}
                         </button>
