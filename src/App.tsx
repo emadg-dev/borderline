@@ -84,6 +84,25 @@ import {ResultsScreen} from './ui/shared/ResultsScreen';
 
 const SETUP_STORAGE_KEY = 'borderline:setup:v1';
 const SETTINGS_STORAGE_KEY = 'borderline:settings:v1';
+const SAVED_RUN_STORAGE_KEY = 'borderline:run:v1';
+
+interface SavedRunSnapshot {
+  version: 1;
+  savedAt: number;
+  modeId: ModeId;
+  setupConfig: GameSetupConfig;
+  excludedIds: string[];
+  isDailyRun: boolean;
+  activeRunId: number;
+  game: GameState | null;
+  chainPuzzle: ChainPuzzle | null;
+  oddOneOutPuzzle: OddOneOutPuzzle | null;
+  neighborsPuzzle: NeighborsPuzzle | null;
+  growPuzzle: GrowPuzzle | null;
+  locatePuzzle: LocatePuzzle | null;
+  pairsPuzzle: PairsPuzzle | null;
+  quartetsPuzzle: QuartetsPuzzle | null;
+}
 
 const DEFAULT_SETUP: GameSetupConfig = {
   modeId: 'merge',
@@ -204,6 +223,62 @@ function writeSavedSettings(settings: UserSettings): void {
   }
 }
 
+function readSavedRun(): SavedRunSnapshot | null {
+  try {
+    const raw = localStorage.getItem(SAVED_RUN_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SavedRunSnapshot>;
+    if (
+      parsed.version !== 1 ||
+      !parsed.modeId ||
+      !MODES.some((mode) => mode.id === parsed.modeId) ||
+      !parsed.setupConfig ||
+      !Array.isArray(parsed.excludedIds)
+    ) {
+      return null;
+    }
+
+    const active = parsed.modeId === 'merge'
+      ? parsed.game && !parsed.game.isGameOver && !(parsed.game.hasWon && !parsed.game.keepPlaying)
+      : parsed.modeId === 'chain'
+        ? parsed.chainPuzzle?.status === 'playing'
+        : parsed.modeId === 'odd_one_out'
+          ? parsed.oddOneOutPuzzle?.status === 'playing'
+          : parsed.modeId === 'neighbors'
+            ? parsed.neighborsPuzzle?.status === 'playing'
+            : parsed.modeId === 'grow'
+              ? parsed.growPuzzle?.status === 'playing'
+              : parsed.modeId === 'locate'
+                ? parsed.locatePuzzle?.status === 'playing'
+                : parsed.modeId === 'pairs'
+                  ? parsed.pairsPuzzle?.status === 'playing'
+                  : parsed.quartetsPuzzle?.status === 'playing';
+    if (!active) {
+      localStorage.removeItem(SAVED_RUN_STORAGE_KEY);
+      return null;
+    }
+    return parsed as SavedRunSnapshot;
+  } catch {
+    return null;
+  }
+}
+
+function writeSavedRun(run: SavedRunSnapshot): void {
+  try {
+    localStorage.setItem(SAVED_RUN_STORAGE_KEY, JSON.stringify(run));
+  } catch {
+    // Storage can be full or unavailable; the current game remains playable.
+  }
+}
+
+function clearSavedRun(): void {
+  try {
+    localStorage.removeItem(SAVED_RUN_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 function readBestScore(key: string): number {
   try {
     const raw = localStorage.getItem(key);
@@ -229,48 +304,96 @@ export default function App() {
   );
   const [atlasError, setAtlasError] = useState<string | null>(null);
 
+  const [savedRun, setSavedRun] = useState<SavedRunSnapshot | null>(() =>
+    readSavedRun()
+  );
   const [setupConfig, setSetupConfig] = useState<GameSetupConfig>(() =>
-    readSavedSetup()
+    savedRun?.setupConfig ?? readSavedSetup()
   );
   const [activeModeId, setActiveModeId] = useState<ModeId>(
-    () => setupConfig.modeId
+    () => savedRun?.modeId ?? setupConfig.modeId
   );
   const [previewModeId, setPreviewModeId] = useState<ModeId>(
-    () => setupConfig.modeId
+    () => savedRun?.modeId ?? setupConfig.modeId
   );
   const [userSettings, setUserSettings] = useState<UserSettings>(() =>
     readSavedSettings()
   );
-  const [excludedIds, setExcludedIds] = useState<string[]>([]);
+  const [excludedIds, setExcludedIds] = useState<string[]>(() => savedRun?.excludedIds ?? []);
   const [screen, setScreen] = useState<
     'start' | 'playing' | 'stats' | 'dailyResult'
   >('start');
   const [stats, setStats] = useState<BorderlineStats>(() => readStats());
-  const [isDailyRun, setIsDailyRun] = useState(false);
+  const [isDailyRun, setIsDailyRun] = useState(() => Boolean(savedRun?.isDailyRun));
   const [dailyShareText, setDailyShareText] = useState<string | undefined>(
     undefined
   );
   const [viewingDailyResult, setViewingDailyResult] =
     useState<DailyResult | null>(null);
-  const [activeRunId, setActiveRunId] = useState(0);
+  const [activeRunId, setActiveRunId] = useState(() => savedRun?.activeRunId ?? 0);
   const recordedRunIdsRef = useRef<Set<number>>(new Set());
 
-  const [game, setGame] = useState<GameState | null>(null);
-  const [chainPuzzle, setChainPuzzle] = useState<ChainPuzzle | null>(null);
-  const [oddOneOutPuzzle, setOddOneOutPuzzle] =
-    useState<OddOneOutPuzzle | null>(null);
-  const [neighborsPuzzle, setNeighborsPuzzle] =
-    useState<NeighborsPuzzle | null>(null);
-  const [growPuzzle, setGrowPuzzle] = useState<GrowPuzzle | null>(null);
-  const [locatePuzzle, setLocatePuzzle] = useState<LocatePuzzle | null>(null);
-  const [pairsPuzzle, setPairsPuzzle] = useState<PairsPuzzle | null>(null);
-  const [quartetsPuzzle, setQuartetsPuzzle] = useState<QuartetsPuzzle | null>(null);
+  const [game, setGame] = useState<GameState | null>(() => savedRun?.game ?? null);
+  const [chainPuzzle, setChainPuzzle] = useState<ChainPuzzle | null>(() => savedRun?.chainPuzzle ?? null);
+  const [oddOneOutPuzzle, setOddOneOutPuzzle] = useState<OddOneOutPuzzle | null>(() => savedRun?.oddOneOutPuzzle ?? null);
+  const [neighborsPuzzle, setNeighborsPuzzle] = useState<NeighborsPuzzle | null>(() => savedRun?.neighborsPuzzle ?? null);
+  const [growPuzzle, setGrowPuzzle] = useState<GrowPuzzle | null>(() => savedRun?.growPuzzle ?? null);
+  const [locatePuzzle, setLocatePuzzle] = useState<LocatePuzzle | null>(() => savedRun?.locatePuzzle ?? null);
+  const [pairsPuzzle, setPairsPuzzle] = useState<PairsPuzzle | null>(() => savedRun?.pairsPuzzle ?? null);
+  const [quartetsPuzzle, setQuartetsPuzzle] = useState<QuartetsPuzzle | null>(() => savedRun?.quartetsPuzzle ?? null);
   const [modeIsNewBest, setModeIsNewBest] = useState(false);
 
   const [selectedTile, setSelectedTile] = useState<Tile | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmRestartOpen, setConfirmRestartOpen] = useState(false);
   const [confirmSetupOpen, setConfirmSetupOpen] = useState(false);
+
+  // Keep the active puzzle resumable across refreshes and browser restarts.
+  useEffect(() => {
+    if (screen !== 'playing') return;
+
+    const hasActiveRun = activeModeId === 'merge'
+      ? Boolean(game && !game.isGameOver && !(game.hasWon && !game.keepPlaying))
+      : activeModeId === 'chain'
+        ? chainPuzzle?.status === 'playing'
+        : activeModeId === 'odd_one_out'
+          ? oddOneOutPuzzle?.status === 'playing'
+          : activeModeId === 'neighbors'
+            ? neighborsPuzzle?.status === 'playing'
+            : activeModeId === 'grow'
+              ? growPuzzle?.status === 'playing'
+              : activeModeId === 'locate'
+                ? locatePuzzle?.status === 'playing'
+                : activeModeId === 'pairs'
+                  ? pairsPuzzle?.status === 'playing'
+                  : quartetsPuzzle?.status === 'playing';
+
+    if (!hasActiveRun) {
+      clearSavedRun();
+      setSavedRun(null);
+      return;
+    }
+
+    const snapshot: SavedRunSnapshot = {
+      version: 1,
+      savedAt: Date.now(),
+      modeId: activeModeId,
+      setupConfig,
+      excludedIds,
+      isDailyRun,
+      activeRunId,
+      game,
+      chainPuzzle,
+      oddOneOutPuzzle,
+      neighborsPuzzle,
+      growPuzzle,
+      locatePuzzle,
+      pairsPuzzle,
+      quartetsPuzzle,
+    };
+    writeSavedRun(snapshot);
+    setSavedRun(snapshot);
+  }, [screen, activeModeId, setupConfig, excludedIds, isDailyRun, activeRunId, game, chainPuzzle, oddOneOutPuzzle, neighborsPuzzle, growPuzzle, locatePuzzle, pairsPuzzle, quartetsPuzzle]);
 
   // Sync theme and reduced motion onto <html>
   useEffect(() => {
@@ -1042,6 +1165,21 @@ export default function App() {
     startGameWithConfig(setupConfig, excludedIds);
   }, [startGameWithConfig, setupConfig, excludedIds]);
 
+  const handleQuickStart = useCallback(() => {
+    startGameWithConfig(DEFAULT_SETUP, []);
+  }, [startGameWithConfig]);
+
+  const handleContinueSavedRun = useCallback(() => {
+    if (!savedRun) return;
+    setSetupConfig(savedRun.setupConfig);
+    setExcludedIds(savedRun.excludedIds);
+    setActiveModeId(savedRun.modeId);
+    setPreviewModeId(savedRun.modeId);
+    setIsDailyRun(savedRun.isDailyRun);
+    setActiveRunId(savedRun.activeRunId);
+    setScreen('playing');
+  }, [savedRun]);
+
   const handleReturnToSetup = useCallback(() => {
     setSettingsOpen(false);
     setConfirmRestartOpen(false);
@@ -1054,6 +1192,8 @@ export default function App() {
 
   const handleEraseData = useCallback(() => {
     eraseAllUserData();
+    clearSavedRun();
+    setSavedRun(null);
     setStats(readStats());
     setBestScore(0);
     setViewingDailyResult(null);
@@ -1147,6 +1287,15 @@ export default function App() {
     settingsOpen,
     selectedTile,
   ]);
+
+  const savedRunSummary = savedRun
+    ? {
+        modeTitle: getModeById(savedRun.modeId)?.title ?? savedRun.modeId,
+        score: savedRun.game?.score ?? savedRun.chainPuzzle?.score ?? savedRun.oddOneOutPuzzle?.score ?? savedRun.neighborsPuzzle?.score ?? savedRun.growPuzzle?.score ?? savedRun.locatePuzzle?.score ?? savedRun.pairsPuzzle?.score ?? savedRun.quartetsPuzzle?.score ?? 0,
+        savedAt: savedRun.savedAt,
+        isDaily: savedRun.isDailyRun,
+      }
+    : null;
 
   if (screen === 'stats') {
     return (
@@ -1264,6 +1413,9 @@ export default function App() {
           onRetryAtlas={fetchAtlas}
           onOpenSettings={() => setSettingsOpen(true)}
           onOpenStats={() => setScreen('stats')}
+          savedGame={savedRunSummary}
+          onContinueGame={handleContinueSavedRun}
+          onQuickStart={handleQuickStart}
           onViewDailyResult={(result) => {
             setViewingDailyResult(result);
             setScreen('dailyResult');

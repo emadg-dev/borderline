@@ -58,6 +58,9 @@ interface StartScreenProps {
   onRetryAtlas: () => void;
   onOpenSettings: () => void;
   onOpenStats: () => void;
+  savedGame: {modeTitle: string; score: number; savedAt: number; isDaily: boolean} | null;
+  onContinueGame: () => void;
+  onQuickStart: () => void;
   onViewDailyResult: (result: DailyResult) => void;
   onChangeSettings: (next: UserSettings) => void;
   onModeChange?: (modeId: ModeId) => void;
@@ -113,6 +116,17 @@ const RULE_ORDER: RuleId[] = [
   'organization',
 ];
 
+const MODE_TUTORIAL_TIPS: Record<ModeId, string[]> = {
+  merge: ['Swipe the board or use the arrow keys / WASD to move all tiles.', 'When compatible countries meet, they merge into a larger group. Reach the selected country goal.'],
+  chain: ['Choose countries one step at a time.', 'Each next country must share a land border with the previous country. Complete the chain without running out of lives.'],
+  odd_one_out: ['Compare the countries using the selected properties.', 'Choose the one country that does not share the hidden property with the others.'],
+  neighbors: ['A target country is shown for each round.', 'Select every country that shares a land border with that target, then submit your selection.'],
+  grow: ['Start from the seed country shown on the board.', 'Expand your connected group by choosing a valid neighboring country until you reach the goal.'],
+  locate: ['Read the name of the target country.', 'Tap or click that country on the map. Zoom and pan the map when needed.'],
+  pairs: ['Each pair contains two different country clues.', 'Match each country to its corresponding map, name, flag, or capital.'],
+  quartets: ['Select four countries that belong together.', 'Find all four groups by discovering their shared themes. You can deselect choices before submitting.'],
+};
+
 export const StartScreen: React.FC<StartScreenProps> = ({
   initialConfig,
   settings,
@@ -123,6 +137,9 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   onRetryAtlas,
   onOpenSettings,
   onOpenStats,
+  savedGame,
+  onContinueGame,
+  onQuickStart,
   onViewDailyResult,
   onChangeSettings,
   onModeChange,
@@ -516,6 +533,34 @@ export const StartScreen: React.FC<StartScreenProps> = ({
             </button>
           </div>
         </header>
+
+        <div className="mb-4 flex justify-end">
+          <button type="button" onClick={onQuickStart} disabled={atlasLoading || Boolean(atlasError) || !atlas} className="w-full sm:w-auto min-h-[44px] px-4 border text-xs font-semibold disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2" style={{backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', borderRadius: 'var(--radius)', color: 'var(--accent-text)', outlineColor: 'var(--accent)'}}>
+            Quick start · Merge defaults
+          </button>
+        </div>
+
+        {savedGame && (
+          <section aria-label="Saved game" className="mb-5 p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-3" style={{backgroundColor: 'var(--surface)', borderColor: 'var(--accent)', borderRadius: 'var(--radius)'}}>
+            <div className="min-w-0">
+              <div className="text-sm font-semibold">Continue your game</div>
+              <p className="text-xs mt-1" style={{color: 'var(--text-muted)'}}>
+                {savedGame.modeTitle}{savedGame.isDaily ? ' · Daily challenge' : ''} · Score {savedGame.score}
+              </p>
+            </div>
+            <button type="button" onClick={onContinueGame} disabled={atlasLoading || Boolean(atlasError) || !atlas} className="min-h-[44px] px-4 border text-sm font-semibold shrink-0 disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2" style={{backgroundColor: 'var(--accent)', borderColor: 'var(--accent)', borderRadius: 'var(--radius)', color: 'var(--accent-text)', outlineColor: 'var(--accent)'}}>
+              Continue game
+            </button>
+          </section>
+        )}
+
+        <details className="mb-5 p-3.5 border" style={{backgroundColor: 'var(--surface)', borderColor: 'var(--border)', borderRadius: 'var(--radius)'}}>
+          <summary className="min-h-[40px] flex items-center cursor-pointer text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2" style={{outlineColor: 'var(--accent)'}}>How to play {activeMode.title}</summary>
+          <p className="text-xs leading-relaxed mt-2" style={{color: 'var(--text-muted)'}}>{activeMode.description}</p>
+          <ol className="mt-2 ps-5 list-decimal flex flex-col gap-1.5 text-xs leading-relaxed">
+            {MODE_TUTORIAL_TIPS[modeId].map((tip) => <li key={tip}>{tip}</li>)}
+          </ol>
+        </details>
 
         <form id="borderline-setup-form" onSubmit={handleSubmit} className="setup-layout grid grid-cols-1 gap-6">
           {/* Mode cards */}
