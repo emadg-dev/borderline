@@ -1,6 +1,7 @@
 import React, {useMemo, useRef, useState} from 'react';
 import {COUNTRIES} from '../../../data';
 import {type AtlasData, renderPoolCountryMap} from '../../../maps/atlas';
+import {getFlagSrc} from '../../../utils/flagCache';
 
 interface ChainMapPickerProps {
   atlas: AtlasData;
@@ -81,6 +82,7 @@ export const ChainMapPicker: React.FC<ChainMapPickerProps> = ({
           dragStart.current = null;
         }}
       >
+        <defs>{mapData.paths.map((item) => <pattern key={item.countryId} id={`chain-flag-${item.countryId}`} patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width="1" height="1"><image href={getFlagSrc(item.countryId)} width="1" height="1" preserveAspectRatio="xMidYMid slice" /></pattern>)}</defs>
         {mapData.contextPaths.map((d, index) => (
           <path key={`context-${index}`} d={d} transform={mapData.transform} fill="var(--surface-muted)" stroke="var(--border)" strokeWidth={0.55 / Math.sqrt(zoom)} pointerEvents="none" />
         ))}
@@ -89,7 +91,7 @@ export const ChainMapPicker: React.FC<ChainMapPickerProps> = ({
           const isTarget = item.countryId === targetId;
           const isHint = item.countryId === hintCountryId;
           const isInvalid = item.countryId === invalidCountryId;
-          const fill = isInvalid ? '#D95C59' : isTarget ? '#E7B85B' : isHint ? '#6A9FCB' : inChain ? '#75A98B' : 'var(--surface-muted)';
+          const fill = isInvalid || isTarget || inChain ? `url(#chain-flag-${item.countryId})` : isHint ? '#6A9FCB' : 'var(--surface-muted)';
           const stroke = isInvalid || isTarget || isHint || inChain ? 'var(--text)' : 'var(--border)';
           return <path key={item.countryId} d={item.d} transform={mapData.transform} fill={fill} stroke={stroke}
             strokeWidth={(inChain || isTarget || isHint || isInvalid ? 1.15 : 0.65) / Math.sqrt(zoom)}

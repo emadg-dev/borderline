@@ -4,7 +4,7 @@ export type IconName =
   | 'info' | 'settings' | 'undo' | 'restart' | 'close' | 'check'
   | 'cross' | 'chevron-right' | 'chevron-down' | 'search' | 'plus'
   | 'minus' | 'wave' | 'share' | 'download' | 'back'
-  | 'alert' | 'stats' | 'calendar';
+  | 'alert' | 'stats' | 'calendar' | 'home';
 
 interface IconProps {
   name: IconName;
@@ -32,6 +32,7 @@ const paths: Record<IconName, React.ReactNode> = {
   back: <><path d="m14 18-6-6 6-6" /><path d="M8 12h12" /></>,
   alert: <><circle cx="12" cy="12" r="9" /><path d="M12 8v5m0 3h.01" /></>,
   stats: <><path d="M5 20V11M12 20V4m7 16v-7" /></>,
+  home: <><path d="m3 10 9-7 9 7" /><path d="M5 9v11h14V9M9 20v-6h6v6" /></>,
   calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></>,
 };
 
@@ -77,3 +78,4 @@ export const BackIcon = (props: Omit<IconProps, 'name'>) => <Icon name="back" {.
 export const AlertIcon = (props: Omit<IconProps, 'name'>) => <Icon name="alert" {...props} />;
 export const StatsIcon = (props: Omit<IconProps, 'name'>) => <Icon name="stats" {...props} />;
 export const CalendarIcon = (props: Omit<IconProps, 'name'>) => <Icon name="calendar" {...props} />;
+export const HomeIcon = (props: Omit<IconProps, 'name'>) => <Icon name="home" {...props} />;

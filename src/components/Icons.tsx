@@ -2,6 +2,7 @@ export {
   AlertIcon,
   CalendarIcon,
   CheckIcon,
+  HomeIcon,
   CloseIcon,
   SettingsIcon,
   StatsIcon,

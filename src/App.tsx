@@ -3,7 +3,7 @@ import {ConfirmDialog} from './components/ConfirmDialog';
 import {BrandMark} from './brand/BrandMark';
 import {CountryFlag} from './components/CountryFlag';
 import {GameBoard} from './components/GameBoard';
-import {SettingsIcon, UndoIcon} from './components/Icons';
+import {HomeIcon, SettingsIcon, UndoIcon} from './components/Icons';
 import {SettingsSheet} from './components/SettingsSheet';
 import {type GameSetupConfig, StartScreen} from './components/StartScreen';
 import {TileDetailModal} from './components/TileDetailModal';
@@ -1815,10 +1815,10 @@ export default function App() {
             <button
               type="button"
               onClick={() => setConfirmSetupOpen(true)}
-              className="font-semibold underline-offset-2 hover:underline py-1 focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="inline-flex items-center gap-1.5 font-semibold underline-offset-2 hover:underline py-1 focus-visible:outline-2 focus-visible:outline-offset-2"
               style={{color: 'var(--accent)', outlineColor: 'var(--accent)'}}
             >
-              Setup
+              <HomeIcon size={16} />Home
             </button>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import React, {useMemo, useRef, useState} from 'react';
 import {COUNTRIES} from '../../../data';
 import {type AtlasData, renderPoolCountryMap} from '../../../maps/atlas';
+import {getFlagSrc} from '../../../utils/flagCache';
 
 interface GrowMapPickerProps {
   atlas: AtlasData;
@@ -81,6 +82,7 @@ export const GrowMapPicker: React.FC<GrowMapPickerProps> = ({
           dragStart.current = null;
         }}
       >
+        <defs>{mapData.paths.map((item) => <pattern key={item.countryId} id={`grow-flag-${item.countryId}`} patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width="1" height="1"><image href={getFlagSrc(item.countryId)} width="1" height="1" preserveAspectRatio="xMidYMid slice" /></pattern>)}</defs>
         {mapData.contextPaths.map((d, index) => (
           <path key={`context-${index}`} d={d} transform={mapData.transform} fill="var(--surface-muted)" stroke="var(--border)" strokeWidth={0.55 / Math.sqrt(zoom)} pointerEvents="none" />
         ))}
@@ -89,7 +91,7 @@ export const GrowMapPicker: React.FC<GrowMapPickerProps> = ({
           const isHint = item.countryId === hintCountryId;
           const isLast = item.countryId === lastAddedCountryId;
           const isInvalid = item.countryId === invalidCountryId;
-          const fill = isInvalid ? '#D95C59' : isHint ? '#6A9FCB' : inGroup ? '#75A98B' : 'var(--surface-muted)';
+          const fill = isInvalid || inGroup ? `url(#grow-flag-${item.countryId})` : isHint ? '#6A9FCB' : 'var(--surface-muted)';
           return <path key={item.countryId} d={item.d} transform={mapData.transform} fill={fill}
             stroke={isInvalid || isHint || isLast || inGroup ? 'var(--text)' : 'var(--border)'}
             strokeWidth={(isInvalid || isHint || isLast || inGroup ? 1.1 : 0.65) / Math.sqrt(zoom)}

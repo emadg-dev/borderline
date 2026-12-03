@@ -1,7 +1,7 @@
 import React, {useMemo, useRef, useState} from 'react';
 import {BrandMark} from '../../../brand/BrandMark';
 import {CountryFlag} from '../../../components/CountryFlag';
-import {CheckIcon, SettingsIcon, UndoIcon} from '../../../components/Icons';
+import {CheckIcon, HomeIcon, SettingsIcon, UndoIcon} from '../../../components/Icons';
 import {
   COUNTRIES_BY_ID,
   RULES,
@@ -278,13 +278,35 @@ export const ChainView: React.FC<ChainViewProps> = ({
             <button
               type="button"
               onClick={onChangeMode}
-              className="font-semibold underline-offset-2 hover:underline py-1 focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="inline-flex items-center gap-1.5 font-semibold underline-offset-2 hover:underline py-1 focus-visible:outline-2 focus-visible:outline-offset-2"
               style={{color: 'var(--accent)', outlineColor: 'var(--accent)'}}
             >
-              Setup
+              <HomeIcon size={16} />Home
             </button>
           </div>
         </div>
+
+        <section
+          aria-label="Chain objective"
+          className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 p-3 border"
+          style={{backgroundColor: 'var(--surface)', borderColor: 'var(--border)', borderRadius: 'var(--radius)'}}
+        >
+          <div className="min-w-0 flex items-center gap-2">
+            {startCountry && <CountryFlag a2={startCountry.a2} id={startCountry.id} name={getCountryDisplayName(startCountry)} />}
+            <div className="min-w-0">
+              <div className="text-[10px] font-semibold tracking-wider" style={{color: 'var(--text-muted)'}}>START</div>
+              <div className="text-xs sm:text-sm font-semibold truncate">{startCountry ? getCountryDisplayName(startCountry) : '—'}</div>
+            </div>
+          </div>
+          <span className="text-sm font-semibold" style={{color: 'var(--text-muted)'}}>→</span>
+          <div className="min-w-0 flex items-center justify-end gap-2 text-end">
+            <div className="min-w-0">
+              <div className="text-[10px] font-semibold tracking-wider" style={{color: 'var(--text-muted)'}}>DESTINATION</div>
+              <div className="text-xs sm:text-sm font-semibold truncate">{targetCountry ? getCountryDisplayName(targetCountry) : '—'}</div>
+            </div>
+            {targetCountry && <CountryFlag a2={targetCountry.a2} id={targetCountry.id} name={getCountryDisplayName(targetCountry)} />}
+          </div>
+        </section>
 
         {/* Chain track */}
         <section

@@ -3,6 +3,7 @@ import {type AtlasData, renderPoolCountryMap} from '../../../maps/atlas';
 import {isSmallHardCountry} from '../../../modes/locate';
 import type {Country} from '../../../types/game';
 import {isTapGesture} from '../../../utils/format';
+import {getFlagSrc} from '../../../utils/flagCache';
 
 interface LocateMapProps {
   atlas: AtlasData;
@@ -268,6 +269,13 @@ export const LocateMap: React.FC<LocateMapProps> = ({
           dragRef.current = null;
         }}
       >
+        <defs>
+          {mapData.paths.map((item) => (
+            <pattern key={item.countryId} id={`locate-flag-${item.countryId}`} patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width="1" height="1">
+              <image href={getFlagSrc(item.countryId)} width="1" height="1" preserveAspectRatio="xMidYMid slice" />
+            </pattern>
+          ))}
+        </defs>
         {/* Faint non-interactive context for non-pool and non-dataset landmasses */}
         <g aria-hidden="true" style={{pointerEvents: 'none'}}>
           {mapData.contextPaths.map((d, idx) => (
@@ -297,11 +305,11 @@ export const LocateMap: React.FC<LocateMapProps> = ({
 
           let fill = 'var(--map-shape)';
           if (isSolvedTarget) {
-            fill = 'var(--state-correct)';
+            fill = `url(#locate-flag-${item.countryId})`;
           } else if (isHint) {
             fill = 'color-mix(in srgb, var(--accent) 45%, var(--map-shape))';
           } else if (isWrong) {
-            fill = 'var(--state-wrong)';
+            fill = `url(#locate-flag-${item.countryId})`;
           } else if (isHovered && !solved) {
             fill = 'var(--map-shape-alt)';
           }
