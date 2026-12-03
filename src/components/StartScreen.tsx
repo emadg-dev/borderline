@@ -515,7 +515,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
             <h2 id="modes-heading" className="text-sm font-semibold mb-2.5">
               Game mode
             </h2>
-            <div ref={modesGridRef} className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div ref={modesGridRef} className="grid grid-cols-3 gap-2">
               {MODES.map((mode) => {
                 const active = mode.id === modeId;
                 return (
