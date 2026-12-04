@@ -5,7 +5,8 @@ import {
   getCountryDisplayName,
 } from '../../data';
 import {getPoolCountriesForSelection} from '../../game/poolValidation';
-import {compatible} from '../../rules';
+import {filterCountriesWithConnections} from '../../data/connections';
+import {DEFAULT_RULE_SETTINGS, compatible} from '../../rules';
 import type {Country, Difficulty, ModeHintLimit} from '../../types/game';
 import {buildShortestPathFact} from '../facts';
 import {
@@ -59,10 +60,12 @@ export function computeChainScore(
 
 export function canCreateChainPuzzle(
   poolCountries: readonly Country[],
-  difficulty: Difficulty
+  difficulty: Difficulty,
+  ruleSettings: ModeConfig['ruleSettings'] = DEFAULT_RULE_SETTINGS
 ): boolean {
-  if (poolCountries.length < 2) return false;
-  const graph = getCompatibilityGraph(poolCountries, 'land_border');
+  const connectedPool = filterCountriesWithConnections(poolCountries, ruleSettings.connectionLevel ?? 'land');
+  if (connectedPool.length < 2) return false;
+  const graph = getCompatibilityGraph(connectedPool, 'land_border', ruleSettings);
   for (const startId of graph.poolIds) {
     const compIdx = graph.componentIndexById.get(startId);
     if (compIdx === undefined || graph.components[compIdx].length < 2) {
@@ -81,7 +84,7 @@ export function canCreateChainPuzzle(
 export const CHAIN_MODE: ModeDefinition<ChainPuzzle, ChainAction> = {
   id: 'chain',
   title: 'Chain',
-  description: 'Connect two countries step by step along land borders.',
+  description: 'Connect two countries step by step using the selected connection level.',
   glyph: 'chain',
   capabilities: {
     ruleSelection: 'none',
@@ -99,8 +102,9 @@ export const CHAIN_MODE: ModeDefinition<ChainPuzzle, ChainAction> = {
       config.allowedCountryIds,
       config.excludedCountryIds
     );
+    const connectedPool = filterCountriesWithConnections(poolCountries, config.ruleSettings.connectionLevel ?? 'land');
     const graph = getCompatibilityGraph(
-      poolCountries,
+      connectedPool,
       'land_border',
       config.ruleSettings
     );
@@ -157,9 +161,16 @@ export const CHAIN_MODE: ModeDefinition<ChainPuzzle, ChainAction> = {
 
   validate(puzzle: ChainPuzzle): boolean {
     const poolSet = new Set(puzzle.poolCountryIds);
+    const poolCountries = puzzle.poolCountryIds
+      .map((id) => COUNTRIES_BY_ID.get(id))
+      .filter((country): country is Country => Boolean(country));
+    const graph = getCompatibilityGraph(poolCountries, 'land_border', puzzle.ruleSettings);
+    const actualShortestPath = shortestPathBfs(graph, puzzle.startId, puzzle.targetId);
     return (
       puzzle.ruleId === 'land_border' &&
       puzzle.poolCountryIds.length >= 2 &&
+      poolCountries.length === puzzle.poolCountryIds.length &&
+      filterCountriesWithConnections(poolCountries, puzzle.ruleSettings.connectionLevel ?? 'land').length === poolCountries.length &&
       Boolean(puzzle.startId) &&
       Boolean(puzzle.targetId) &&
       puzzle.startId !== puzzle.targetId &&
@@ -167,6 +178,8 @@ export const CHAIN_MODE: ModeDefinition<ChainPuzzle, ChainAction> = {
       poolSet.has(puzzle.targetId) &&
       puzzle.shortestPath.length >= 2 &&
       puzzle.shortestPath.every((id) => poolSet.has(id)) &&
+      Boolean(actualShortestPath) &&
+      actualShortestPath?.join('|') === puzzle.shortestPath.join('|') &&
       matchesDifficulty(puzzle.shortestSteps, puzzle.difficulty)
     );
   },
@@ -178,7 +191,7 @@ export const CHAIN_MODE: ModeDefinition<ChainPuzzle, ChainAction> = {
       config.allowedCountryIds,
       config.excludedCountryIds
     );
-    if (pool.length < 2 || !canCreateChainPuzzle(pool, config.difficulty)) {
+    if (pool.length < 2 || !canCreateChainPuzzle(pool, config.difficulty, config.ruleSettings)) {
       return {
         ok: false,
         reason: `No valid land-border pair exists for ${config.difficulty} difficulty in these continents.`,

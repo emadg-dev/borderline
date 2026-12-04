@@ -1,18 +1,26 @@
 import {getCountryDisplayName} from '../data';
-import type {Country} from '../types/game';
+import {getCountryConnectionNeighbors} from '../data/connections';
+import type {ConnectionLevel, Country} from '../types/game';
 import type {RuleEvaluation} from './types';
 
-export function evaluateLandBorder(a: Country[], b: Country[]): RuleEvaluation {
+export function evaluateLandBorder(
+  a: Country[],
+  b: Country[],
+  level: ConnectionLevel = 'land'
+): RuleEvaluation {
   for (const countryA of a) {
-    const bordersA = new Set(countryA.b);
+    const neighborsA = new Set(getCountryConnectionNeighbors(countryA.id, level));
     for (const countryB of b) {
-      if (countryA.id === countryB.id) {
-        continue;
-      }
-      if (bordersA.has(countryB.id) || countryB.b.includes(countryA.id)) {
+      if (countryA.id === countryB.id) continue;
+      if (neighborsA.has(countryB.id)) {
+        const reason = level === 'land'
+          ? 'share a land border'
+          : level === 'fixed'
+            ? 'are connected by a land border or fixed link'
+            : `are connected within the ${level === 'sea50' ? '50' : '200'} km connection range`;
         return {
           valid: true,
-          reason: `${getCountryDisplayName(countryA)} and ${getCountryDisplayName(countryB)} share a land border`,
+          reason: `${getCountryDisplayName(countryA)} and ${getCountryDisplayName(countryB)} ${reason}`,
         };
       }
     }

@@ -1,3 +1,4 @@
+import {COUNTRIES_BY_ID} from '../../data';
 import {
   canAnyMove,
   createInitialGameState,
@@ -9,6 +10,7 @@ import {
   getPoolCountriesForSelection,
   validateCountryPool,
 } from '../../game/poolValidation';
+import {filterCountriesWithConnections} from '../../data/connections';
 import type {GameState, MoveDirection} from '../../types/game';
 import {buildCountryFact} from '../facts';
 import type {SeededRng} from '../rng';
@@ -24,15 +26,16 @@ export type MergeAction =
   | {type: 'undo'}
   | {type: 'keepPlaying'};
 
-function computeAllowedIds(config: ModeConfig): string[] | undefined {
-  if (!config.allowedCountryIds && !config.excludedCountryIds?.length) {
-    return undefined;
-  }
-  const excluded = new Set(config.excludedCountryIds ?? []);
-  if (config.allowedCountryIds) {
-    return config.allowedCountryIds.filter((id) => !excluded.has(id));
-  }
-  return undefined;
+function computeAllowedIds(config: ModeConfig): string[] {
+  const selectedPool = getPoolCountriesForSelection(
+    config.selectedContinents,
+    config.allowedCountryIds,
+    config.excludedCountryIds
+  );
+  const eligiblePool = config.ruleId === 'land_border'
+    ? filterCountriesWithConnections(selectedPool, config.ruleSettings.connectionLevel ?? 'land')
+    : selectedPool;
+  return eligiblePool.map((country) => country.id);
 }
 
 function getMergeFact(game: GameState): string {
@@ -101,6 +104,14 @@ export const MERGE_MODE: ModeDefinition<MergePuzzle, MergeAction> = {
   },
 
   validate(puzzle: MergePuzzle): boolean {
+    const poolCountries = puzzle.game.poolCountryIds
+      .map((id) => COUNTRIES_BY_ID.get(id))
+      .filter((country): country is NonNullable<typeof country> => Boolean(country));
+    if (poolCountries.length !== puzzle.game.poolCountryIds.length) return false;
+    if (
+      puzzle.ruleId === 'land_border' &&
+      filterCountriesWithConnections(poolCountries, puzzle.ruleSettings.connectionLevel ?? 'land').length !== poolCountries.length
+    ) return false;
     return puzzle.game.poolCountryIds.length >= 2 && canAnyMove(puzzle.game);
   },
 
@@ -113,11 +124,14 @@ export const MERGE_MODE: ModeDefinition<MergePuzzle, MergeAction> = {
         suggestion: 'Select another continent or choose a different rule.',
       };
     }
-    const pool = getPoolCountriesForSelection(
+    const selectedPool = getPoolCountriesForSelection(
       nonOceania,
       config.allowedCountryIds,
       config.excludedCountryIds
     );
+    const pool = config.ruleId === 'land_border'
+      ? filterCountriesWithConnections(selectedPool, config.ruleSettings.connectionLevel ?? 'land')
+      : selectedPool;
     if (pool.length < 2) {
       return {
         ok: false,

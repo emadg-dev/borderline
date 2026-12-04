@@ -170,7 +170,7 @@ export const MapTile: React.FC<MapTileProps> = ({
                   <path
                     key={item.countryId}
                     d={item.d}
-                    transform={mapData.transform}
+                    transform={item.transform ?? mapData.transform}
                     fill={getCountryShadeFill(bg, idx, count === 1)}
                     stroke="var(--map-stroke)"
                     strokeWidth={0.75}
@@ -178,6 +178,10 @@ export const MapTile: React.FC<MapTileProps> = ({
                     vectorEffect="non-scaling-stroke"
                   />
                 ))}
+                {mapData.paths.flatMap((item) => (item.markers ?? []).map(([cx, cy], index) => (
+                  <circle key={`island-${item.countryId}-${index}`} cx={cx} cy={cy} r={1.7}
+                    fill="var(--map-shape-alt)" stroke="var(--map-stroke)" strokeWidth={0.5}/>
+                )))}
               </svg>
             )}
           </div>

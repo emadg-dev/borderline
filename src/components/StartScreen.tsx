@@ -2,6 +2,7 @@ import React, {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'reac
 import type {InfoRequest} from '../content/info';
 import {preloadCountryFlags, scheduleCountryFlagPreload} from '../utils/flagCache';
 import {CONTINENTS, COUNTRIES, GROUPS, RULES} from '../data';
+import {CONNECTION_LEVEL_OPTIONS, filterCountriesWithConnections} from '../data/connections';
 import {
   getPoolCountriesForSelection,
   validateCountryPool,
@@ -16,6 +17,7 @@ import {
 } from '../modes/grow';
 import {getOddOneOutRuleAvailability} from '../modes/odd_one_out';
 import type {
+  ConnectionLevel,
   Continent,
   Difficulty,
   MistakesLimit,
@@ -46,6 +48,7 @@ export interface GameSetupConfig {
   winGoal: WinGoal;
   undoLimit: UndoLimit;
   growGoal?: GrowGoal;
+  connectionLevel?: ConnectionLevel;
 }
 
 interface StartScreenProps {
@@ -118,9 +121,9 @@ const RULE_ORDER: RuleId[] = [
 
 const MODE_TUTORIAL_TIPS: Record<ModeId, string[]> = {
   merge: ['Swipe the board or use the arrow keys / WASD to move all tiles.', 'When compatible countries meet, they merge into a larger group. Reach the selected country goal.'],
-  chain: ['Choose countries one step at a time.', 'Each next country must share a land border with the previous country. Complete the chain without running out of lives.'],
+  chain: ['Choose countries one step at a time.', 'Each next country must connect to the previous country using the selected connection level. Complete the chain without running out of lives.'],
   odd_one_out: ['Compare the countries using the selected properties.', 'Choose the one country that does not share the hidden property with the others.'],
-  neighbors: ['A target country is shown for each round.', 'Select every country that shares a land border with that target, then submit your selection.'],
+  neighbors: ['A target country is shown for each round.', 'Select every country connected to that target at the selected connection level, then submit your selection.'],
   grow: ['Start from the seed country shown on the board.', 'Expand your connected group by choosing a valid neighboring country until you reach the goal.'],
   locate: ['Read the name of the target country.', 'Tap or click that country on the map. Zoom and pan the map when needed.'],
   pairs: ['Each pair contains two different country clues.', 'Match each country to its corresponding map, name, flag, or capital.'],
@@ -170,6 +173,9 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   const [growGoal, setGrowGoal] = useState<GrowGoal>(
     initialConfig.growGoal ?? DEFAULT_GROW_GOAL
   );
+  const [connectionLevel, setConnectionLevel] = useState<ConnectionLevel>(
+    initialConfig.connectionLevel ?? initialConfig.ruleSettings.connectionLevel ?? 'land'
+  );
   const [removeIsolated, setRemoveIsolated] = useState(false);
   const [customSeed, setCustomSeed] = useState('');
   const [isDaily, setIsDaily] = useState(false);
@@ -196,11 +202,12 @@ export const StartScreen: React.FC<StartScreenProps> = ({
         winGoal,
         undoLimit,
         growGoal,
+        connectionLevel,
       }));
     } catch {
       // Keep setup usable when browser storage is unavailable.
     }
-  }, [modeId, selectedContinents, ruleId, selectedRules, ruleSettings, winGoal, undoLimit, growGoal]);
+  }, [modeId, selectedContinents, ruleId, selectedRules, ruleSettings, winGoal, undoLimit, growGoal, connectionLevel]);
   const activeMode = getModeById(modeId) ?? MODES[0];
   const caps = activeMode.capabilities;
 
@@ -259,6 +266,12 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     candidateRuleId === 'continent'
       ? 'land_border'
       : candidateRuleId;
+  const showConnections = !isDaily && (modeId === 'chain' || modeId === 'neighbors' ||
+    ((modeId === 'merge' || modeId === 'grow') && effectiveRuleId === 'land_border'));
+  const effectiveRuleSettings = useMemo<RuleSettings>(() => ({
+    ...ruleSettings,
+    connectionLevel: showConnections ? connectionLevel : 'land',
+  }), [ruleSettings, showConnections, connectionLevel]);
 
   const todayKey = getUtcDateKey();
   const dailySeed = getUtcDailySeed(modeId);
@@ -271,16 +284,12 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   );
 
   const countsByContinent = useMemo(() => {
-    const counts: Record<Continent, number> = {
-      Africa: 0,
-      Asia: 0,
-      Europe: 0,
-      'North America': 0,
-      'South America': 0,
-      Oceania: 0,
-    };
+    const counts = Object.fromEntries(
+      CONTINENTS.map((continent) => [continent, 0])
+    ) as Record<Continent, number>;
     for (const country of COUNTRIES) {
       if (matchedSet && !matchedSet.has(country.id)) continue;
+      if (!CONTINENTS.includes(country.cont)) continue;
       counts[country.cont] += 1;
     }
     return counts;
@@ -300,9 +309,19 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   }, [basePoolCountries]);
 
   const baseValidation = useMemo(
-    () => validateCountryPool(basePoolCountries, effectiveRuleId, ruleSettings),
-    [basePoolCountries, effectiveRuleId, ruleSettings]
+    () => validateCountryPool(basePoolCountries, effectiveRuleId, effectiveRuleSettings),
+    [basePoolCountries, effectiveRuleId, effectiveRuleSettings]
   );
+
+  const connectionEligibleCountries = useMemo(
+    () => filterCountriesWithConnections(basePoolCountries, connectionLevel),
+    [basePoolCountries, connectionLevel]
+  );
+  const zeroConnectionIds = useMemo(() => {
+    const eligible = new Set(connectionEligibleCountries.map((country) => country.id));
+    return basePoolCountries.filter((country) => !eligible.has(country.id)).map((country) => country.id);
+  }, [basePoolCountries, connectionEligibleCountries]);
+  const zeroConnectionCount = zeroConnectionIds.length;
 
   const isolatedIds = useMemo(
     () =>
@@ -312,9 +331,11 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     [caps.usesMergeSettings, baseValidation.isolatedCountries]
   );
 
-  const activePoolCount = removeIsolated
-    ? baseValidation.totalCount - isolatedIds.length
-    : baseValidation.totalCount;
+  const effectiveExcludedIds = useMemo(() => [...new Set([
+    ...(showConnections ? zeroConnectionIds : []),
+    ...(removeIsolated ? isolatedIds : []),
+  ])], [showConnections, zeroConnectionIds, removeIsolated, isolatedIds]);
+  const activePoolCount = Math.max(0, baseValidation.totalCount - effectiveExcludedIds.length);
 
   const handleModeChange = (nextId: ModeId) => {
     setModeId(nextId);
@@ -385,11 +406,11 @@ export const StartScreen: React.FC<StartScreenProps> = ({
         basePoolCountries,
         effectiveContinents,
         id,
-        ruleSettings
+        effectiveRuleSettings
       );
     }
     return map;
-  }, [basePoolCountries, effectiveContinents, ruleSettings]);
+  }, [basePoolCountries, effectiveContinents, effectiveRuleSettings]);
 
   const enabledSelectedRules = useMemo(
     () =>
@@ -415,9 +436,9 @@ export const StartScreen: React.FC<StartScreenProps> = ({
         ruleId: effectiveRuleId,
         selectedRules:
           modeId === 'odd_one_out' ? enabledSelectedRules : selectedRules,
-        ruleSettings,
+        ruleSettings: effectiveRuleSettings,
         allowedCountryIds: matchedCountryIds ?? undefined,
-        excludedCountryIds: removeIsolated ? isolatedIds : [],
+        excludedCountryIds: effectiveExcludedIds,
         mistakesAllowed: settings.mistakesAllowed,
         difficulty: settings.difficulty,
         growGoal: effectiveGrowGoal,
@@ -428,10 +449,11 @@ export const StartScreen: React.FC<StartScreenProps> = ({
       effectiveRuleId,
       enabledSelectedRules,
       selectedRules,
-      ruleSettings,
+      effectiveRuleSettings,
       matchedCountryIds,
       removeIsolated,
       isolatedIds,
+      effectiveExcludedIds,
       settings.mistakesAllowed,
       settings.difficulty,
       effectiveGrowGoal,
@@ -470,12 +492,13 @@ export const StartScreen: React.FC<StartScreenProps> = ({
         ruleId: effectiveRuleId,
         selectedRules:
           modeId === 'odd_one_out' ? enabledSelectedRules : selectedRules,
-        ruleSettings,
+        ruleSettings: effectiveRuleSettings,
         winGoal,
         undoLimit,
         growGoal: effectiveGrowGoal,
+        connectionLevel,
       },
-      useDaily ? [] : removeIsolated ? isolatedIds : [],
+      useDaily ? [] : effectiveExcludedIds,
       seedToUse,
       useDaily
     );
@@ -577,7 +600,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                     type="button"
                     aria-pressed={active}
                     onClick={() => handleModeChange(mode.id)}
-                    className="w-full min-h-[112px] sm:min-h-[124px] p-3 border text-center flex flex-col items-center justify-center gap-2 transition-all focus-visible:outline-2 focus-visible:outline-offset-2"
+                    className="w-full min-h-[96px] sm:min-h-[104px] p-3 border text-center flex flex-col items-center justify-center gap-2 transition-all focus-visible:outline-2 focus-visible:outline-offset-2"
                     style={{
                       backgroundColor: active
                         ? 'var(--surface-muted)'
@@ -604,7 +627,6 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                       <span className="text-sm font-semibold leading-snug">
                         {mode.title}
                       </span>
-                      <span className="text-[11px] leading-snug line-clamp-2" style={{color: 'var(--text-muted)'}}>{mode.description}</span>
                     </span>
                   </button>
                   {active && <span aria-hidden="true" className="absolute left-2 top-2 text-[10px] font-semibold" style={{color: 'var(--accent)'}}>✓ Selected</span>}
@@ -661,6 +683,33 @@ export const StartScreen: React.FC<StartScreenProps> = ({
             </details>
 
            </section>}
+
+          {showConnections && (
+            <section aria-labelledby="connections-heading" className="setup-connections">
+              <div className="flex items-center gap-1.5 mb-2.5">
+                <h2 id="connections-heading" className="text-sm font-semibold">Connections</h2>
+                <InfoButton title="Connections" onOpen={(el) => openInfo({kind: 'connection', zeroCount: zeroConnectionCount}, el)} />
+              </div>
+              <div role="radiogroup" aria-labelledby="connections-heading" className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {CONNECTION_LEVEL_OPTIONS.map((option) => {
+                  const active = connectionLevel === option.value;
+                  return (
+                    <button key={option.value} type="button" role="radio" aria-checked={active}
+                      onClick={() => { setConnectionLevel(option.value); setRemoveIsolated(false); }}
+                      className="min-h-[64px] px-3 py-2.5 border text-left text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+                      style={{backgroundColor: active ? 'var(--surface-muted)' : 'var(--surface)', borderColor: active ? 'var(--accent)' : 'var(--border)', borderRadius: 'var(--radius)', outlineColor: 'var(--accent)'}}>
+                      <span className="flex items-start gap-2">
+                        <span aria-hidden="true" className="mt-0.5 w-3.5 h-3.5 rounded-full border shrink-0 flex items-center justify-center" style={{borderColor: active ? 'var(--accent)' : 'var(--border)'}}>
+                          {active && <span className="w-1.5 h-1.5 rounded-full" style={{backgroundColor: 'var(--accent)'}} />}
+                        </span>
+                        {option.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
 
           {/* Rules (single or multi-select when declared by mode capabilities) */}
           {caps.ruleSelection !== 'none' && (
@@ -881,15 +930,9 @@ export const StartScreen: React.FC<StartScreenProps> = ({
                   }}
                 >
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold">
-                      Use currency families
-                    </div>
-                    <div
-                      className="text-xs mt-0.5"
-                      style={{color: 'var(--text-muted)'}}
-                    >
-                      Also match shared names like franc, dinar, peso, dollar,
-                      rupee
+                    <div className="flex items-center gap-1.5">
+                      <div className="text-sm font-semibold">Use currency families</div>
+                      <InfoButton title="Currency families" onOpen={(el) => openInfo({kind: 'setting', id: 'currency_families'}, el)} />
                     </div>
                   </div>
                   <button

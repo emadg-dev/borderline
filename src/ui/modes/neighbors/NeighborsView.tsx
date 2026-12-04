@@ -293,7 +293,7 @@ export const NeighborsView: React.FC<NeighborsViewProps> = ({
                     </div>
 
                     {round.correctIds.length === 0 ? (
-                      <p style={{color: 'var(--text-muted)'}}>No land borders.</p>
+                      <p style={{color: 'var(--text-muted)'}}>No connections.</p>
                     ) : (
                       <div className="flex flex-wrap gap-1.5">
                         {round.correctIds.map((id) => {
@@ -365,7 +365,7 @@ export const NeighborsView: React.FC<NeighborsViewProps> = ({
                         <path
                           key={item.countryId}
                           d={item.d}
-                          transform={mapData.transform}
+                          transform={item.transform ?? mapData.transform}
                           fill={getCountryShadeFill(targetBg, 0, true)}
                           stroke="var(--map-stroke)"
                           strokeWidth={0.75}
@@ -401,8 +401,8 @@ export const NeighborsView: React.FC<NeighborsViewProps> = ({
 
             <p className="text-xs" style={{color: 'var(--text-muted)'}}>
               {round.checked
-                ? `Answer count: ${round.correctIds.length} land-border ${round.correctIds.length === 1 ? 'neighbor' : 'neighbors'}.`
-                : 'Select every land-border neighbor, then tap Check.'}
+                ? `Answer count: ${round.correctIds.length} connected ${round.correctIds.length === 1 ? 'neighbor' : 'neighbors'}.`
+                : 'Select every connected neighbor, then tap Check.'}
             </p>
 
             {/* Chip grid (scrolls when > 12 candidates) */}

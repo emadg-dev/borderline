@@ -1,26 +1,7 @@
-import rawData from '../../public/assets/aistudio/borderline_data_85bf8817.json';
-import type {BorderlineData, Continent, Country, RuleId} from '../types/game';
+import {LOADED_BORDERLINE_DATA} from './loadData';
+import type {BorderlineData, ConnectionLevel, Continent, Country, RuleId} from '../types/game';
 
-const sourceData = rawData as unknown as BorderlineData;
-const playableSourceCountries = sourceData.countries.filter(
-  (country) => country.cont !== 'Oceania'
-);
-const playableCountryIds = new Set(playableSourceCountries.map((country) => country.id));
-const playableCountries: Country[] = playableSourceCountries.map((country) => ({
-  ...country,
-  b: country.b.filter((neighborId) => playableCountryIds.has(neighborId)),
-}));
-
-export const BORDERLINE_DATA: BorderlineData = {
-  ...sourceData,
-  continents: sourceData.continents.filter(
-    (continent) =>
-      continent !== 'Oceania' &&
-      playableCountries.some((country) => country.cont === continent)
-  ),
-  countries: playableCountries,
-};
-
+export const BORDERLINE_DATA: BorderlineData = LOADED_BORDERLINE_DATA;
 export const CONTINENTS: Continent[] = BORDERLINE_DATA.continents;
 export const COUNTRIES: Country[] = BORDERLINE_DATA.countries;
 export const RULES = BORDERLINE_DATA.rules;
@@ -52,7 +33,8 @@ export function getBestScoreStorageKey(
 export function getModeBestScoreStorageKey(
   modeId: string,
   ruleOrRules: RuleId | readonly RuleId[] | 'none',
-  continents: Continent[]
+  continents: Continent[],
+  connectionLevel?: ConnectionLevel
 ): string {
   if (modeId === 'merge') {
     const singleRule: RuleId = Array.isArray(ruleOrRules)
@@ -60,7 +42,8 @@ export function getModeBestScoreStorageKey(
       : ruleOrRules === 'none'
         ? 'land_border'
         : (ruleOrRules as RuleId);
-    return getBestScoreStorageKey(singleRule, continents);
+    const baseKey = getBestScoreStorageKey(singleRule, continents);
+    return connectionLevel ? `${baseKey}:connection-${connectionLevel}` : baseKey;
   }
   const ruleKey = Array.isArray(ruleOrRules)
     ? ruleOrRules.length > 0
@@ -68,7 +51,8 @@ export function getModeBestScoreStorageKey(
       : 'none'
     : String(ruleOrRules);
   const sorted = [...continents].sort().join(',');
-  return `borderline:best:${modeId}:${ruleKey}:${sorted}`;
+  const baseKey = `borderline:best:${modeId}:${ruleKey}:${sorted}`;
+  return connectionLevel ? `${baseKey}:connection-${connectionLevel}` : baseKey;
 }
 
 export function getDailyBestScoreStorageKey(modeId: string): string {

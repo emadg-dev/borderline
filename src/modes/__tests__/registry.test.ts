@@ -8,6 +8,7 @@ import {
   getModeBestScoreStorageKey,
 } from '../../data';
 import {DEFAULT_RULE_SETTINGS} from '../../rules';
+import {filterCountriesWithConnections, getCountryConnectionNeighbors} from '../../data/connections';
 import {
   DAILY_CONTINENTS,
   DAILY_RULES_ODD_ONE_OUT,
@@ -35,12 +36,15 @@ const BASE_CONFIG: ModeConfig = {
 };
 
 describe('mode registry, lives, and validation', () => {
-  it('excludes Oceania and recalculates the playable country and border pools', () => {
+  it('loads the full country pool under the active merged-Oceania policy', () => {
     expect(CONTINENTS).not.toContain('Oceania');
-    expect(COUNTRIES).toHaveLength(154);
-    expect(COUNTRIES.every((country) => country.cont !== 'Oceania')).toBe(true);
-    expect(COUNTRIES_BY_ID.has('PNG')).toBe(false);
-    expect(COUNTRIES_BY_ID.get('IDN')?.b).not.toContain('PNG');
+    expect(COUNTRIES).toHaveLength(194);
+    expect(COUNTRIES_BY_ID.has('PNG')).toBe(true);
+    expect(COUNTRIES_BY_ID.get('PNG')?.geoCont).toBe('Oceania');
+    expect(COUNTRIES_BY_ID.get('PNG')?.cont).toBe('Asia');
+    expect(COUNTRIES_BY_ID.get('IDN')?.b).toContain('PNG');
+    expect(COUNTRIES_BY_ID.has('JPN')).toBe(true);
+    expect(COUNTRIES_BY_ID.has('AUS')).toBe(true);
   });
 
   it('registers Merge mode in MODES and resolves by id', () => {
@@ -55,6 +59,64 @@ describe('mode registry, lives, and validation', () => {
 
     const res = merge!.check(puzzle, {type: 'move', direction: 'left'});
     expect(res.puzzle.modeId).toBe('merge');
+  });
+
+  it('applies connection levels and removes zero-degree countries in Merge land-border pools', () => {
+    const merge = getModeById('merge')!;
+    const allowedCountryIds = ['GBR', 'FRA', 'DEU'];
+    const landPuzzle = merge.create({...BASE_CONFIG, allowedCountryIds}, createSeededRng('merge-land-only'));
+    expect([...landPuzzle.poolCountryIds].sort()).toEqual(['DEU', 'FRA']);
+    const fixedPuzzle = merge.create({
+      ...BASE_CONFIG,
+      allowedCountryIds,
+      ruleSettings: {...DEFAULT_RULE_SETTINGS, connectionLevel: 'fixed'},
+    }, createSeededRng('merge-fixed-links'));
+    expect([...fixedPuzzle.poolCountryIds].sort()).toEqual(['DEU', 'FRA', 'GBR']);
+  });
+
+  it('runs every game mode against the expanded island-containing country pool', () => {
+    const allIds = COUNTRIES.map((country) => country.id);
+    const connectedIds = new Set(filterCountriesWithConnections(COUNTRIES, 'land').map((country) => country.id));
+    const isolatedIds = allIds.filter((id) => !connectedIds.has(id));
+    const allContinents = [...CONTINENTS];
+    const base = {
+      ...BASE_CONFIG,
+      selectedContinents: allContinents,
+      allowedCountryIds: allIds,
+      mistakesAllowed: 3 as const,
+      difficulty: 'medium' as const,
+      ruleSettings: {...DEFAULT_RULE_SETTINGS, connectionLevel: 'land' as const},
+    };
+    const cases: Array<{id: 'merge' | 'chain' | 'odd_one_out' | 'neighbors' | 'grow' | 'locate' | 'pairs' | 'quartets'; config: ModeConfig; usesConnectionGraph: boolean}> = [
+      {id: 'merge', config: {...base, ruleId: 'land_border', excludedCountryIds: isolatedIds, winGoal: 8}, usesConnectionGraph: true},
+      {id: 'chain', config: {...base, ruleId: 'land_border', excludedCountryIds: isolatedIds, difficulty: 'medium', hintLimit: 'limited'}, usesConnectionGraph: true},
+      {id: 'odd_one_out', config: {...base, ruleId: 'language', selectedRules: ['language', 'currency', 'flag_colors']}, usesConnectionGraph: false},
+      {id: 'neighbors', config: {...base, ruleId: 'land_border', excludedCountryIds: isolatedIds}, usesConnectionGraph: true},
+      {id: 'grow', config: {...base, ruleId: 'land_border', excludedCountryIds: isolatedIds, growGoal: 6}, usesConnectionGraph: true},
+      {id: 'locate', config: {...base, ruleId: 'land_border'}, usesConnectionGraph: false},
+      {id: 'pairs', config: {...base, ruleId: 'land_border', pairsCardFeatures: ['map', 'name']}, usesConnectionGraph: false},
+      {id: 'quartets', config: {...base, ruleId: 'land_border'}, usesConnectionGraph: false},
+    ];
+
+    expect(isolatedIds).toContain('AUS');
+    expect(isolatedIds).toContain('NZL');
+    expect(isolatedIds).toContain('FJI');
+    expect(isolatedIds).toContain('KIR');
+
+    for (const {id, config, usesConnectionGraph} of cases) {
+      const mode = getModeById(id)!;
+      const result = createValidatedPuzzle(mode, config, `full-pool-islands-${id}`);
+      expect(result.valid, `${id} should generate a valid puzzle`).toBe(true);
+      expect(mode.validate?.(result.puzzle), `${id} puzzle validation`).not.toBe(false);
+      if (usesConnectionGraph) {
+        expect(result.puzzle.poolCountryIds.every((countryId: string) => getCountryConnectionNeighbors(countryId, 'land').length > 0), `${id} must not retain zero-degree countries`).toBe(true);
+      } else if (id !== 'quartets') {
+        expect(result.puzzle.poolCountryIds, `${id} should preserve islands in its generated pool`).toContain('AUS');
+      } else {
+        expect(config.allowedCountryIds).toContain('AUS');
+        expect(config.excludedCountryIds ?? []).not.toContain('AUS');
+      }
+    }
   });
 
   it('declares expected capabilities on all registered modes', () => {
@@ -210,6 +272,12 @@ describe('mode registry, lives, and validation', () => {
       getModeBestScoreStorageKey('chain', 'land_border', ['Europe', 'Asia'])
     ).toBe('borderline:best:chain:land_border:Asia,Europe');
     expect(
+      getModeBestScoreStorageKey('chain', 'land_border', ['Europe', 'Asia'], 'fixed')
+    ).toBe('borderline:best:chain:land_border:Asia,Europe:connection-fixed');
+    expect(
+      getModeBestScoreStorageKey('merge', 'land_border', ['Europe'], 'sea50')
+    ).toBe('borderline:best:land_border:Europe:connection-sea50');
+    expect(
       getModeBestScoreStorageKey(
         'odd_one_out',
         ['language', 'currency', 'land_border'],
@@ -246,7 +314,10 @@ describe('mode registry, lives, and validation', () => {
   });
 
   it('exposes modeHints metadata and validates pools consistently per mode', () => {
-    expect(MODE_HINTS.tinyCountries).toEqual(['AND', 'LIE', 'MCO', 'SMR', 'VAT']);
+    expect(MODE_HINTS.tinyCountries).toContain('AND');
+    expect(MODE_HINTS.tinyCountries).toContain('SGP');
+    expect(MODE_HINTS.tinyCountries).toContain('KIR');
+    expect(MODE_HINTS.tinyCountries).toContain('VAT');
     expect(MODE_HINTS.chainDifficulty).toEqual({
       easy: [2, 3],
       medium: [4, 5],

@@ -131,6 +131,7 @@ export function buildDailyModeConfig(
   };
 }
 
+export {CONNECTION_LEVEL_OPTIONS, filterCountriesWithConnections, getCountryConnectionGraph, getCountryConnectionNeighbors} from '../data/connections';
 export * from './facts';
 export * from './graph';
 export * from './lives';

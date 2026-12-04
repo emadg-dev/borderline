@@ -6,6 +6,9 @@ export type Continent =
   | 'South America'
   | 'Oceania';
 
+export type CountryStatus = 'un_member' | 'observer';
+export type ConnectionLevel = 'land' | 'fixed' | 'sea50' | 'sea200';
+
 export type RuleId =
   | 'land_border'
   | 'language'
@@ -23,6 +26,8 @@ export interface Country {
   mapName?: string;
   a2: string;
   cont: Continent;
+  geoCont?: Continent;
+  status?: CountryStatus;
   cap: string;
   pop: number;
   flag: string;
@@ -53,6 +58,12 @@ export interface BorderlineData {
   meta: Record<string, unknown>;
   continents: Continent[];
   transcontinental: Record<string, Continent[]>;
+  continentPolicy?: {oceania: 'merge_into_asia' | 'separate'};
+  mapHints?: Record<string, unknown>;
+  links?: {
+    fixed: [string, string, string][];
+    sea: [string, string, number][];
+  };
   modeHints: ModeHints;
   rules: Record<RuleId, RuleDefinition>;
   groups: {
@@ -68,6 +79,7 @@ export interface RuleSettings {
   minSharedColors: number;
   useCurrencyFamilies: boolean;
   activeOrganizations: string[];
+  connectionLevel?: ConnectionLevel;
 }
 
 export type WinGoal = 8 | 12 | 20 | 'endless';
@@ -152,4 +164,3 @@ export interface UserSettings {
   pairsCardFeatures: PairsCardFeature[];
   difficulty: Difficulty;
 }
-

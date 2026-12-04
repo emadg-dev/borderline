@@ -1,0 +1,162 @@
+{
+  "fame": {
+    "CYP": 2,
+    "ISL": 4,
+    "MLT": 3,
+    "BHR": 2,
+    "JPN": 5,
+    "MDV": 3,
+    "PHL": 4,
+    "SGP": 4,
+    "LKA": 3,
+    "CPV": 2,
+    "COM": 1,
+    "MDG": 4,
+    "MUS": 3,
+    "STP": 1,
+    "SYC": 2,
+    "ATG": 2,
+    "BHS": 3,
+    "BRB": 3,
+    "CUB": 4,
+    "DMA": 1,
+    "GRD": 2,
+    "JAM": 4,
+    "KNA": 1,
+    "LCA": 2,
+    "VCT": 1,
+    "TTO": 2,
+    "AUS": 5,
+    "FJI": 3,
+    "KIR": 2,
+    "MHL": 2,
+    "FSM": 1,
+    "NRU": 1,
+    "NZL": 5,
+    "PLW": 1,
+    "WSM": 2,
+    "SLB": 2,
+    "TON": 2,
+    "TUV": 1,
+    "VUT": 2
+  },
+  "bucketAdditions": {
+    "g7": [
+      "JPN"
+    ],
+    "monarchies": [
+      "AUS",
+      "BHR",
+      "BHS",
+      "ATG",
+      "GRD",
+      "JAM",
+      "KNA",
+      "LCA",
+      "VCT",
+      "JPN",
+      "NZL",
+      "SLB",
+      "TON",
+      "TUV"
+    ],
+    "drive_left": [
+      "CYP",
+      "MLT",
+      "JPN",
+      "MDV",
+      "SGP",
+      "LKA",
+      "ATG",
+      "BHS",
+      "BRB",
+      "DMA",
+      "GRD",
+      "JAM",
+      "KNA",
+      "LCA",
+      "VCT",
+      "TTO",
+      "MUS",
+      "SYC",
+      "AUS",
+      "FJI",
+      "KIR",
+      "NRU",
+      "NZL",
+      "WSM",
+      "SLB",
+      "TON",
+      "TUV"
+    ],
+    "olympic_hosts": [
+      "AUS",
+      "JPN"
+    ],
+    "worldcup_hosts": [
+      "JPN"
+    ],
+    "tropic_cancer": [
+      "BHS"
+    ],
+    "tropic_capricorn": [
+      "AUS",
+      "MDG"
+    ],
+    "equator": [
+      "KIR",
+      "MDV",
+      "STP"
+    ]
+  },
+  "avoidAdditions": {
+    "monarchies": [
+      "BRB",
+      "CUB",
+      "DMA",
+      "CPV",
+      "COM",
+      "MDG",
+      "MUS",
+      "STP",
+      "SYC",
+      "PHL",
+      "SGP",
+      "LKA",
+      "MDV",
+      "FJI",
+      "KIR",
+      "MHL",
+      "FSM",
+      "NRU",
+      "PLW",
+      "WSM",
+      "VUT",
+      "TTO"
+    ],
+    "euro_non_eu": [
+      "CYP",
+      "MLT"
+    ],
+    "europe_non_eu": [
+      "CYP",
+      "MLT"
+    ],
+    "former_british_africa": [
+      "AUS",
+      "NZL"
+    ],
+    "drive_left": [
+      "BHR",
+      "CPV",
+      "COM",
+      "MDG",
+      "PHL",
+      "CUB",
+      "MHL",
+      "FSM",
+      "PLW",
+      "VUT"
+    ]
+  }
+}

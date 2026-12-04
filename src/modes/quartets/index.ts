@@ -1,4 +1,5 @@
 import rawPack from '../../../public/assets/aistudio/quartets_data.json';
+import rawPatch from '../../../quartets_data.patch.json';
 import {COUNTRIES, GROUPS, getCountryDisplayName} from '../../data';
 import type {MistakesLimit} from '../../types/game';
 import {recordMistake} from '../lives';
@@ -8,7 +9,29 @@ import type {BasePuzzle, CheckResult, ModeConfig, ModeDefinition} from '../types
 type Tier=1|2|3|4;
 type Bucket={id:string;label:string;tier:Tier;family:string;members:string[];avoid:string[];hubId?:string};
 type Pack={tiers:Record<string,{label:string;fameAvgMin:number;fameMin:number}>;fame:Record<string,number>;derived:Array<Record<string,any>>;hubAvoid:Record<string,string[]>;generator:{groupsPerPuzzle:number;tiersPerPuzzle:number[];oneBucketPerTier:boolean;distinctFamiliesPerPuzzle:boolean;bucketsOverlapRejectJaccard:number;redHerringsTarget:{min:number;max:number};maxAttempts:number;uniquePartitionRequired:boolean;minPoolCountries:number;minViableBucketsPerTier:number};buckets:Bucket[]};
-const PACK=rawPack as Pack,PLAYABLE=new Set(COUNTRIES.map(c=>c.id));
+type PackPatch={fame?:Record<string,number>;bucketAdditions?:Record<string,string[]>;avoidAdditions?:Record<string,string[]>};
+const PLAYABLE=new Set(COUNTRIES.map(c=>c.id));
+function mergeQuartetsPack(base:Pack,patch:PackPatch):Pack{
+ const bucketIds=new Set(base.buckets.map(bucket=>bucket.id));
+ for(const id of [...Object.keys(patch.bucketAdditions??{}),...Object.keys(patch.avoidAdditions??{})]){
+  if(!bucketIds.has(id))throw new Error(`Quartets patch references unknown bucket: ${id}`);
+ }
+ const mergeIds=(existing:string[],added:string[]|undefined,bucketId:string,kind:string)=>{
+  const result=[...new Set([...existing,...(added??[])])];
+  for(const id of result)if(!PLAYABLE.has(id))throw new Error(`Quartets ${kind} in ${bucketId} references unknown country: ${id}`);
+  return result;
+ };
+ return {
+  ...base,
+  fame:{...base.fame,...(patch.fame??{})},
+  buckets:base.buckets.map(bucket=>({...bucket,
+   members:mergeIds(bucket.members,patch.bucketAdditions?.[bucket.id],bucket.id,'members'),
+   avoid:mergeIds(bucket.avoid,patch.avoidAdditions?.[bucket.id],bucket.id,'avoid'),
+  })),
+ };
+}
+export const QUARTETS_PACK=mergeQuartetsPack(rawPack as Pack,rawPatch as PackPatch);
+const PACK=QUARTETS_PACK;
 const tierLabels:Record<Tier,string>={1:PACK.tiers['1'].label,2:PACK.tiers['2'].label,3:PACK.tiers['3'].label,4:PACK.tiers['4'].label};
 export interface QuartetGroup{id:string;label:string;tier:Tier;family:string;countryIds:string[];hubId?:string}
 export interface QuartetsPuzzle extends BasePuzzle{modeId:'quartets';groups:QuartetGroup[];tiles:string[];solvedGroupIds:string[];selectedIds:string[];submittedGuesses:string[][];mistakesAllowed:MistakesLimit;status:'playing'|'won'|'lost';score:number;mistakesUsed:number;attempts:number;shuffleCount:number;feedback?:'one-away'|'incorrect'|'correct'}

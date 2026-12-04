@@ -47,6 +47,26 @@ describe('Chain mode', () => {
     expect(hardRes.puzzle.shortestSteps).toBeGreaterThanOrEqual(6);
   });
 
+  it('uses the selected connection level for paths and filters zero-degree countries', async () => {
+    const {COUNTRIES_BY_ID} = await import('../../data');
+    const {canCreateChainPuzzle} = await import('../chain');
+    const tinyPool = ['GBR', 'FRA', 'DEU'].map((id) => COUNTRIES_BY_ID.get(id)!);
+    expect(canCreateChainPuzzle(tinyPool, 'easy', {...DEFAULT_RULE_SETTINGS, connectionLevel: 'land'})).toBe(false);
+    expect(canCreateChainPuzzle(tinyPool, 'easy', {...DEFAULT_RULE_SETTINGS, connectionLevel: 'fixed'})).toBe(true);
+    const fixedPuzzle = CHAIN_MODE.create({
+      ...EUROPE_CONFIG,
+      selectedContinents: ['Europe'],
+      allowedCountryIds: ['GBR', 'FRA', 'DEU'],
+      ruleSettings: {...DEFAULT_RULE_SETTINGS, connectionLevel: 'fixed'},
+      difficulty: 'easy',
+    }, createSeededRng('CHAIN_FIXED'));
+    expect(fixedPuzzle.shortestSteps).toBe(2);
+    const europeFixed = CHAIN_MODE.create({...EUROPE_CONFIG, ruleSettings: {...DEFAULT_RULE_SETTINGS, connectionLevel: 'fixed'}}, createSeededRng('CHAIN_FIXED_POOL'));
+    expect(europeFixed.poolCountryIds).not.toContain('CYP');
+    expect(europeFixed.poolCountryIds).not.toContain('ISL');
+    expect(europeFixed.poolCountryIds).not.toContain('MLT');
+  });
+
   it('wins when following the shortest path and awards optimal bonus', () => {
     const {puzzle} = createValidatedPuzzle(CHAIN_MODE, EUROPE_CONFIG, 'WIN42');
     let current = puzzle;

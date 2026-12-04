@@ -64,9 +64,12 @@ export function normalizePairsFeatures(
 }
 
 export function getEligiblePairsCountries(
-  poolCountries: readonly Country[]
+  poolCountries: readonly Country[],
+  hasMapFace = true
 ): Country[] {
-  return poolCountries.filter((country) => !SMALL_HARD_COUNTRY_IDS.has(country.id));
+  return hasMapFace
+    ? poolCountries.filter((country) => !SMALL_HARD_COUNTRY_IDS.has(country.id))
+    : [...poolCountries];
 }
 
 export function canCreatePairsPuzzle(poolCountries: readonly Country[]): boolean {
@@ -112,12 +115,12 @@ export const PAIRS_MODE: ModeDefinition<PairsPuzzle, PairsAction> = {
       config.allowedCountryIds,
       config.excludedCountryIds
     );
+    const cardFeatures = normalizePairsFeatures(config.pairsCardFeatures);
     const chosenCountries = selectPairCountries(
-      getEligiblePairsCountries(poolCountries),
+      getEligiblePairsCountries(poolCountries, cardFeatures.includes('map')),
       config.difficulty,
       rng
     );
-    const cardFeatures = normalizePairsFeatures(config.pairsCardFeatures);
     const pairCountryIds = chosenCountries.map((country) => country.id);
     const rawCards: PairsCard[] = [];
     for (const country of chosenCountries) {
@@ -160,13 +163,13 @@ export const PAIRS_MODE: ModeDefinition<PairsPuzzle, PairsAction> = {
   },
 
   validate(puzzle: PairsPuzzle): boolean {
-    const eligibleCount = puzzle.poolCountryIds.filter(
-      (id) => !SMALL_HARD_COUNTRY_IDS.has(id)
-    ).length;
+    const eligibleCount = puzzle.cardFeatures.includes('map')
+      ? puzzle.poolCountryIds.filter((id) => !SMALL_HARD_COUNTRY_IDS.has(id)).length
+      : puzzle.poolCountryIds.length;
     return (
       eligibleCount >= PAIRS_PAIR_COUNT &&
       puzzle.pairCountryIds.length === PAIRS_PAIR_COUNT &&
-      puzzle.pairCountryIds.every((id) => !SMALL_HARD_COUNTRY_IDS.has(id)) &&
+      (!puzzle.cardFeatures.includes('map') || puzzle.pairCountryIds.every((id) => !SMALL_HARD_COUNTRY_IDS.has(id))) &&
       puzzle.cards.length === PAIRS_CARD_COUNT &&
       puzzle.cardFeatures.length === 2 &&
       puzzle.cardFeatures[0] !== puzzle.cardFeatures[1] &&
@@ -183,7 +186,8 @@ export const PAIRS_MODE: ModeDefinition<PairsPuzzle, PairsAction> = {
       config.allowedCountryIds,
       config.excludedCountryIds
     );
-    if (!canCreatePairsPuzzle(pool)) {
+    const hasMapFace = normalizePairsFeatures(config.pairsCardFeatures).includes('map');
+    if (!canCreatePairsPuzzle(getEligiblePairsCountries(pool, hasMapFace))) {
       return {
         ok: false,
         reason: 'Select at least 6 non-microstate countries in your chosen continents to play Pairs.',

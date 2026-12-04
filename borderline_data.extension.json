@@ -1,0 +1,1543 @@
+{
+  "meta": {
+    "name": "Borderline country extension",
+    "version": "1.0",
+    "description": "Adds the 39 remaining UN member states to the immutable 155-country base dataset; excludes territories and disputed entities."
+  },
+  "continentPolicy": {
+    "oceania": "merge_into_asia"
+  },
+  "countries": [
+    {
+      "id": "CYP",
+      "n": "Cyprus",
+      "a2": "CY",
+      "cont": "Europe",
+      "geoCont": "Europe",
+      "cap": "Nicosia",
+      "pop": 1.35,
+      "flag": "W,G",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "ISL",
+      "n": "Iceland",
+      "a2": "IS",
+      "cont": "Europe",
+      "geoCont": "Europe",
+      "cap": "Reykjavik",
+      "pop": 0.39,
+      "flag": "B,R,W",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "MLT",
+      "n": "Malta",
+      "a2": "MT",
+      "cont": "Europe",
+      "geoCont": "Europe",
+      "cap": "Valletta",
+      "pop": 0.56,
+      "flag": "R,W",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "BHR",
+      "n": "Bahrain",
+      "a2": "BH",
+      "cont": "Asia",
+      "geoCont": "Asia",
+      "cap": "Manama",
+      "pop": 1.59,
+      "flag": "R,W",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "JPN",
+      "n": "Japan",
+      "a2": "JP",
+      "cont": "Asia",
+      "geoCont": "Asia",
+      "cap": "Tokyo",
+      "pop": 123.8,
+      "flag": "R,W",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "MDV",
+      "n": "Maldives",
+      "a2": "MV",
+      "cont": "Asia",
+      "geoCont": "Asia",
+      "cap": "Male",
+      "pop": 0.53,
+      "flag": "R,G,W",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "PHL",
+      "n": "Philippines",
+      "a2": "PH",
+      "cont": "Asia",
+      "geoCont": "Asia",
+      "cap": "Manila",
+      "pop": 115.8,
+      "flag": "B,R,W,Y",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "SGP",
+      "n": "Singapore",
+      "a2": "SG",
+      "cont": "Asia",
+      "geoCont": "Asia",
+      "cap": "Singapore",
+      "pop": 6,
+      "flag": "R,W",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "LKA",
+      "n": "Sri Lanka",
+      "a2": "LK",
+      "cont": "Asia",
+      "geoCont": "Asia",
+      "cap": "Sri Jayawardenepura Kotte",
+      "pop": 22,
+      "flag": "G,O,R,Y",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "CPV",
+      "n": "Cabo Verde",
+      "a2": "CV",
+      "cont": "Africa",
+      "geoCont": "Africa",
+      "cap": "Praia",
+      "pop": 0.52,
+      "flag": "B,W,R,Y",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "COM",
+      "n": "Comoros",
+      "a2": "KM",
+      "cont": "Africa",
+      "geoCont": "Africa",
+      "cap": "Moroni",
+      "pop": 0.87,
+      "flag": "G,W,R,B,Y",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "MDG",
+      "n": "Madagascar",
+      "a2": "MG",
+      "cont": "Africa",
+      "geoCont": "Africa",
+      "cap": "Antananarivo",
+      "pop": 31,
+      "flag": "W,R,G",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "MUS",
+      "n": "Mauritius",
+      "a2": "MU",
+      "cont": "Africa",
+      "geoCont": "Africa",
+      "cap": "Port Louis",
+      "pop": 1.27,
+      "flag": "R,B,Y,G",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "STP",
+      "n": "São Tomé and Príncipe",
+      "mapName": "São Tomé and Principe",
+      "a2": "ST",
+      "cont": "Africa",
+      "geoCont": "Africa",
+      "cap": "São Tomé",
+      "pop": 0.24,
+      "flag": "G,Y,R,B",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "SYC",
+      "n": "Seychelles",
+      "a2": "SC",
+      "cont": "Africa",
+      "geoCont": "Africa",
+      "cap": "Victoria",
+      "pop": 0.13,
+      "flag": "B,Y,R,W,G",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "ATG",
+      "n": "Antigua and Barbuda",
+      "mapName": "Antigua and Barb.",
+      "short": "Antigua & Barb.",
+      "a2": "AG",
+      "cont": "North America",
+      "geoCont": "North America",
+      "cap": "Saint John's",
+      "pop": 0.094,
+      "flag": "R,B,W,Y,K",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "BHS",
+      "n": "Bahamas",
+      "a2": "BS",
+      "cont": "North America",
+      "geoCont": "North America",
+      "cap": "Nassau",
+      "pop": 0.4,
+      "flag": "B,Y,K",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "BRB",
+      "n": "Barbados",
+      "a2": "BB",
+      "cont": "North America",
+      "geoCont": "North America",
+      "cap": "Bridgetown",
+      "pop": 0.28,
+      "flag": "B,Y,K",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "CUB",
+      "n": "Cuba",
+      "a2": "CU",
+      "cont": "North America",
+      "geoCont": "North America",
+      "cap": "Havana",
+      "pop": 9.75,
+      "flag": "B,W,R",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "DMA",
+      "n": "Dominica",
+      "a2": "DM",
+      "cont": "North America",
+      "geoCont": "North America",
+      "cap": "Roseau",
+      "pop": 0.066,
+      "flag": "G,Y,K,R,W",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "GRD",
+      "n": "Grenada",
+      "a2": "GD",
+      "cont": "North America",
+      "geoCont": "North America",
+      "cap": "Saint George's",
+      "pop": 0.117,
+      "flag": "R,G,Y",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "JAM",
+      "n": "Jamaica",
+      "a2": "JM",
+      "cont": "North America",
+      "geoCont": "North America",
+      "cap": "Kingston",
+      "pop": 2.84,
+      "flag": "B,G,Y,K",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "KNA",
+      "n": "Saint Kitts and Nevis",
+      "mapName": "St. Kitts and Nevis",
+      "short": "St Kitts & Nevis",
+      "a2": "KN",
+      "cont": "North America",
+      "geoCont": "North America",
+      "cap": "Basseterre",
+      "pop": 0.047,
+      "flag": "G,Y,R,K",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "LCA",
+      "n": "Saint Lucia",
+      "a2": "LC",
+      "cont": "North America",
+      "geoCont": "North America",
+      "cap": "Castries",
+      "pop": 0.18,
+      "flag": "B,Y,W,K",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "VCT",
+      "n": "Saint Vincent and the Grenadines",
+      "short": "St Vincent & Gren.",
+      "a2": "VC",
+      "cont": "North America",
+      "geoCont": "North America",
+      "cap": "Kingstown",
+      "pop": 0.1,
+      "flag": "B,G,Y",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "TTO",
+      "n": "Trinidad and Tobago",
+      "a2": "TT",
+      "cont": "North America",
+      "geoCont": "North America",
+      "cap": "Port of Spain",
+      "pop": 1.51,
+      "flag": "R,W,K",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "AUS",
+      "n": "Australia",
+      "a2": "AU",
+      "cont": "Oceania",
+      "geoCont": "Oceania",
+      "cap": "Canberra",
+      "pop": 27.2,
+      "flag": "B,R,W",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "FJI",
+      "n": "Fiji",
+      "a2": "FJ",
+      "cont": "Oceania",
+      "geoCont": "Oceania",
+      "cap": "Suva",
+      "pop": 0.93,
+      "flag": "B,R,W",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "KIR",
+      "n": "Kiribati",
+      "a2": "KI",
+      "cont": "Oceania",
+      "geoCont": "Oceania",
+      "cap": "South Tarawa",
+      "pop": 0.135,
+      "flag": "R,B,W,Y",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "MHL",
+      "n": "Marshall Islands",
+      "mapName": "Marshall Is.",
+      "short": "Marshall Is.",
+      "a2": "MH",
+      "cont": "Oceania",
+      "geoCont": "Oceania",
+      "cap": "Majuro",
+      "pop": 0.042,
+      "flag": "B,W,O",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "FSM",
+      "n": "Micronesia",
+      "a2": "FM",
+      "cont": "Oceania",
+      "geoCont": "Oceania",
+      "cap": "Palikir",
+      "pop": 0.11,
+      "flag": "B,W",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "NRU",
+      "n": "Nauru",
+      "a2": "NR",
+      "cont": "Oceania",
+      "geoCont": "Oceania",
+      "cap": "Yaren",
+      "pop": 0.012,
+      "flag": "B,Y,W",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "NZL",
+      "n": "New Zealand",
+      "a2": "NZ",
+      "cont": "Oceania",
+      "geoCont": "Oceania",
+      "cap": "Wellington",
+      "pop": 5.3,
+      "flag": "B,R,W",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "PLW",
+      "n": "Palau",
+      "a2": "PW",
+      "cont": "Oceania",
+      "geoCont": "Oceania",
+      "cap": "Ngerulmud",
+      "pop": 0.018,
+      "flag": "B,Y",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "WSM",
+      "n": "Samoa",
+      "a2": "WS",
+      "cont": "Oceania",
+      "geoCont": "Oceania",
+      "cap": "Apia",
+      "pop": 0.22,
+      "flag": "B,R,W",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "SLB",
+      "n": "Solomon Islands",
+      "mapName": "Solomon Is.",
+      "short": "Solomon Is.",
+      "a2": "SB",
+      "cont": "Oceania",
+      "geoCont": "Oceania",
+      "cap": "Honiara",
+      "pop": 0.83,
+      "flag": "B,G,Y,W",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "TON",
+      "n": "Tonga",
+      "a2": "TO",
+      "cont": "Oceania",
+      "geoCont": "Oceania",
+      "cap": "Nuku'alofa",
+      "pop": 0.104,
+      "flag": "R,W",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "TUV",
+      "n": "Tuvalu",
+      "a2": "TV",
+      "cont": "Oceania",
+      "geoCont": "Oceania",
+      "cap": "Funafuti",
+      "pop": 0.011,
+      "flag": "B,R,W",
+      "b": [],
+      "status": "un_member"
+    },
+    {
+      "id": "VUT",
+      "n": "Vanuatu",
+      "a2": "VU",
+      "cont": "Oceania",
+      "geoCont": "Oceania",
+      "cap": "Port Vila",
+      "pop": 0.34,
+      "flag": "R,G,B,Y,K",
+      "b": [],
+      "status": "un_member"
+    }
+  ],
+  "countryOverrides": {
+    "VAT": {
+      "status": "observer",
+      "geoCont": "Europe"
+    }
+  },
+  "transcontinental": {
+    "CYP": [
+      "Asia"
+    ]
+  },
+  "groupAdditions": {
+    "language": {
+      "en": [
+        "MLT",
+        "PHL",
+        "SGP",
+        "ATG",
+        "BHS",
+        "BRB",
+        "DMA",
+        "GRD",
+        "JAM",
+        "KNA",
+        "LCA",
+        "VCT",
+        "TTO",
+        "AUS",
+        "FJI",
+        "KIR",
+        "MHL",
+        "FSM",
+        "NRU",
+        "NZL",
+        "PLW",
+        "WSM",
+        "SLB",
+        "TON",
+        "TUV",
+        "VUT"
+      ],
+      "fr": [
+        "COM",
+        "MDG",
+        "SYC",
+        "VUT"
+      ],
+      "ar": [
+        "BHR",
+        "COM"
+      ],
+      "pt": [
+        "CPV",
+        "STP"
+      ],
+      "es": [
+        "CUB"
+      ],
+      "ms": [
+        "SGP"
+      ]
+    },
+    "currency_exact": {
+      "EUR": [
+        "CYP",
+        "MLT"
+      ],
+      "USD": [
+        "MHL",
+        "FSM",
+        "PLW"
+      ],
+      "AUD": {
+        "label": "Australian dollar",
+        "members": [
+          "AUS",
+          "KIR",
+          "NRU",
+          "TUV"
+        ]
+      },
+      "XCD": {
+        "label": "East Caribbean dollar",
+        "members": [
+          "ATG",
+          "DMA",
+          "GRD",
+          "KNA",
+          "LCA",
+          "VCT"
+        ]
+      }
+    },
+    "currency_family": {
+      "dollar": [
+        "AUS",
+        "BHS",
+        "BRB",
+        "JAM",
+        "TTO",
+        "FJI",
+        "KIR",
+        "NRU",
+        "TUV",
+        "MHL",
+        "FSM",
+        "PLW",
+        "NZL",
+        "SGP"
+      ]
+    },
+    "organization": {
+      "EU": [
+        "CYP",
+        "MLT"
+      ],
+      "NATO": [
+        "ISL"
+      ],
+      "ASEAN": [
+        "PHL",
+        "SGP"
+      ],
+      "ARAB_LEAGUE": [
+        "BHR",
+        "COM"
+      ],
+      "PACIFIC_ISLANDS_FORUM": {
+        "label": "Pacific Islands Forum",
+        "members": [
+          "AUS",
+          "FJI",
+          "KIR",
+          "MHL",
+          "FSM",
+          "NRU",
+          "NZL",
+          "PLW",
+          "WSM",
+          "SLB",
+          "TON",
+          "TUV",
+          "VUT",
+          "PNG"
+        ]
+      },
+      "CARICOM": {
+        "label": "Caribbean Community",
+        "members": [
+          "ATG",
+          "BHS",
+          "BRB",
+          "DMA",
+          "GRD",
+          "JAM",
+          "KNA",
+          "LCA",
+          "VCT",
+          "TTO",
+          "BLZ",
+          "GUY",
+          "HTI",
+          "SUR"
+        ]
+      }
+    }
+  },
+  "mapHints": {
+    "keepAllPolygons": [
+      "MDV",
+      "KIR",
+      "TUV",
+      "MHL",
+      "FSM",
+      "PLW",
+      "TON",
+      "WSM",
+      "SYC",
+      "CPV",
+      "COM",
+      "BHS",
+      "ATG",
+      "KNA",
+      "VCT",
+      "GRD",
+      "LCA",
+      "DMA",
+      "BRB",
+      "STP",
+      "MUS",
+      "FJI",
+      "SLB",
+      "VUT",
+      "NRU"
+    ],
+    "minRelArea": {
+      "AUS": 0.005,
+      "JPN": 0.02,
+      "PHL": 0.02,
+      "NZL": 0.02,
+      "ISL": 0.05,
+      "CUB": 0.02
+    },
+    "frames": {
+      "FJI": "pacific",
+      "KIR": "pacific"
+    },
+    "dispersed": [
+      "KIR",
+      "FSM",
+      "MHL",
+      "MDV",
+      "SYC",
+      "CPV",
+      "BHS"
+    ],
+    "tinyCountries": [
+      "MLT",
+      "SGP",
+      "BHR",
+      "MDV",
+      "KNA",
+      "ATG",
+      "DMA",
+      "GRD",
+      "LCA",
+      "VCT",
+      "BRB",
+      "SYC",
+      "COM",
+      "MUS",
+      "CPV",
+      "STP",
+      "NRU",
+      "TUV",
+      "PLW",
+      "MHL",
+      "FSM",
+      "KIR",
+      "TON",
+      "WSM"
+    ],
+    "digits3": [
+      "MLT",
+      "SGP",
+      "BHR",
+      "MDV",
+      "KNA",
+      "ATG",
+      "DMA",
+      "GRD",
+      "LCA",
+      "VCT",
+      "BRB",
+      "SYC",
+      "COM",
+      "MUS",
+      "CPV",
+      "STP",
+      "NRU",
+      "TUV",
+      "PLW",
+      "MHL",
+      "FSM",
+      "KIR",
+      "TON",
+      "WSM"
+    ]
+  },
+  "modeHints": {
+    "tinyCountries": [
+      "MLT",
+      "SGP",
+      "BHR",
+      "MDV",
+      "KNA",
+      "ATG",
+      "DMA",
+      "GRD",
+      "LCA",
+      "VCT",
+      "BRB",
+      "SYC",
+      "COM",
+      "MUS",
+      "CPV",
+      "STP",
+      "NRU",
+      "TUV",
+      "PLW",
+      "MHL",
+      "FSM",
+      "KIR",
+      "TON",
+      "WSM"
+    ]
+  },
+  "links": {
+    "fixed": [
+      [
+        "GBR",
+        "FRA",
+        "Channel Tunnel"
+      ],
+      [
+        "DNK",
+        "SWE",
+        "Oresund Bridge"
+      ],
+      [
+        "BHR",
+        "SAU",
+        "King Fahd Causeway"
+      ],
+      [
+        "SGP",
+        "MYS",
+        "Johor-Singapore Causeway"
+      ]
+    ],
+    "sea": [
+      [
+        "AFG",
+        "KGZ",
+        104.5
+      ],
+      [
+        "AGO",
+        "BWA",
+        31.8
+      ],
+      [
+        "AGO",
+        "ZWE",
+        197.5
+      ],
+      [
+        "ALB",
+        "BGR",
+        149.5
+      ],
+      [
+        "ALB",
+        "BIH",
+        77.2
+      ],
+      [
+        "ALB",
+        "HRV",
+        159.1
+      ],
+      [
+        "ALB",
+        "ITA",
+        76.2
+      ],
+      [
+        "ALB",
+        "SRB",
+        38.8
+      ],
+      [
+        "ARE",
+        "BHR",
+        193.4
+      ],
+      [
+        "ATG",
+        "DMA",
+        154.9
+      ],
+      [
+        "ATG",
+        "KNA",
+        68.5
+      ],
+      [
+        "AUT",
+        "BIH",
+        160.9
+      ],
+      [
+        "AUT",
+        "FRA",
+        143.4
+      ],
+      [
+        "AUT",
+        "HRV",
+        29.9
+      ],
+      [
+        "AUT",
+        "POL",
+        145.1
+      ],
+      [
+        "BDI",
+        "UGA",
+        96.6
+      ],
+      [
+        "BEL",
+        "GBR",
+        79.2
+      ],
+      [
+        "BEN",
+        "GHA",
+        43.5
+      ],
+      [
+        "BFA",
+        "NGA",
+        127.8
+      ],
+      [
+        "BGD",
+        "BTN",
+        47
+      ],
+      [
+        "BGD",
+        "CHN",
+        95.1
+      ],
+      [
+        "BGD",
+        "NPL",
+        25
+      ],
+      [
+        "BGR",
+        "MDA",
+        164.8
+      ],
+      [
+        "BGR",
+        "MNE",
+        170.7
+      ],
+      [
+        "BGR",
+        "UKR",
+        152
+      ],
+      [
+        "BHS",
+        "CUB",
+        88.8
+      ],
+      [
+        "BIH",
+        "HUN",
+        68.9
+      ],
+      [
+        "BIH",
+        "ITA",
+        156.9
+      ],
+      [
+        "BIH",
+        "MKD",
+        186.3
+      ],
+      [
+        "BIH",
+        "ROU",
+        130.3
+      ],
+      [
+        "BIH",
+        "SVN",
+        47.6
+      ],
+      [
+        "BLR",
+        "EST",
+        160.6
+      ],
+      [
+        "BLZ",
+        "HND",
+        59.7
+      ],
+      [
+        "BLZ",
+        "SLV",
+        163.3
+      ],
+      [
+        "BRB",
+        "LCA",
+        146.8
+      ],
+      [
+        "BRB",
+        "VCT",
+        159.8
+      ],
+      [
+        "BRN",
+        "IDN",
+        44.3
+      ],
+      [
+        "BTN",
+        "NPL",
+        67.9
+      ],
+      [
+        "BWA",
+        "MOZ",
+        199.1
+      ],
+      [
+        "CHN",
+        "THA",
+        119.6
+      ],
+      [
+        "CHN",
+        "UZB",
+        111.4
+      ],
+      [
+        "CMR",
+        "NER",
+        85.5
+      ],
+      [
+        "COD",
+        "GAB",
+        158.6
+      ],
+      [
+        "COD",
+        "MOZ",
+        178.9
+      ],
+      [
+        "CUB",
+        "JAM",
+        149.2
+      ],
+      [
+        "CZE",
+        "HUN",
+        67.2
+      ],
+      [
+        "CZE",
+        "SVN",
+        200
+      ],
+      [
+        "DEU",
+        "ITA",
+        48.9
+      ],
+      [
+        "DEU",
+        "LIE",
+        28.2
+      ],
+      [
+        "DEU",
+        "SVN",
+        118.5
+      ],
+      [
+        "DEU",
+        "SWE",
+        105.7
+      ],
+      [
+        "DMA",
+        "LCA",
+        134.7
+      ],
+      [
+        "DNK",
+        "NOR",
+        116.5
+      ],
+      [
+        "DNK",
+        "POL",
+        169.7
+      ],
+      [
+        "ESP",
+        "DZA",
+        161.7
+      ],
+      [
+        "EST",
+        "FIN",
+        60.6
+      ],
+      [
+        "EST",
+        "LTU",
+        158.2
+      ],
+      [
+        "ETH",
+        "UGA",
+        194.7
+      ],
+      [
+        "FRA",
+        "LIE",
+        148.2
+      ],
+      [
+        "FRA",
+        "NLD",
+        81.1
+      ],
+      [
+        "GEO",
+        "IRN",
+        158.4
+      ],
+      [
+        "GHA",
+        "NGA",
+        169.8
+      ],
+      [
+        "GMB",
+        "GIN",
+        74.7
+      ],
+      [
+        "GMB",
+        "GNB",
+        63.1
+      ],
+      [
+        "GMB",
+        "MLI",
+        193.1
+      ],
+      [
+        "GNQ",
+        "NGA",
+        100.6
+      ],
+      [
+        "GRC",
+        "ITA",
+        136.5
+      ],
+      [
+        "GRC",
+        "MNE",
+        176.6
+      ],
+      [
+        "GRC",
+        "SRB",
+        114.9
+      ],
+      [
+        "GRD",
+        "LCA",
+        180.6
+      ],
+      [
+        "GRD",
+        "TTO",
+        140.3
+      ],
+      [
+        "GRD",
+        "VCT",
+        39.2
+      ],
+      [
+        "HRV",
+        "ITA",
+        13.7
+      ],
+      [
+        "HRV",
+        "ROU",
+        105
+      ],
+      [
+        "HRV",
+        "SMR",
+        143.3
+      ],
+      [
+        "HRV",
+        "SVK",
+        167.9
+      ],
+      [
+        "HTI",
+        "BHS",
+        119.3
+      ],
+      [
+        "HTI",
+        "CUB",
+        88.6
+      ],
+      [
+        "HTI",
+        "JAM",
+        192.4
+      ],
+      [
+        "HUN",
+        "ITA",
+        186.5
+      ],
+      [
+        "HUN",
+        "POL",
+        76.3
+      ],
+      [
+        "IDN",
+        "SGP",
+        94.7
+      ],
+      [
+        "IND",
+        "LKA",
+        58.9
+      ],
+      [
+        "IRN",
+        "ARE",
+        97.8
+      ],
+      [
+        "IRN",
+        "KWT",
+        42.6
+      ],
+      [
+        "IRN",
+        "OMN",
+        131
+      ],
+      [
+        "IRN",
+        "QAT",
+        192.2
+      ],
+      [
+        "IRN",
+        "SAU",
+        151.4
+      ],
+      [
+        "IRN",
+        "SYR",
+        183.4
+      ],
+      [
+        "ISR",
+        "SAU",
+        14.6
+      ],
+      [
+        "ITA",
+        "LIE",
+        63.6
+      ],
+      [
+        "ITA",
+        "MCO",
+        4.7
+      ],
+      [
+        "ITA",
+        "MLT",
+        82.2
+      ],
+      [
+        "ITA",
+        "MNE",
+        177
+      ],
+      [
+        "ITA",
+        "TUN",
+        146.1
+      ],
+      [
+        "JOR",
+        "EGY",
+        7.7
+      ],
+      [
+        "JOR",
+        "LBN",
+        47.4
+      ],
+      [
+        "KAZ",
+        "MNG",
+        35.9
+      ],
+      [
+        "KAZ",
+        "TJK",
+        49.3
+      ],
+      [
+        "KOR",
+        "JPN",
+        182.9
+      ],
+      [
+        "LBN",
+        "CYP",
+        167.8
+      ],
+      [
+        "LBN",
+        "TUR",
+        129
+      ],
+      [
+        "LCA",
+        "VCT",
+        51.6
+      ],
+      [
+        "LUX",
+        "NLD",
+        64.9
+      ],
+      [
+        "LVA",
+        "POL",
+        186.5
+      ],
+      [
+        "MEX",
+        "HND",
+        178.4
+      ],
+      [
+        "MKD",
+        "ROU",
+        173.1
+      ],
+      [
+        "MMR",
+        "VNM",
+        124.4
+      ],
+      [
+        "MNE",
+        "MKD",
+        79
+      ],
+      [
+        "MRT",
+        "MAR",
+        4.1
+      ],
+      [
+        "MWI",
+        "ZWE",
+        164.5
+      ],
+      [
+        "MYS",
+        "PHL",
+        155.7
+      ],
+      [
+        "NAM",
+        "ZWE",
+        0
+      ],
+      [
+        "NER",
+        "TGO",
+        189.4
+      ],
+      [
+        "NGA",
+        "TGO",
+        103
+      ],
+      [
+        "NIC",
+        "PAN",
+        165.4
+      ],
+      [
+        "NLD",
+        "GBR",
+        142.3
+      ],
+      [
+        "PAK",
+        "TJK",
+        20.1
+      ],
+      [
+        "PNG",
+        "AUS",
+        153.7
+      ],
+      [
+        "POL",
+        "ROU",
+        106.5
+      ],
+      [
+        "POL",
+        "SWE",
+        156.9
+      ],
+      [
+        "QAT",
+        "ARE",
+        40.2
+      ],
+      [
+        "QAT",
+        "BHR",
+        34
+      ],
+      [
+        "ROU",
+        "SVK",
+        73.7
+      ],
+      [
+        "RUS",
+        "ARM",
+        113.7
+      ],
+      [
+        "RUS",
+        "IRN",
+        168.5
+      ],
+      [
+        "RUS",
+        "TUR",
+        139.8
+      ],
+      [
+        "SAU",
+        "EGY",
+        13.2
+      ],
+      [
+        "SAU",
+        "SDN",
+        191.6
+      ],
+      [
+        "SAU",
+        "SYR",
+        92.6
+      ],
+      [
+        "SLV",
+        "NIC",
+        36.6
+      ],
+      [
+        "SMR",
+        "SVN",
+        187.2
+      ],
+      [
+        "SRB",
+        "SVK",
+        191.5
+      ],
+      [
+        "SRB",
+        "SVN",
+        193.7
+      ],
+      [
+        "SVK",
+        "SVN",
+        143.4
+      ],
+      [
+        "SYR",
+        "CYP",
+        167.4
+      ],
+      [
+        "THA",
+        "VNM",
+        90.6
+      ],
+      [
+        "TJK",
+        "TKM",
+        111
+      ],
+      [
+        "TUR",
+        "CYP",
+        95.8
+      ],
+      [
+        "USA",
+        "BHS",
+        105.7
+      ],
+      [
+        "VCT",
+        "TTO",
+        190.8
+      ],
+      [
+        "VEN",
+        "GRD",
+        141.3
+      ],
+      [
+        "VEN",
+        "TTO",
+        17.7
+      ],
+      [
+        "YEM",
+        "DJI",
+        33.2
+      ],
+      [
+        "YEM",
+        "ERI",
+        40.2
+      ],
+      [
+        "YEM",
+        "ETH",
+        123.1
+      ]
+    ]
+  }
+}

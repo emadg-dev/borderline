@@ -120,6 +120,7 @@ const DEFAULT_SETUP: GameSetupConfig = {
   winGoal: 12,
   undoLimit: 3,
   growGoal: DEFAULT_GROW_GOAL,
+  connectionLevel: 'land',
 };
 
 const DEFAULT_SETTINGS: UserSettings = {
@@ -175,6 +176,9 @@ function readSavedSetup(): GameSetupConfig {
         typeof parsed.growGoal === 'number' && parsed.growGoal >= 2
           ? parsed.growGoal
           : DEFAULT_SETUP.growGoal,
+      connectionLevel: ['land', 'fixed', 'sea50', 'sea200'].includes(parsed.connectionLevel ?? '')
+        ? parsed.connectionLevel as NonNullable<GameSetupConfig['connectionLevel']>
+        : DEFAULT_SETUP.connectionLevel,
     };
   } catch {
     return DEFAULT_SETUP;
@@ -506,7 +510,11 @@ export default function App() {
     : getModeBestScoreStorageKey(
         activeModeId,
         activeRuleOrRules,
-        activeContinents
+        activeContinents,
+        activeModeId === 'chain' || activeModeId === 'neighbors' ||
+        ((activeModeId === 'merge' || activeModeId === 'grow') && activeRuleOrRules === 'land_border')
+          ? (game?.ruleSettings.connectionLevel ?? chainPuzzle?.ruleSettings.connectionLevel ?? neighborsPuzzle?.ruleSettings.connectionLevel ?? growPuzzle?.ruleSettings.connectionLevel ?? setupConfig.connectionLevel ?? 'land')
+          : undefined
       );
 
   const [bestScore, setBestScore] = useState<number>(() =>

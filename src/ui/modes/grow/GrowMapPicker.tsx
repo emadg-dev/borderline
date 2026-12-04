@@ -99,7 +99,7 @@ export const GrowMapPicker: React.FC<GrowMapPickerProps> = ({
           dragStart.current = null;
         }}
       >
-        <defs>{mapData.paths.map((item) => <pattern key={item.countryId} id={`grow-flag-${item.countryId}`} patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width="1" height="1"><image href={getFlagSrc(item.countryId)} width="1" height="1" preserveAspectRatio="xMidYMid slice" /></pattern>)}</defs>
+        <defs>{mapData.paths.map((item) => <pattern key={item.countryId} id={`grow-flag-${item.countryId}`} patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width="1" height="1"><image href={getFlagSrc(item.countryId)} width="1" height="1" preserveAspectRatio="none" /></pattern>)}</defs>
         {mapData.contextPaths.map((d, index) => (
           <path key={`context-${index}`} d={d} transform={mapData.transform} fill="var(--surface-muted)" stroke="var(--border)" strokeWidth={0.55 / Math.sqrt(zoom)} pointerEvents="none" />
         ))}

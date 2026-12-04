@@ -128,6 +128,10 @@ describe('all modular merge rules', () => {
     );
     expect(europeBorders.tooSmall).toBe(false);
     expect(europeBorders.tooFragmented).toBe(false);
-    expect(europeBorders.isolatedCountries).toHaveLength(0);
+    expect(europeBorders.isolatedCountries.map((country) => country.id).sort()).toEqual([
+      'CYP',
+      'ISL',
+      'MLT',
+    ]);
   });
 });

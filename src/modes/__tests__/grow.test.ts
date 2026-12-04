@@ -45,6 +45,19 @@ describe('GROW_MODE', () => {
     }
   });
 
+  it('uses the selected connection level for land-border Grow pools', () => {
+    const fixedConfig = makeGrowConfig({
+      selectedContinents: ['Europe'],
+      allowedCountryIds: ['GBR', 'FRA', 'DEU'],
+      ruleSettings: {...DEFAULT_RULE_SETTINGS, connectionLevel: 'fixed'},
+      growGoal: 3,
+    });
+    const puzzle = GROW_MODE.create(fixedConfig, createSeededRng('grow-fixed-links'));
+    expect(puzzle.poolCountryIds.sort()).toEqual(['DEU', 'FRA', 'GBR']);
+    expect(GROW_MODE.validate?.(puzzle)).toBe(true);
+    expect(GROW_MODE.create({...fixedConfig, ruleSettings: DEFAULT_RULE_SETTINGS}, createSeededRng('grow-land-only')).poolCountryIds).not.toContain('GBR');
+  });
+
   it('rejects impossible goal sizes in canCreateGrowPuzzle', () => {
     const oceaniaPool = getPoolCountriesForSelection(['Oceania']);
     expect(

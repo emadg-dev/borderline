@@ -49,7 +49,7 @@ const PairMapFace: React.FC<{country: Country; atlas: AtlasData}> = ({country, a
             <path
               key={item.countryId}
               d={item.d}
-              transform={mapData.transform}
+              transform={item.transform ?? mapData.transform}
               fill={getCountryShadeFill('var(--tile-bg)', 0, true)}
               stroke="var(--map-stroke)"
               strokeWidth={0.75}

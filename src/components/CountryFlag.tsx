@@ -33,7 +33,9 @@ export const CountryFlag: React.FC<CountryFlagProps> = ({
   const iso2 = a2.toUpperCase();
   const isLarge = size === 'lg';
   const width = isLarge ? 56 : 24;
-  const height = isLarge ? 42 : 18;
+  const height = iso3 === 'IRN'
+    ? width * 4 / 7
+    : (isLarge ? 42 : 18);
   const [ready, setReady] = useState(() => Boolean(getCachedFlag(iso3)));
   const [failed, setFailed] = useState(() => isFlagMissing(iso3));
 
@@ -63,7 +65,7 @@ export const CountryFlag: React.FC<CountryFlagProps> = ({
       style={{
         width,
         height,
-        aspectRatio: '4 / 3',
+        aspectRatio: iso3 === 'IRN' ? '7 / 4' : '4 / 3',
         border: '1px solid var(--border)',
         borderRadius: isLarge ? '4px' : '3px',
         backgroundColor: 'var(--surface-muted)',
@@ -89,7 +91,7 @@ export const CountryFlag: React.FC<CountryFlagProps> = ({
           draggable={false}
           onLoad={() => setReady(true)}
           onError={() => setFailed(true)}
-          className="block h-full w-full object-cover"
+          className="block h-full w-full object-fill"
           style={{visibility: ready ? 'visible' : 'hidden'}}
         />
       )}

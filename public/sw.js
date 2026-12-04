@@ -1,4 +1,4 @@
-const CACHE_NAME = 'borderline-shell-v5';
+const CACHE_NAME = 'borderline-shell-v8';
 const FLAG_MANIFEST_URL = '/flags/manifest.json';
 const SHAPES_URL = '/data/country-shapes.json';
 const APP_SHELL = [

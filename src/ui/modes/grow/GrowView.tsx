@@ -323,7 +323,7 @@ export const GrowView: React.FC<GrowViewProps> = ({
                     <path
                       key={item.countryId}
                       d={item.d}
-                      transform={groupMapData.transform}
+                      transform={item.transform ?? groupMapData.transform}
                       fill={getCountryShadeFill(
                         groupBg,
                         idx,
@@ -426,7 +426,7 @@ export const GrowView: React.FC<GrowViewProps> = ({
                         <path
                           key={item.countryId}
                           d={item.d}
-                          transform={groupMapData.transform}
+                          transform={item.transform ?? groupMapData.transform}
                           fill={getCountryShadeFill(
                             groupBg,
                             idx,

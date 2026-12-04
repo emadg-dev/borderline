@@ -1,5 +1,6 @@
 import {DEFAULT_RULE_SETTINGS, compatible} from '../rules';
-import type {Country, RuleId, RuleSettings} from '../types/game';
+import {getCountryConnectionNeighbors} from '../data/connections';
+import type {ConnectionLevel, Country, RuleId, RuleSettings} from '../types/game';
 
 export interface CompatibilityGraph {
   readonly cacheKey: string;
@@ -15,6 +16,8 @@ const graphCache = new Map<string, CompatibilityGraph>();
 
 function serializeRuleSettings(ruleId: RuleId, settings: RuleSettings): string {
   switch (ruleId) {
+    case 'land_border':
+      return `connection=${settings.connectionLevel ?? 'land'}`;
     case 'flag_colors':
       return `min=${settings.minSharedColors}`;
     case 'currency':
@@ -144,11 +147,16 @@ export function clearCompatibilityGraphCache(): void {
   graphCache.clear();
 }
 
+export function getNeighbors(graph: CompatibilityGraph, countryId: string): readonly string[];
+export function getNeighbors(countryId: string, level: ConnectionLevel): readonly string[];
 export function getNeighbors(
-  graph: CompatibilityGraph,
-  countryId: string
+  graphOrCountryId: CompatibilityGraph | string,
+  countryIdOrLevel: string | ConnectionLevel
 ): readonly string[] {
-  return graph.adjacency.get(countryId) ?? [];
+  if (typeof graphOrCountryId === 'string') {
+    return getCountryConnectionNeighbors(graphOrCountryId, countryIdOrLevel as ConnectionLevel);
+  }
+  return graphOrCountryId.adjacency.get(countryIdOrLevel as string) ?? [];
 }
 
 export function areConnected(

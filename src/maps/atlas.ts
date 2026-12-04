@@ -7,6 +7,10 @@ export interface CountryShape {
   d: string;
   b: Bounds;
   c: [number, number];
+  markers?: [number, number][];
+  frame?: string;
+  dispersed?: boolean;
+  inset?: {label: string; frame: string; point: [number, number]};
   single?: {d: string; b: Bounds};
 }
 
@@ -31,7 +35,9 @@ export interface AtlasData {
 export interface TileMapPath {
   countryId: string;
   d: string;
+  transform?: string;
   centroid?: [number, number];
+  markers?: [number, number][];
   size?: number;
 }
 
@@ -47,6 +53,7 @@ export interface WorldContinentMapData {
   contextPaths: string[];
   continentPaths: Record<Continent, Array<{id: string; d: string}>>;
   labelCoords: Record<Continent, [number, number]>;
+  insets: Array<{id: string; label: string; x: number; y: number}>;
 }
 
 export interface PoolCountryMapData {
@@ -54,6 +61,7 @@ export interface PoolCountryMapData {
   transform: string;
   paths: TileMapPath[];
   contextPaths: string[];
+  insets: Array<{countryId: string; x: number; y: number; label: string}>;
 }
 
 let cachedAtlas: AtlasData | null = null;
@@ -186,15 +194,53 @@ export function renderGroupMapPaths(
     }))
     .filter((entry): entry is {countryId: string; shape: CountryShape} => Boolean(entry.shape));
   const bounds = unionBounds(selected.map((entry) => entry.shape.b));
-  const result: RenderedMapData = {
-    paths: selected.map(({countryId, shape}) => ({
+  const frameSet = new Set(selected.map(({shape}) => shape.frame ?? 'world'));
+  const worldWidth = Math.max(1, atlas.bounds[2] - atlas.bounds[0]);
+  const needsGrid = selected.length > 1 && (
+    frameSet.size > 1 ||
+    (bounds[2] - bounds[0]) >= worldWidth * 0.35
+  );
+
+  let paths: TileMapPath[];
+  let transform = fitTransform(bounds, width, height, padding);
+  if (needsGrid) {
+    const count = selected.length;
+    const columns = count <= 4 ? 2 : count <= 9 ? 3 : 4;
+    const rows = Math.ceil(count / columns);
+    const cellWidth = width / columns;
+    const cellHeight = height / rows;
+    paths = selected.map(({countryId, shape}, index) => {
+      const col = index % columns;
+      const row = Math.floor(index / columns);
+      const cellX = col * cellWidth;
+      const cellY = row * cellHeight;
+      const local = fitTransform(shape.b, cellWidth, cellHeight, Math.min(5, padding));
+      return {
+        countryId,
+        d: shape.d,
+        transform: `translate(${cellX} ${cellY}) ${local}`,
+        markers: shape.markers?.map((point) => {
+          const [x, y] = transformPoint(point, shape.b, cellWidth, cellHeight, Math.min(5, padding));
+          return [x + cellX, y + cellY] as [number, number];
+        }),
+      };
+    });
+    transform = '';
+  } else {
+    paths = selected.map(({countryId, shape}) => ({
       countryId,
       d: shape.d,
-    })),
-    viewBox: `0 0 ${width} ${height}`,
-    transform: fitTransform(bounds, width, height, padding),
-  };
+      markers: shape.markers?.map((point) =>
+        transformPoint(point, bounds, width, height, padding)
+      ),
+    }));
+  }
 
+  const result: RenderedMapData = {
+    paths,
+    viewBox: `0 0 ${width} ${height}`,
+    transform,
+  };
   if (tilePathCache.size >= 256) tilePathCache.clear();
   tilePathCache.set(key, result);
   return result;
@@ -225,9 +271,15 @@ export function renderWorldContinentMap(
     Oceania: [],
   };
 
+  const insets: Array<{id: string; label: string; x: number; y: number}> = [];
   for (const country of countries) {
     const shape = atlas.shapesById.get(country.id);
-    if (shape) continentPaths[country.cont].push({id: country.id, d: shape.d});
+    if (!shape) continue;
+    if (shape.inset) {
+      insets.push({id: country.id, label: shape.inset.label, x: width - 70 + insets.length * 34, y: height - 18});
+      continue;
+    }
+    continentPaths[country.cont].push({id: country.id, d: shape.d});
   }
 
   const fallback: [number, number] = [width / 2, height / 2];
@@ -248,6 +300,7 @@ export function renderWorldContinentMap(
     contextPaths: atlas.contextPaths,
     continentPaths,
     labelCoords,
+    insets,
   };
   atlasCache.set(cacheKey, result);
   return result;
@@ -264,9 +317,11 @@ export function renderPoolCountryMap(
   const cached = poolMapCache.get(key);
   if (cached) return cached;
 
-  const selected = countries
+  const allSelected = countries
     .map((country) => ({country, shape: atlas.shapesById.get(country.id)}))
     .filter((entry): entry is {country: Country; shape: CountryShape} => Boolean(entry.shape));
+  const insetCountries = allSelected.filter(({shape}) => Boolean(shape.inset));
+  const selected = allSelected.filter(({shape}) => !shape.inset);
   const bounds = unionBounds(selected.map((entry) => entry.shape.b));
   const transform = fitTransform(bounds, width, height, padding);
   const paths: TileMapPath[] = selected.map(({country, shape}) => {
@@ -280,14 +335,21 @@ export function renderPoolCountryMap(
       countryId: country.id,
       d: shape.d,
       centroid,
+      markers: shape.markers?.map((point) => transformPoint(point, bounds, width, height, padding)),
       size: Math.max(Math.abs(tx1 - tx0), Math.abs(ty1 - ty0)),
     };
   });
+  const insets = insetCountries.map(({country, shape}, index) => ({
+    countryId: country.id,
+    x: width - 94 + (index % 2) * 42,
+    y: height - 24,
+    label: shape.inset?.label ?? country.n,
+  }));
 
   const poolIds = new Set(countries.map((country) => country.id));
   const contextPaths = [
     ...Array.from(atlas.shapesById.entries())
-      .filter(([countryId]) => !poolIds.has(countryId))
+      .filter(([countryId, shape]) => !poolIds.has(countryId) && !shape.inset)
       .map(([, shape]) => shape.d),
     ...atlas.contextPaths,
   ];
@@ -297,6 +359,7 @@ export function renderPoolCountryMap(
     transform,
     paths,
     contextPaths,
+    insets,
   };
   if (poolMapCache.size >= 32) {
     const oldest = poolMapCache.keys().next().value;

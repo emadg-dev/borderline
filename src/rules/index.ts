@@ -1,4 +1,5 @@
 import {GROUPS} from '../data';
+
 import type {Country, RuleId, RuleSettings} from '../types/game';
 import {evaluateCapitalInitial} from './capitalInitial';
 import {evaluateContinent} from './continent';
@@ -14,10 +15,11 @@ export const DEFAULT_RULE_SETTINGS: RuleSettings = {
   minSharedColors: 2,
   useCurrencyFamilies: false,
   activeOrganizations: Object.keys(GROUPS.organization),
+  connectionLevel: 'land',
 };
 
 const RULE_EVALUATORS: Record<RuleId, RuleEvaluator> = {
-  land_border: (a, b) => evaluateLandBorder(a, b),
+  land_border: (a, b, settings) => evaluateLandBorder(a, b, settings.connectionLevel ?? 'land'),
   language: (a, b) => evaluateLanguage(a, b),
   flag_colors: (a, b, settings) => evaluateFlagColors(a, b, settings),
   continent: (a, b) => evaluateContinent(a, b),

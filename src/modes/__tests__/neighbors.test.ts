@@ -34,6 +34,8 @@ describe('Neighbors mode', () => {
     expect(puzzle.currentRound.candidateIds).toHaveLength(
       Math.max(12, puzzle.currentRound.correctIds.length + 4)
     );
+    expect(puzzle.currentRound.candidateIds).not.toContain('ISL');
+    expect(puzzle.poolCountryIds).not.toContain('ISL');
     expect(puzzle.currentRound.correctIds.length).toBeGreaterThanOrEqual(1);
     expect(puzzle.currentRound.correctIds.length).toBeLessThanOrEqual(8);
 
@@ -55,6 +57,16 @@ describe('Neighbors mode', () => {
       );
       expect(isCompat).toBe(correctSet.has(candId));
     }
+  });
+
+  it('uses fixed links for neighbors and rejects targets with zero connections', () => {
+    const fixedSettings = {...DEFAULT_RULE_SETTINGS, connectionLevel: 'fixed' as const};
+    expect(getFullDatasetLandNeighbors('GBR', DEFAULT_RULE_SETTINGS)).not.toContain('FRA');
+    expect(getFullDatasetLandNeighbors('GBR', fixedSettings)).toContain('FRA');
+    const tinyPool = ['GBR', 'FRA'].map((id) => COUNTRIES_BY_ID.get(id)!);
+    expect(canCreateNeighborsPuzzle(tinyPool, 'easy', fixedSettings)).toBe(true);
+    const {puzzle} = createValidatedPuzzle(NEIGHBORS_MODE, {...CONFIG, ruleSettings: fixedSettings}, 'NEIGHBORS_FIXED');
+    expect(NEIGHBORS_MODE.validate!({...puzzle, currentRound: {...puzzle.currentRound, targetId: 'ISL'}})).toBe(false);
   });
 
   it('costs at most 1 life per check regardless of how many chips are wrong or missed', () => {

@@ -5,6 +5,7 @@ import {
   getCountryDisplayName,
 } from '../../data';
 import {getPoolCountriesForSelection} from '../../game/poolValidation';
+import {filterCountriesWithConnections} from '../../data/connections';
 import {compatible} from '../../rules';
 import type {Country, Difficulty, ModeHintLimit} from '../../types/game';
 import {buildCountryBordersFact, buildCountryFact} from '../facts';
@@ -130,11 +131,14 @@ export const GROW_MODE: ModeDefinition<GrowPuzzle, GrowAction> = {
     const effectiveRuleId =
       config.ruleId === 'population_tier' ? 'land_border' : config.ruleId;
     const goalSize: GrowGoal = Math.max(2, config.growGoal ?? DEFAULT_GROW_GOAL);
-    const poolCountries = getPoolCountriesForSelection(
+    const selectedPool = getPoolCountriesForSelection(
       config.selectedContinents,
       config.allowedCountryIds,
       config.excludedCountryIds
     );
+    const poolCountries = effectiveRuleId === 'land_border'
+      ? filterCountriesWithConnections(selectedPool, config.ruleSettings.connectionLevel ?? 'land')
+      : selectedPool;
     const graph = getCompatibilityGraph(
       poolCountries,
       effectiveRuleId,
@@ -183,6 +187,7 @@ export const GROW_MODE: ModeDefinition<GrowPuzzle, GrowAction> = {
     const poolCountries = puzzle.poolCountryIds
       .map((id) => COUNTRIES_BY_ID.get(id))
       .filter((c): c is Country => Boolean(c));
+    if (puzzle.ruleId === 'land_border' && filterCountriesWithConnections(poolCountries, puzzle.ruleSettings.connectionLevel ?? 'land').length !== poolCountries.length) return false;
     const graph = getCompatibilityGraph(
       poolCountries,
       puzzle.ruleId,
@@ -202,11 +207,14 @@ export const GROW_MODE: ModeDefinition<GrowPuzzle, GrowAction> = {
         suggestion: 'Choose another rule.',
       };
     }
-    const pool = getPoolCountriesForSelection(
+    const selectedPool = getPoolCountriesForSelection(
       nonOceania,
       config.allowedCountryIds,
       config.excludedCountryIds
     );
+    const pool = config.ruleId === 'land_border'
+      ? filterCountriesWithConnections(selectedPool, config.ruleSettings.connectionLevel ?? 'land')
+      : selectedPool;
     const graph = getCompatibilityGraph(
       pool,
       config.ruleId,

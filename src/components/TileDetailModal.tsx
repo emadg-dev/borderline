@@ -148,7 +148,7 @@ export const TileDetailModal: React.FC<TileDetailModalProps> = ({
                       <path
                         key={item.countryId}
                         d={item.d}
-                        transform={mapData.transform}
+                        transform={item.transform ?? mapData.transform}
                         fill={getCountryShadeFill(bg, idx, count === 1)}
                         stroke="var(--map-stroke)"
                         strokeWidth={0.75}
@@ -156,6 +156,10 @@ export const TileDetailModal: React.FC<TileDetailModalProps> = ({
                         vectorEffect="non-scaling-stroke"
                       />
                     ))}
+                    {mapData.paths.flatMap((item) => (item.markers ?? []).map(([cx, cy], index) => (
+                      <circle key={`island-${item.countryId}-${index}`} cx={cx} cy={cy} r={3}
+                        fill="var(--map-shape-alt)" stroke="var(--map-stroke)" strokeWidth={0.8}/>
+                    )))}
                   </svg>
                 )}
               </div>

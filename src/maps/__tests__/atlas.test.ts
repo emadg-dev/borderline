@@ -83,7 +83,7 @@ describe('precomputed local SVG map pipeline', () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(fetchMock).toHaveBeenCalledWith('/data/country-shapes.json');
       expect(first).toBe(second);
-      expect(first.matchedCountryIds).toHaveLength(154);
+      expect(first.matchedCountryIds).toHaveLength(194);
     } finally {
       vi.unstubAllGlobals();
     }
@@ -120,6 +120,49 @@ describe('precomputed local SVG map pipeline', () => {
     expect(result.transform).toContain('scale(');
   });
 
+  it('packs countries from different map frames into a responsive small-multiples grid', () => {
+    const atlas = makeAtlas();
+    const mutableShapes = atlas.shapesById as Map<string, CountryShape>;
+    const indonesia = mutableShapes.get('IDN')!;
+    mutableShapes.set('IDN', {...indonesia, frame: 'pacific'});
+    const result = renderGroupMapPaths([
+      COUNTRIES_BY_ID.get('FRA')!,
+      COUNTRIES_BY_ID.get('IDN')!,
+    ], atlas, 100, 76, 5);
+
+    expect(result.paths).toHaveLength(2);
+    expect(result.paths.every((item) => item.transform?.includes('translate('))).toBe(true);
+    expect(result.transform).toBe('');
+  });
+
+  it('transforms dispersed polygon markers into a single-country tile', () => {
+    const atlas = makeAtlas();
+    const mutableShapes = atlas.shapesById as Map<string, CountryShape>;
+    const indonesia = mutableShapes.get('IDN')!;
+    mutableShapes.set('IDN', {...indonesia, dispersed: true, markers: [[45, 45], [55, 46]]});
+    const result = renderGroupMapPaths([COUNTRIES_BY_ID.get('IDN')!], atlas, 100, 76, 5);
+
+    expect(result.paths[0].markers).toHaveLength(2);
+    expect(result.paths[0].markers?.every((point) => point.every(Number.isFinite))).toBe(true);
+  });
+
+  it('moves Fiji and Kiribati out of the main Locate map into Pacific inset targets', () => {
+    const atlas = makeAtlas();
+    const mutableShapes = atlas.shapesById as Map<string, CountryShape>;
+    mutableShapes.set('FJI', shape('M1 1L2 1L2 2Z', [1, 1, 2, 2], [1.5, 1.5]));
+    mutableShapes.set('KIR', shape('M3 1L4 1L4 2Z', [3, 1, 4, 2], [3.5, 1.5]));
+    mutableShapes.set('FJI', {...mutableShapes.get('FJI')!, inset: {label: 'Fiji', frame: 'pacific', point: [1.5, 1.5]}});
+    mutableShapes.set('KIR', {...mutableShapes.get('KIR')!, inset: {label: 'Kiribati', frame: 'pacific', point: [3.5, 1.5]}});
+    const result = renderPoolCountryMap(atlas, [
+      COUNTRIES_BY_ID.get('FRA')!,
+      COUNTRIES_BY_ID.get('FJI')!,
+      COUNTRIES_BY_ID.get('KIR')!,
+    ]);
+
+    expect(result.paths.map((item) => item.countryId)).toEqual(['FRA']);
+    expect(result.insets.map((item) => item.countryId).sort()).toEqual(['FJI', 'KIR']);
+  });
+
   it('fits a selectable pool into a fixed viewBox and returns transformed tiny-country hit targets', () => {
     const atlas = makeAtlas();
     const fra = COUNTRIES_BY_ID.get('FRA')!;
@@ -131,6 +174,20 @@ describe('precomputed local SVG map pipeline', () => {
     expect(result.paths.every((item) => item.centroid?.every(Number.isFinite))).toBe(true);
     expect(result.paths.every((item) => (item.size ?? 0) > 0)).toBe(true);
     expect(result.contextPaths.length).toBeGreaterThan(0);
+  });
+
+  it('renders Japan, Australia, New Zealand, and Pacific island insets under merged Asia', () => {
+    const atlas = makeAtlas();
+    const mutableShapes = atlas.shapesById as Map<string, CountryShape>;
+    for (const id of ['JPN', 'AUS', 'NZL']) {
+      mutableShapes.set(id, shape(`M${id.length} 1L${id.length + 1} 1L${id.length + 1} 2Z`, [id.length, 1, id.length + 1, 2], [id.length + 0.5, 1.5]));
+    }
+    for (const [id, label] of [['FJI', 'Fiji'], ['KIR', 'Kiribati']] as const) {
+      mutableShapes.set(id, {...shape('M1 1L2 1L2 2Z', [1, 1, 2, 2], [1.5, 1.5]), inset: {label, frame: 'pacific', point: [1.5, 1.5]}});
+    }
+    const result = renderWorldContinentMap(atlas, ['JPN', 'AUS', 'NZL', 'FJI', 'KIR'].map((id) => COUNTRIES_BY_ID.get(id)!));
+    expect(result.continentPaths.Asia.map((item) => item.id).sort()).toEqual(['AUS', 'JPN', 'NZL']);
+    expect(result.insets.map((item) => item.id).sort()).toEqual(['FJI', 'KIR']);
   });
 
   it('groups world shapes by continent and memoizes the generated world map', () => {

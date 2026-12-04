@@ -11,32 +11,41 @@ interface InfoPopupProps {
   onClose: () => void;
 }
 
-function getInfoContent(request: InfoRequest): {title: string; description: string; source?: string; example?: string} {
+export function getInfoContent(request: InfoRequest): {title: string; description: string; source?: string; example?: string} {
   switch (request.kind) {
     case 'mode': {
       const mode = getModeById(request.id);
       return {
         title: mode?.title ?? 'Game mode',
-        description: mode?.description ?? 'Choose this mode to play a different geography challenge.',
-        example: ({ chain: 'Start in one country and connect neighboring countries until you reach the target.', grow: 'Start with one country and expand your connected group one valid neighbor at a time.', locate: 'Given a country name, find its position on the world map.', pairs: 'Match each country card with its corresponding flag or other selected card face.', quartets: 'Find four groups of four countries connected by hidden themes. Select four countries and submit your guess.', merge: 'Merge neighboring country tiles that satisfy the selected rule.', neighbors: 'Find every country that shares a land border with the highlighted country.', odd_one_out: 'Choose the country that does not fit the shared rule.' } as Record<string, string>)[request.id],
+        description: (mode?.description ?? 'Choose this mode to play a different geography challenge.') + (request.id === 'locate' ? ' Fiji and Kiribati are shown in a small Pacific inset; tap either marker to identify the country.' : ''),
+        example: ({ chain: 'Start in one country and connect neighboring countries until you reach the target.', grow: 'Start with one country and expand your connected group one valid neighbor at a time.', locate: 'Given a country name, find its position on the world map.', pairs: 'Match each country card with its corresponding flag or other selected card face.', quartets: 'Find four groups of four countries connected by hidden themes. Select four countries and submit your guess.', merge: 'Merge neighboring country tiles that satisfy the selected rule.', neighbors: 'Find every country connected to the highlighted country at the selected connection level.', odd_one_out: 'Choose the country that does not fit the shared rule.' } as Record<string, string>)[request.id],
       };
     }
     case 'rule': {
       const rule = RULES[request.id];
       return {
         title: rule.label,
-        description: request.unavailableReason
-          ? `${rule.description} ${request.unavailableReason}`
-          : rule.description,
+        description: `${rule.description}${request.id === 'continent' ? ' Oceania is merged into Asia in this version, so Australia, New Zealand, and Pacific island countries are included in Asia.' : ''}${request.unavailableReason ? ` ${request.unavailableReason}` : ''}`,
         source: rule.source,
-        example: ({ land_border: 'Example: Portugal and Spain share a land border.', currency: 'Example: France and Germany both use the euro.', flag_colors: 'Example: flags with red and white share two colors.', continent: 'Example: France and Germany are both in Europe.', language: 'Example: both countries have Spanish as an official language.', organization: 'Example: both countries belong to the same international organization.', capital_initial: 'Example: compare countries whose capital cities begin with the same letter.', population_tier: 'Example: two countries fall within the same population tier.' } as Record<string, string>)[request.id],
+        example: ({ land_border: 'Example: Portugal and Spain share a land border.', currency: 'Example: France and Germany both use the euro.', flag_colors: 'Example: flags with red and white share two colors.', continent: 'Example: France and Germany are both in Europe. Australia and Fiji are included in Asia under the current continent policy.', language: 'Example: both countries have Spanish as an official language.', organization: 'Example: both countries belong to the same international organization.', capital_initial: 'Example: compare countries whose capital cities begin with the same letter.', population_tier: 'Example: two countries fall within the same population tier.' } as Record<string, string>)[request.id],
       };
     }
-    case 'setting':
+    case 'connection':
       return {
-        title: 'Mistakes allowed',
-        description: 'Choose how many incorrect answers you can make before the round ends. Unlimited removes the mistake limit.',
+        title: 'Connections',
+        description: `Choose which geographic links count in this mode. ${request.zeroCount} countries have no connections at this level in the selected pool and will be excluded.`,
+        example: 'Land borders only is the default. Fixed links add permanent bridges and causeways. Sea-gap options add countries within 50 km or 200 km by geometric proximity, not by navigable route distance.',
       };
+    case 'setting':
+      return request.id === 'currency_families'
+        ? {
+            title: 'Currency families',
+            description: 'Also match shared currency names such as franc, dinar, peso, dollar, and rupee.',
+          }
+        : {
+            title: 'Mistakes allowed',
+            description: 'Choose how many incorrect answers you can make before the round ends. Unlimited removes the mistake limit.',
+          };
   }
 }
 

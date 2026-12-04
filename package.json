@@ -15,8 +15,9 @@
     "lint": "tsc --noEmit",
     "test": "vitest run",
     "test:account": "node scripts/account-smoke-test.mjs",
-    "prebuild": "node scripts/build-flags.mjs && node build-maps.mjs ./public/assets/aistudio/borderline_data_85bf8817.json ./public/data/country-shapes.json",
-    "build:maps": "node build-maps.mjs ./public/assets/aistudio/borderline_data_85bf8817.json ./public/data/country-shapes.json",
+    "prebuild": "node build-flags.mjs && node build-maps.mjs",
+    "build:maps": "node build-maps.mjs",
+    "build:links": "node build-links.mjs",
     "build:icons": "node scripts/build-icons.mjs"
   },
   "dependencies": {

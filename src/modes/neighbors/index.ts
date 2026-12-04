@@ -4,6 +4,7 @@ import {
   getCountryDisplayName,
 } from '../../data';
 import {getPoolCountriesForSelection} from '../../game/poolValidation';
+import {filterCountriesWithConnections, getCountryConnectionNeighbors} from '../../data/connections';
 import {compatible} from '../../rules';
 import type {Country, Difficulty, RuleSettings} from '../../types/game';
 import {buildCountryBordersFact} from '../facts';
@@ -71,6 +72,7 @@ function buildRound(
   roundNumber: number,
   poolCountries: readonly Country[],
   trueNeighborIds: readonly string[],
+  ruleSettings: RuleSettings,
   rng: SeededRng
 ): NeighborsRound {
   const trueSet = new Set(trueNeighborIds);
@@ -87,7 +89,7 @@ function buildRound(
   );
   const globalFallbackDecoys = rng.shuffle(
     COUNTRIES.filter(
-      (c) => !poolIdSet.has(c.id) && c.id !== targetId && !trueSet.has(c.id)
+      (c) => !poolIdSet.has(c.id) && c.id !== targetId && !trueSet.has(c.id) && getCountryConnectionNeighbors(c.id, ruleSettings.connectionLevel ?? 'land').length > 0
     )
   );
 
@@ -123,7 +125,8 @@ export function canCreateNeighborsPuzzle(
     useCurrencyFamilies: false,
     activeOrganizations: [],
   };
-  return poolCountries.some((country) => {
+  const connectedPool = filterCountriesWithConnections(poolCountries, settings.connectionLevel ?? 'land');
+  return connectedPool.some((country) => {
     const neighborCount = getFullDatasetLandNeighbors(country.id, settings).length;
     if (neighborCount < 1) return false;
     return difficulty === 'hard' || neighborCount <= NEIGHBORS_EASY_MED_MAX_NEIGHBORS;
@@ -140,7 +143,7 @@ export const NEIGHBORS_MODE: ModeDefinition<NeighborsPuzzle, NeighborsAction> =
   {
     id: 'neighbors',
     title: 'Neighbors',
-    description: 'Select every land-border neighbor of each target country.',
+    description: 'Select every connected neighbor of each target country.',
     glyph: 'neighbors',
     capabilities: {
       ruleSelection: 'none',
@@ -153,11 +156,12 @@ export const NEIGHBORS_MODE: ModeDefinition<NeighborsPuzzle, NeighborsAction> =
     },
 
     create(config: ModeConfig, rng: SeededRng): NeighborsPuzzle {
-      const poolCountries = getPoolCountriesForSelection(
+      const selectedPool = getPoolCountriesForSelection(
         config.selectedContinents,
         config.allowedCountryIds,
         config.excludedCountryIds
       );
+      const poolCountries = filterCountriesWithConnections(selectedPool, config.ruleSettings.connectionLevel ?? 'land');
 
       const eligibleIds = poolCountries
         .filter((country) => {
@@ -201,6 +205,7 @@ export const NEIGHBORS_MODE: ModeDefinition<NeighborsPuzzle, NeighborsAction> =
             1,
             poolCountries,
             getFullDatasetLandNeighbors(firstTargetId, config.ruleSettings),
+            config.ruleSettings,
             rng.fork('r1')
           )
         : {
@@ -241,12 +246,27 @@ export const NEIGHBORS_MODE: ModeDefinition<NeighborsPuzzle, NeighborsAction> =
 
     validate(puzzle: NeighborsPuzzle): boolean {
       const round = puzzle.currentRound;
+      const targetNeighbors = getFullDatasetLandNeighbors(round.targetId, puzzle.ruleSettings);
+      const correctSet = new Set(round.correctIds);
+      const candidateSet = new Set(round.candidateIds);
+      const poolCountries = puzzle.poolCountryIds
+        .map((id) => COUNTRIES_BY_ID.get(id))
+        .filter((country): country is Country => Boolean(country));
       return (
         puzzle.ruleId === 'land_border' &&
         puzzle.poolCountryIds.length >= 2 &&
+        poolCountries.length === puzzle.poolCountryIds.length &&
+        filterCountriesWithConnections(poolCountries, puzzle.ruleSettings.connectionLevel ?? 'land').length === poolCountries.length &&
         puzzle.totalRounds >= 1 &&
         puzzle.roundOrder.length >= 1 &&
+        puzzle.roundOrder.includes(round.targetId) &&
         Boolean(round.targetId) &&
+        targetNeighbors.length > 0 &&
+        correctSet.size === round.correctIds.length &&
+        targetNeighbors.length === round.correctIds.length &&
+        targetNeighbors.every((id) => correctSet.has(id)) &&
+        candidateSet.size === round.candidateIds.length &&
+        round.correctIds.every((id) => candidateSet.has(id)) &&
         round.candidateIds.length >=
           Math.max(NEIGHBORS_MIN_CHIPS, round.correctIds.length + 4) &&
         round.correctIds.length >= 1 &&
@@ -345,6 +365,7 @@ export const NEIGHBORS_MODE: ModeDefinition<NeighborsPuzzle, NeighborsAction> =
           nextRoundNumber,
           poolCountries,
           getFullDatasetLandNeighbors(nextTargetId, puzzle.ruleSettings),
+          puzzle.ruleSettings,
           createSeededRng(`${puzzle.seed}:r${nextRoundNumber}`)
         );
         return {

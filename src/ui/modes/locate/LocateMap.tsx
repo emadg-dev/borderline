@@ -273,7 +273,7 @@ export const LocateMap: React.FC<LocateMapProps> = ({
         <defs>
           {mapData.paths.map((item) => (
             <pattern key={item.countryId} id={`locate-flag-${item.countryId}`} patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox" width="1" height="1">
-              <image href={getFlagSrc(item.countryId)} width="1" height="1" preserveAspectRatio="xMidYMid slice" />
+              <image href={getFlagSrc(item.countryId)} width="1" height="1" preserveAspectRatio="none" />
             </pattern>
           ))}
         </defs>
@@ -332,7 +332,7 @@ export const LocateMap: React.FC<LocateMapProps> = ({
             <g key={isShaking ? `${item.countryId}-${shakeKey}` : item.countryId}>
               <path
                 d={item.d}
-                transform={mapData.transform}
+                transform={item.transform ?? mapData.transform}
                 fill={fill}
                 stroke={stroke}
                 strokeWidth={strokeWidth}
@@ -345,7 +345,7 @@ export const LocateMap: React.FC<LocateMapProps> = ({
                 onClick={(e) => handleCountryClick(e, item.countryId)}
               />
               {isWrong && (
-                <path d={item.d} transform={mapData.transform} fill="#D92D32" fillOpacity={0.38}
+                <path d={item.d} transform={item.transform ?? mapData.transform} fill="#D92D32" fillOpacity={0.38}
                   stroke="#B4232A" strokeWidth={2 / Math.sqrt(zoom)} strokeDasharray="3 1.5"
                   strokeLinejoin="round" pointerEvents="none"/>
               )}
@@ -365,7 +365,7 @@ export const LocateMap: React.FC<LocateMapProps> = ({
           const isHint = item.countryId === hintCountryId;
           const showVisibleRing = zoom >= 1.4 || isSolvedTarget || isHint;
           const [cx, cy] = item.centroid;
-          const radius = Math.max(3.5, 8 / Math.sqrt(zoom));
+          const radius = 14 / zoom;
 
           return (
             <circle
@@ -396,6 +396,46 @@ export const LocateMap: React.FC<LocateMapProps> = ({
             />
           );
         })}
+        {mapData.paths.flatMap((item) =>
+          (item.markers ?? []).map(([cx, cy], index) => {
+            const isSolvedTarget = solved && item.countryId === targetId;
+            const isHint = item.countryId === hintCountryId;
+            return (
+              <circle
+                key={`poly-marker-${item.countryId}-${index}`}
+                cx={cx}
+                cy={cy}
+                r={14 / zoom}
+                fill={isSolvedTarget || isHint ? 'var(--accent)' : 'var(--map-shape-alt)'}
+                fillOpacity={0.78}
+                stroke="var(--map-stroke)"
+                strokeWidth={1.2 / zoom}
+                style={{cursor: solved ? 'default' : 'pointer', pointerEvents: 'all'}}
+                onPointerEnter={() => setHoveredId(item.countryId)}
+                onPointerLeave={() => setHoveredId((prev) => prev === item.countryId ? null : prev)}
+                onClick={(event) => handleCountryClick(event, item.countryId)}
+                aria-label={`Island group for ${countryById.get(item.countryId)?.n ?? item.countryId}`}
+              />
+            );
+          })
+        )}
+        {mapData.insets.length > 0 && (
+          <g aria-label="Pacific island insets">
+            <rect x={MAP_WIDTH - 112} y={MAP_HEIGHT - 54} width="106" height="48" rx="6"
+              fill="var(--surface)" fillOpacity="0.92" stroke="var(--border)" />
+            <text x={MAP_WIDTH - 59} y={MAP_HEIGHT - 42} textAnchor="middle"
+              fontSize="7" fill="var(--text-muted)">Pacific</text>
+            {mapData.insets.map((inset) => (
+              <g key={inset.countryId} style={{cursor: solved ? 'default' : 'pointer'}}
+                onClick={(event) => handleCountryClick(event, inset.countryId)}>
+                <circle cx={inset.x} cy={inset.y} r={14 / zoom}
+                  fill={inset.countryId === targetId && solved ? 'var(--accent)' : 'var(--map-shape-alt)'}
+                  stroke="var(--map-stroke)" strokeWidth={1.2 / zoom}/>
+                <title>{inset.label}</title>
+              </g>
+            ))}
+          </g>
+        )}
       </svg>
     </div>
   );
