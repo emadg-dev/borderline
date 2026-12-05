@@ -199,6 +199,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   useEffect(() => {
     try {
       localStorage.setItem('borderline:setup:v1', JSON.stringify({
+        version: 2,
         modeId,
         selectedContinents,
         ruleId,

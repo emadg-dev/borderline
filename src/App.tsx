@@ -143,7 +143,7 @@ function readSavedSetup(): GameSetupConfig {
   try {
     const raw = localStorage.getItem(SETUP_STORAGE_KEY);
     if (!raw) return DEFAULT_SETUP;
-    const parsed = JSON.parse(raw) as Partial<GameSetupConfig>;
+    const parsed = JSON.parse(raw) as Partial<GameSetupConfig> & {version?: number};
     return {
       modeId:
         parsed.modeId && MODES.some((m) => m.id === parsed.modeId)
@@ -156,7 +156,14 @@ function readSavedSetup(): GameSetupConfig {
         const filtered = parsed.selectedContinents.filter(
           (c): c is Continent => CONTINENTS.includes(c)
         );
-        return filtered.length > 0 ? filtered : DEFAULT_SETUP.selectedContinents;
+        if (filtered.length === 0) return DEFAULT_SETUP.selectedContinents;
+
+        // v1 setups predate Australia as a separate continent. Preserve the
+        // user's previous selections while adding the newly introduced region.
+        if (parsed.version !== 2) {
+          return [...new Set([...filtered, 'Australia' as Continent])];
+        }
+        return filtered;
       })(),
       ruleId:
         parsed.ruleId && parsed.ruleId in RULES
