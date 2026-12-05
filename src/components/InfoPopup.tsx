@@ -17,7 +17,7 @@ export function getInfoContent(request: InfoRequest): {title: string; descriptio
       const mode = getModeById(request.id);
       return {
         title: mode?.title ?? 'Game mode',
-        description: (mode?.description ?? 'Choose this mode to play a different geography challenge.') + (request.id === 'locate' ? ' Fiji and Kiribati are shown in a small Pacific inset; tap either marker to identify the country.' : ''),
+        description: mode?.description ?? 'Choose this mode to play a different geography challenge.',
         example: ({ chain: 'Start in one country and connect neighboring countries until you reach the target.', grow: 'Start with one country and expand your connected group one valid neighbor at a time.', locate: 'Given a country name, find its position on the world map.', pairs: 'Match each country card with its corresponding flag or other selected card face.', quartets: 'Find four groups of four countries connected by hidden themes. Select four countries and submit your guess.', merge: 'Merge neighboring country tiles that satisfy the selected rule.', neighbors: 'Find every country connected to the highlighted country at the selected connection level.', odd_one_out: 'Choose the country that does not fit the shared rule.' } as Record<string, string>)[request.id],
       };
     }

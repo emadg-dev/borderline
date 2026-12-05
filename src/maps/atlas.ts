@@ -8,9 +8,7 @@ export interface CountryShape {
   b: Bounds;
   c: [number, number];
   markers?: [number, number][];
-  frame?: string;
   dispersed?: boolean;
-  inset?: {label: string; frame: string; point: [number, number]};
   single?: {d: string; b: Bounds};
 }
 
@@ -53,7 +51,6 @@ export interface WorldContinentMapData {
   contextPaths: string[];
   continentPaths: Record<Continent, Array<{id: string; d: string}>>;
   labelCoords: Record<Continent, [number, number]>;
-  insets: Array<{id: string; label: string; x: number; y: number}>;
 }
 
 export interface PoolCountryMapData {
@@ -61,7 +58,6 @@ export interface PoolCountryMapData {
   transform: string;
   paths: TileMapPath[];
   contextPaths: string[];
-  insets: Array<{countryId: string; x: number; y: number; label: string; d: string; transform: string}>;
 }
 
 let cachedAtlas: AtlasData | null = null;
@@ -271,17 +267,11 @@ export function renderWorldContinentMap(
     Oceania: [],
   };
 
-  const insets: Array<{id: string; label: string; x: number; y: number}> = [];
   for (const country of countries) {
     const shape = atlas.shapesById.get(country.id);
     if (!shape) continue;
-    if (shape.inset) {
-      insets.push({id: country.id, label: shape.inset.label, x: width - 70 + insets.length * 34, y: height - 18});
-      continue;
-    }
     continentPaths[country.cont].push({id: country.id, d: shape.d});
   }
-
   const fallback: [number, number] = [width / 2, height / 2];
   const labelCoords = {} as Record<Continent, [number, number]>;
   const continents: Continent[] = [
@@ -300,7 +290,6 @@ export function renderWorldContinentMap(
     contextPaths: atlas.contextPaths,
     continentPaths,
     labelCoords,
-    insets,
   };
   atlasCache.set(cacheKey, result);
   return result;
@@ -320,8 +309,7 @@ export function renderPoolCountryMap(
   const allSelected = countries
     .map((country) => ({country, shape: atlas.shapesById.get(country.id)}))
     .filter((entry): entry is {country: Country; shape: CountryShape} => Boolean(entry.shape));
-  const insetCountries = allSelected.filter(({shape}) => Boolean(shape.inset));
-  const selected = allSelected.filter(({shape}) => !shape.inset);
+  const selected = allSelected;
   const bounds = unionBounds(selected.map((entry) => entry.shape.b));
   const transform = fitTransform(bounds, width, height, padding);
   const paths: TileMapPath[] = selected.map(({country, shape}) => {
@@ -339,26 +327,10 @@ export function renderPoolCountryMap(
       size: Math.max(Math.abs(tx1 - tx0), Math.abs(ty1 - ty0)),
     };
   });
-  const insets = insetCountries.map(({country, shape}, index) => {
-    const x = width - 94 + (index % 2) * 42;
-    const y = height - 24;
-    // Draw the real country geometry inside the Pacific inset instead of using
-    // generic dots, so Fiji and Kiribati remain map targets rather than buttons.
-    const insetTransform = fitTransform(shape.b, 34, 20, 1);
-    return {
-      countryId: country.id,
-      x,
-      y,
-      label: shape.inset?.label ?? country.n,
-      d: shape.d,
-      transform: `translate(${x - 17} ${y - 10}) ${insetTransform}`,
-    };
-  });
-
   const poolIds = new Set(countries.map((country) => country.id));
   const contextPaths = [
     ...Array.from(atlas.shapesById.entries())
-      .filter(([countryId, shape]) => !poolIds.has(countryId) && !shape.inset)
+      .filter(([countryId]) => !poolIds.has(countryId))
       .map(([, shape]) => shape.d),
     ...atlas.contextPaths,
   ];
@@ -368,7 +340,6 @@ export function renderPoolCountryMap(
     transform,
     paths,
     contextPaths,
-    insets,
   };
   if (poolMapCache.size >= 32) {
     const oldest = poolMapCache.keys().next().value;

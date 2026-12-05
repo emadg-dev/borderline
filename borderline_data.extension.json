@@ -690,10 +690,6 @@
       "ISL": 0.05,
       "CUB": 0.02
     },
-    "frames": {
-      "FJI": "pacific",
-      "KIR": "pacific"
-    },
     "dispersed": [
       "KIR",
       "FSM",

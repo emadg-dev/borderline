@@ -419,53 +419,6 @@ export const LocateMap: React.FC<LocateMapProps> = ({
             );
           })
         )}
-        {mapData.insets.length > 0 && (
-          <g aria-label="Pacific island insets">
-            <rect x={MAP_WIDTH - 112} y={MAP_HEIGHT - 54} width="106" height="48" rx="6"
-              fill="var(--surface)" fillOpacity="0.92" stroke="var(--border)" />
-            <text x={MAP_WIDTH - 59} y={MAP_HEIGHT - 42} textAnchor="middle"
-              fontSize="7" fill="var(--text-muted)">Pacific</text>
-            {mapData.insets.map((inset) => {
-              const isSolvedTarget = solved && inset.countryId === targetId;
-              const isHint = inset.countryId === hintCountryId;
-              const isWrong = wrongSet.has(inset.countryId);
-              return (
-                <path
-                  key={inset.countryId}
-                  d={inset.d}
-                  transform={inset.transform}
-                  fill={isSolvedTarget || isHint ? 'var(--accent)' : isWrong ? '#D92D32' : 'var(--map-shape-alt)'}
-                  fillOpacity={isWrong ? 0.72 : 0.9}
-                  stroke={isSolvedTarget || isHint ? 'var(--accent)' : 'var(--map-stroke)'}
-                  strokeWidth={1.1 / Math.sqrt(zoom)}
-                  strokeLinejoin="round"
-                  style={{cursor: solved ? 'default' : 'pointer'}}
-                  onPointerEnter={() => setHoveredId(inset.countryId)}
-                  onPointerLeave={() => setHoveredId((prev) => prev === inset.countryId ? null : prev)}
-                  onClick={(event) => handleCountryClick(event, inset.countryId)}
-                  aria-label={`Select ${inset.label}`}
-                  role="button"
-                >
-                  <title>{inset.label}</title>
-                </path>
-              );
-            })}
-            {mapData.insets.map((inset) => (
-              <circle
-                key={`hit-${inset.countryId}`}
-                cx={inset.x}
-                cy={inset.y}
-                r={9}
-                fill="transparent"
-                pointerEvents="all"
-                style={{cursor: solved ? 'default' : 'pointer'}}
-                onClick={(event) => handleCountryClick(event, inset.countryId)}
-                aria-label={`Select ${inset.label}`}
-                role="button"
-              />
-            ))}
-          </g>
-        )}
       </svg>
     </div>
   );

@@ -215,32 +215,7 @@ export const ContinentMapSelector: React.FC<ContinentMapSelectorProps> = ({
             </g>
           );
         })}
-        {worldMap.insets.length > 0 && (
-          <g aria-label="Pacific island insets">
-            <rect x="382" y="218" width="92" height="38" rx="6"
-              fill="var(--surface)" fillOpacity="0.94" stroke="var(--border)" />
-            <text x="428" y="228" textAnchor="middle" fontSize="7.5" fill="var(--text-muted)">
-              Pacific islands
-            </text>
-            {worldMap.insets.map((inset) => (
-              <g key={inset.id} role="button" tabIndex={0}
-                aria-label={inset.label}
-                onClick={() => onToggle('Asia')}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    onToggle('Asia');
-                  }
-                }}
-                style={{cursor: 'pointer'}}>
-                <circle cx={inset.x} cy={inset.y} r="6"
-                  fill={selectedContinents.includes('Asia') ? CONTINENT_COLORS.Asia : 'var(--surface-muted)'}
-                  stroke="var(--map-stroke)" strokeWidth="1.1"/>
-                <title>{inset.label}</title>
-              </g>
-            ))}
-          </g>
-        )}
+
       </svg>
 
       <div

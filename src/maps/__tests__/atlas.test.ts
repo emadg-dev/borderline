@@ -146,7 +146,7 @@ describe('precomputed local SVG map pipeline', () => {
     expect(result.paths[0].markers?.every((point) => point.every(Number.isFinite))).toBe(true);
   });
 
-  it('moves Fiji and Kiribati out of the main Locate map into Pacific inset targets', () => {
+  it('keeps Fiji and Kiribati in the same selectable map layer as other countries', () => {
     const atlas = makeAtlas();
     const mutableShapes = atlas.shapesById as Map<string, CountryShape>;
     mutableShapes.set('FJI', shape('M1 1L2 1L2 2Z', [1, 1, 2, 2], [1.5, 1.5]));
@@ -159,8 +159,7 @@ describe('precomputed local SVG map pipeline', () => {
       COUNTRIES_BY_ID.get('KIR')!,
     ]);
 
-    expect(result.paths.map((item) => item.countryId)).toEqual(['FRA']);
-    expect(result.insets.map((item) => item.countryId).sort()).toEqual(['FJI', 'KIR']);
+    expect(result.paths.map((item) => item.countryId).sort()).toEqual(['FJI', 'FRA', 'KIR']);
   });
 
   it('fits a selectable pool into a fixed viewBox and returns transformed tiny-country hit targets', () => {
@@ -176,7 +175,7 @@ describe('precomputed local SVG map pipeline', () => {
     expect(result.contextPaths.length).toBeGreaterThan(0);
   });
 
-  it('renders Japan, Australia, New Zealand, and Pacific island insets under merged Asia', () => {
+  it('renders Japan, Australia, New Zealand, Fiji, and Kiribati together under merged Asia', () => {
     const atlas = makeAtlas();
     const mutableShapes = atlas.shapesById as Map<string, CountryShape>;
     for (const id of ['JPN', 'AUS', 'NZL']) {
@@ -186,8 +185,7 @@ describe('precomputed local SVG map pipeline', () => {
       mutableShapes.set(id, {...shape('M1 1L2 1L2 2Z', [1, 1, 2, 2], [1.5, 1.5]), inset: {label, frame: 'pacific', point: [1.5, 1.5]}});
     }
     const result = renderWorldContinentMap(atlas, ['JPN', 'AUS', 'NZL', 'FJI', 'KIR'].map((id) => COUNTRIES_BY_ID.get(id)!));
-    expect(result.continentPaths.Asia.map((item) => item.id).sort()).toEqual(['AUS', 'JPN', 'NZL']);
-    expect(result.insets.map((item) => item.id).sort()).toEqual(['FJI', 'KIR']);
+    expect(result.continentPaths.Asia.map((item) => item.id).sort()).toEqual(['AUS', 'FJI', 'JPN', 'KIR', 'NZL']);
   });
 
   it('groups world shapes by continent and memoizes the generated world map', () => {

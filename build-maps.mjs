@@ -121,10 +121,9 @@ for (const country of countries) {
     continue;
   }
 
-  const frame = hints.frames?.[country.id] ?? null;
-  const countryProjection = frame === 'pacific'
-    ? geoEqualEarth().rotate([-180, 0]).scale(SCALE).translate([0, 0])
-    : projection;
+  // Keep every country in the same world projection so Pacific islands are
+  // rendered at their geographic positions on the main map.
+  const countryProjection = projection;
   const geometry = {type: 'MultiPolygon', coordinates: polygons};
   const isTiny = new Set(hints.digits3 ?? []).has(country.id);
   const pathGenerator = geoPath(countryProjection).digits(isTiny ? 3 : 1);
@@ -146,14 +145,9 @@ for (const country of countries) {
     b: [round(x0), round(y0), round(x1), round(y1)],
     c: [round(cx), round(cy)],
     ...(markers.length ? {markers} : {}),
-    ...(frame ? {frame} : {}),
     ...(new Set(hints.dispersed ?? []).has(country.id) ? {dispersed: true} : {}),
     sourceScale,
   };
-  // FJI and KIR are represented by their dedicated Pacific-frame geometry/insets.
-  if (country.id === 'FJI' || country.id === 'KIR') {
-    record.inset = {label: country.n, frame: 'pacific', point: [round(cx), round(cy)]};
-  }
   // Keep the Russia antimeridian variant for a centered single-country map.
   if (country.id === 'RUS') {
     const rotated = geoEqualEarth().rotate(hints.rotate?.RUS ?? [-100, 0]).scale(SCALE).translate([0, 0]);
