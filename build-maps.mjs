@@ -73,9 +73,12 @@ for (const country of countries) {
       [-61.38, 12.65, 0.012, 0.009], [-61.43, 12.60, 0.018, 0.012],
       [-61.40, 12.53, 0.012, 0.009],
     ];
+    // d3-geo expects exterior polygon rings in clockwise order. Keep each
+    // tiny island ring clockwise so it represents the island, not the
+    // complementary surface of the globe (which would corrupt world bounds).
     const polygons = islandCenters.map(([lon, lat, dx, dy]) => [[
-      [lon - dx, lat - dy], [lon + dx, lat - dy],
-      [lon + dx, lat + dy], [lon - dx, lat + dy], [lon - dx, lat - dy],
+      [lon - dx, lat - dy], [lon - dx, lat + dy],
+      [lon + dx, lat + dy], [lon + dx, lat - dy], [lon - dx, lat - dy],
     ]]);
     const geometry = {type: 'MultiPolygon', coordinates: polygons};
     const generator = geoPath(projection).digits(3);
@@ -182,6 +185,14 @@ const bounds = allBounds.reduce((acc, box) => [
   Math.min(acc[0], box[0]), Math.min(acc[1], box[1]),
   Math.max(acc[2], box[2]), Math.max(acc[3], box[3]),
 ], [Infinity, Infinity, -Infinity, -Infinity]);
+// Guard the hand-authored VCT fallback against a reversed-ring regression.
+// A valid island-chain bbox is only a few dozen projected units wide/high;
+// globe-sized bounds would make every fitted world/pool map unusable.
+const vctShape = shapes.VCT;
+if (!vctShape || (vctShape.b[2] - vctShape.b[0]) > 1000 || (vctShape.b[3] - vctShape.b[1]) > 1000) {
+  throw new Error(`Invalid VCT fallback bounds: ${JSON.stringify(vctShape?.b ?? null)}`);
+}
+
 const output = {
   meta: {
     version: 2, projection: 'Equal Earth', rotation: WORLD_ROTATION, scale: SCALE,
