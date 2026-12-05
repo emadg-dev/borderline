@@ -183,7 +183,7 @@ describe('precomputed local SVG map pipeline', () => {
     }
     const result = renderWorldContinentMap(atlas, ['JPN', 'AUS', 'NZL', 'FJI', 'KIR'].map((id) => COUNTRIES_BY_ID.get(id)!));
     expect(result.continentPaths.Asia.map((item) => item.id).sort()).toEqual(['JPN']);
-    expect(result.continentPaths.Oceania.map((item) => item.id).sort()).toEqual(['AUS', 'FJI', 'KIR', 'NZL']);
+    expect(result.continentPaths.Australia.map((item) => item.id).sort()).toEqual(['AUS', 'FJI', 'KIR', 'NZL']);
   });
 
   it('groups world shapes by continent and memoizes the generated world map', () => {

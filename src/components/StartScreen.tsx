@@ -663,7 +663,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               <summary className="min-h-[48px] px-3 py-2 border flex items-center justify-between gap-3 cursor-pointer text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2" style={{backgroundColor: 'var(--surface)', borderColor: 'var(--border)', borderRadius: 'var(--radius)', outlineColor: 'var(--accent)'}}>
                 <span className="min-w-0">
                   <span className="block">Adjust continents</span>
-                  <span className="block text-xs font-normal mt-0.5 truncate" style={{color: 'var(--text-muted)'}}>{effectiveContinents.map((continent) => continent === 'Oceania' ? 'Australia' : continent).join(' · ') || 'No continents selected'}</span>
+                  <span className="block text-xs font-normal mt-0.5 truncate" style={{color: 'var(--text-muted)'}}>{effectiveContinents.join(' · ') || 'No continents selected'}</span>
                 </span>
                 <span className="shrink-0 text-xs tabular-nums" style={{color: 'var(--text-muted)'}}>{effectiveContinents.length} / {CONTINENTS.length}</span>
               </summary>

@@ -59,9 +59,9 @@ describe('GROW_MODE', () => {
   });
 
   it('rejects impossible goal sizes in canCreateGrowPuzzle', () => {
-    const oceaniaPool = getPoolCountriesForSelection(['Oceania']);
+    const australiaPool = getPoolCountriesForSelection(['Australia']);
     expect(
-      canCreateGrowPuzzle(oceaniaPool, 'land_border', DEFAULT_RULE_SETTINGS, 6)
+      canCreateGrowPuzzle(australiaPool, 'land_border', DEFAULT_RULE_SETTINGS, 6)
     ).toBe(false);
   });
 

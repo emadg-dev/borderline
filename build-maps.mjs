@@ -15,7 +15,7 @@ const WORLD_ROTATION = [-10, 0];
 const NAME_ALIASES = {MKD: 'Macedonia', VAT: 'Vatican', COD: 'Democratic Republic of the Congo', COG: 'Republic of the Congo'};
 const LABEL_LON_LAT = {
   'North America': [-102, 42], 'South America': [-60, -16],
-  Europe: [15, 52], Africa: [20, 4], Asia: [92, 40],
+  Europe: [15, 52], Africa: [20, 4], Asia: [92, 40], Australia: [134, -25],
 };
 const norm = (value) => String(value ?? '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().trim();
 const round = (value) => Math.round(value * 100) / 100;

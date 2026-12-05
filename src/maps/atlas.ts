@@ -260,7 +260,7 @@ export function renderWorldContinentMap(
     Europe: [],
     'North America': [],
     'South America': [],
-    Oceania: [],
+    Australia: [],
   };
 
   for (const country of countries) {
@@ -271,7 +271,7 @@ export function renderWorldContinentMap(
   const fallback: [number, number] = [width / 2, height / 2];
   const labelCoords = {} as Record<Continent, [number, number]>;
   const continents: Continent[] = [
-    'Africa', 'Asia', 'Europe', 'North America', 'South America', 'Oceania',
+    'Africa', 'Asia', 'Europe', 'North America', 'South America', 'Australia',
   ];
   for (const continent of continents) {
     const point = atlas.labelCoords[continent];

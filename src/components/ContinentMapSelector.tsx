@@ -22,7 +22,7 @@ const CONTINENT_SHORT_LABEL: Record<Continent, string> = {
   Europe: 'Europe',
   Africa: 'Africa',
   Asia: 'Asia',
-  Oceania: 'Australia',
+  Australia: 'Australia',
 };
 
 const CONTINENT_COLORS: Record<Continent, string> = {
@@ -31,7 +31,7 @@ const CONTINENT_COLORS: Record<Continent, string> = {
   Europe: '#9B88C8',
   Africa: '#D69A59',
   Asia: '#C97878',
-  Oceania: '#65AFA8',
+  Australia: '#65AFA8',
 };
 
 export const ContinentMapSelector: React.FC<ContinentMapSelectorProps> = ({

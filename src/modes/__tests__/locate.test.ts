@@ -108,13 +108,13 @@ describe('LOCATE_MODE', () => {
   it('wins after completing all rounds and loses when lives run out', () => {
     let puzzle = LOCATE_MODE.create(
       makeLocateConfig({
-        selectedContinents: ['Oceania'],
+        selectedContinents: ['Australia'],
         mistakesAllowed: 3,
       }),
       createSeededRng('locate-win')
     );
 
-    // Oceania pool has PNG, AUS, NZL? Wait: let's check pool size with canCreateLocatePuzzle
+    // Australia pool includes the 14 sovereign countries assigned to this continent.
     if (!canCreateLocatePuzzle(
       puzzle.poolCountryIds.map((id) => COUNTRIES_BY_ID.get(id)!),
       'medium'

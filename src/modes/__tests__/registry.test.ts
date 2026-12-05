@@ -38,12 +38,12 @@ const BASE_CONFIG: ModeConfig = {
 
 describe('mode registry, lives, and validation', () => {
   it('loads the full country pool with Australia as a separate continent', () => {
-    expect(CONTINENTS).toContain('Oceania');
+    expect(CONTINENTS).toContain('Australia');
     expect(COUNTRIES).toHaveLength(194);
     expect(COUNTRIES_BY_ID.has('PNG')).toBe(true);
     expect(COUNTRIES_BY_ID.get('PNG')?.geoCont).toBe('Oceania');
-    expect(COUNTRIES_BY_ID.get('PNG')?.cont).toBe('Oceania');
-    expect(COUNTRIES.filter((country) => country.cont === 'Oceania')).toHaveLength(14);
+    expect(COUNTRIES_BY_ID.get('PNG')?.cont).toBe('Australia');
+    expect(COUNTRIES.filter((country) => country.cont === 'Australia')).toHaveLength(14);
     expect(COUNTRIES_BY_ID.get('IDN')?.b).toContain('PNG');
     expect(COUNTRIES_BY_ID.has('JPN')).toBe(true);
     expect(COUNTRIES_BY_ID.has('AUS')).toBe(true);
@@ -328,17 +328,17 @@ describe('mode registry, lives, and validation', () => {
     expect(MODE_HINTS.growGoals).toEqual([6, 8, 12]);
 
     // Australia is a real selectable continent, not an alias for Asia or an empty pool.
-    const australiaPool = getPoolCountriesForSelection(['Oceania']);
+    const australiaPool = getPoolCountriesForSelection(['Australia']);
     expect(australiaPool).toHaveLength(14);
     expect(australiaPool.map((country) => country.id)).toEqual(expect.arrayContaining(['AUS', 'NZL', 'PNG', 'FJI', 'KIR']));
     const australiaLocate = validateModePool('locate', {
       ...BASE_CONFIG,
-      selectedContinents: ['Oceania'],
+      selectedContinents: ['Australia'],
     });
     expect(australiaLocate.ok).toBe(true);
     const australiaPairs = validateModePool('pairs', {
       ...BASE_CONFIG,
-      selectedContinents: ['Oceania'],
+      selectedContinents: ['Australia'],
     });
     expect(australiaPairs.ok).toBe(true);
 
@@ -360,7 +360,7 @@ describe('mode registry, lives, and validation', () => {
     expect(validateModePool('locate', BASE_CONFIG).ok).toBe(true);
     expect(validateModePool('grow', {...BASE_CONFIG, growGoal: 6}).ok).toBe(true);
     expect(validateModePool('pairs', BASE_CONFIG).ok).toBe(true);
-    expect(validateModePool('quartets', {...BASE_CONFIG, selectedContinents: ['Oceania'], excludedCountryIds: COUNTRIES.map((country) => country.id)}).ok).toBe(true);
+    expect(validateModePool('quartets', {...BASE_CONFIG, selectedContinents: ['Australia'], excludedCountryIds: COUNTRIES.map((country) => country.id)}).ok).toBe(true);
     expect(
       validateModePool('odd_one_out', {
         ...BASE_CONFIG,

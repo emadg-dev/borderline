@@ -22,18 +22,18 @@ describe('country extension and merged dataset', () => {
 
   it('derives displayed continents from geoCont and the active continent policy', () => {
     expect(BORDERLINE_DATA.continentPolicy?.oceania).toBe('separate');
-    expect(CONTINENTS).toContain('Oceania');
-    expect(CONTINENTS).toEqual(['Africa','Asia','Europe','North America','South America','Oceania']);
+    expect(CONTINENTS).toContain('Australia');
+    expect(CONTINENTS).toEqual(['Africa','Asia','Europe','North America','South America','Australia']);
     const australiaContinentIds = ['PNG','AUS','FJI','KIR','MHL','FSM','NRU','NZL','PLW','WSM','SLB','TON','TUV','VUT'];
     expect(COUNTRIES.filter((country) => country.geoCont === 'Oceania')).toHaveLength(14);
-    expect(COUNTRIES.filter((country) => country.cont === 'Oceania').map((country) => country.id))
+    expect(COUNTRIES.filter((country) => country.cont === 'Australia').map((country) => country.id))
       .toEqual(expect.arrayContaining(australiaContinentIds));
     expect(COUNTRIES.filter((country) => country.cont === 'Asia').map((country) => country.id))
       .toEqual(expect.arrayContaining(['JPN']));
     expect(COUNTRIES.filter((country) => country.cont === 'Asia' && country.geoCont === 'Oceania')).toHaveLength(0);
     const counts = Object.fromEntries(CONTINENTS.map((continent) => [continent, COUNTRIES.filter((country) => country.cont === continent).length]));
     expect(Object.keys(counts)).toEqual(CONTINENTS);
-    expect(counts.Oceania).toBe(14);
+    expect(counts.Australia).toBe(14);
     expect(COUNTRIES.find((country) => country.id === 'CYP')?.cont).toBe('Europe');
     expect(BORDERLINE_DATA.transcontinental.CYP).toEqual(['Asia']);
   });

@@ -1,13 +1,13 @@
 import baseData from '../../borderline_data.json';
 import extensionData from '../../borderline_data.extension.json';
 import appData from '../../public/assets/aistudio/borderline_data_85bf8817.json';
-import type {BorderlineData, Continent, Country} from '../types/game';
+import type {BorderlineData, Continent, Country, GeoContinent} from '../types/game';
 
 type GroupPatch = Record<string, string[] | {label: string; members: string[]}>;
 type Extension = {
   continentPolicy?: {oceania?: 'merge_into_asia' | 'separate'};
   countries?: Country[];
-  countryOverrides?: Record<string, Partial<Country> & {status?: Country['status']; geoCont?: Continent}>;
+  countryOverrides?: Record<string, Partial<Country> & {status?: Country['status']; geoCont?: GeoContinent}>;
   transcontinental?: Record<string, Continent[]>;
   groupAdditions?: Record<string, GroupPatch>;
   mapHints?: Record<string, unknown>;
@@ -68,9 +68,9 @@ export function loadBorderlineData(
   const overrides = extensionInput.countryOverrides ?? {};
   const normalizeCountry = (country: Country): Country => {
     const override = overrides[country.id] ?? {};
-    const geoCont = override.geoCont ?? country.geoCont ?? country.cont;
-    const cont: Continent = policy === 'merge_into_asia' && geoCont === 'Oceania'
-      ? 'Asia'
+    const geoCont: GeoContinent = override.geoCont ?? country.geoCont ?? (country.cont as GeoContinent);
+    const cont: Continent = geoCont === 'Oceania'
+      ? policy === 'merge_into_asia' ? 'Asia' : 'Australia'
       : geoCont;
     return {
       ...country,
@@ -90,9 +90,12 @@ export function loadBorderlineData(
     ...baseInput.transcontinental,
     ...(extensionInput.transcontinental ?? {}),
   };
-  const continents = baseInput.continents.filter((continent) =>
-    continent !== 'Oceania' || policy === 'separate'
-  ).filter((continent) => countries.some((country) => country.cont === continent));
+  const continents = (baseInput.continents as Array<Continent | 'Oceania'>)
+    .map((continent): Continent | null => continent === 'Oceania'
+      ? policy === 'merge_into_asia' ? null : 'Australia'
+      : continent)
+    .filter((continent): continent is Continent => continent !== null)
+    .filter((continent) => countries.some((country) => country.cont === continent));
 
   return {
     ...baseInput,

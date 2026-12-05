@@ -4,7 +4,9 @@ export type Continent =
   | 'Europe'
   | 'North America'
   | 'South America'
-  | 'Oceania';
+  | 'Australia';
+
+export type GeoContinent = Continent | 'Oceania';
 
 export type CountryStatus = 'un_member' | 'observer';
 export type ConnectionLevel = 'land' | 'fixed' | 'sea50' | 'sea200';
@@ -26,7 +28,7 @@ export interface Country {
   mapName?: string;
   a2: string;
   cont: Continent;
-  geoCont?: Continent;
+  geoCont?: GeoContinent;
   status?: CountryStatus;
   cap: string;
   pop: number;
