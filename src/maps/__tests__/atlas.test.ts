@@ -120,11 +120,10 @@ describe('precomputed local SVG map pipeline', () => {
     expect(result.transform).toContain('scale(');
   });
 
-  it('packs countries from different map frames into a responsive small-multiples grid', () => {
+  it('packs geographically distant countries into a responsive small-multiples grid', () => {
     const atlas = makeAtlas();
     const mutableShapes = atlas.shapesById as Map<string, CountryShape>;
-    const indonesia = mutableShapes.get('IDN')!;
-    mutableShapes.set('IDN', {...indonesia, frame: 'pacific'});
+    mutableShapes.set('IDN', shape('M180 0L200 0L200 30Z', [180, 0, 200, 30], [190, 15]));
     const result = renderGroupMapPaths([
       COUNTRIES_BY_ID.get('FRA')!,
       COUNTRIES_BY_ID.get('IDN')!,
@@ -151,8 +150,6 @@ describe('precomputed local SVG map pipeline', () => {
     const mutableShapes = atlas.shapesById as Map<string, CountryShape>;
     mutableShapes.set('FJI', shape('M1 1L2 1L2 2Z', [1, 1, 2, 2], [1.5, 1.5]));
     mutableShapes.set('KIR', shape('M3 1L4 1L4 2Z', [3, 1, 4, 2], [3.5, 1.5]));
-    mutableShapes.set('FJI', {...mutableShapes.get('FJI')!, inset: {label: 'Fiji', frame: 'pacific', point: [1.5, 1.5]}});
-    mutableShapes.set('KIR', {...mutableShapes.get('KIR')!, inset: {label: 'Kiribati', frame: 'pacific', point: [3.5, 1.5]}});
     const result = renderPoolCountryMap(atlas, [
       COUNTRIES_BY_ID.get('FRA')!,
       COUNTRIES_BY_ID.get('FJI')!,
@@ -181,8 +178,8 @@ describe('precomputed local SVG map pipeline', () => {
     for (const id of ['JPN', 'AUS', 'NZL']) {
       mutableShapes.set(id, shape(`M${id.length} 1L${id.length + 1} 1L${id.length + 1} 2Z`, [id.length, 1, id.length + 1, 2], [id.length + 0.5, 1.5]));
     }
-    for (const [id, label] of [['FJI', 'Fiji'], ['KIR', 'Kiribati']] as const) {
-      mutableShapes.set(id, {...shape('M1 1L2 1L2 2Z', [1, 1, 2, 2], [1.5, 1.5]), inset: {label, frame: 'pacific', point: [1.5, 1.5]}});
+    for (const id of ['FJI', 'KIR']) {
+      mutableShapes.set(id, shape('M1 1L2 1L2 2Z', [1, 1, 2, 2], [1.5, 1.5]));
     }
     const result = renderWorldContinentMap(atlas, ['JPN', 'AUS', 'NZL', 'FJI', 'KIR'].map((id) => COUNTRIES_BY_ID.get(id)!));
     expect(result.continentPaths.Asia.map((item) => item.id).sort()).toEqual(['AUS', 'FJI', 'JPN', 'KIR', 'NZL']);

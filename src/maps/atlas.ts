@@ -190,12 +190,8 @@ export function renderGroupMapPaths(
     }))
     .filter((entry): entry is {countryId: string; shape: CountryShape} => Boolean(entry.shape));
   const bounds = unionBounds(selected.map((entry) => entry.shape.b));
-  const frameSet = new Set(selected.map(({shape}) => shape.frame ?? 'world'));
   const worldWidth = Math.max(1, atlas.bounds[2] - atlas.bounds[0]);
-  const needsGrid = selected.length > 1 && (
-    frameSet.size > 1 ||
-    (bounds[2] - bounds[0]) >= worldWidth * 0.35
-  );
+  const needsGrid = selected.length > 1 && (bounds[2] - bounds[0]) >= worldWidth * 0.35;
 
   let paths: TileMapPath[];
   let transform = fitTransform(bounds, width, height, padding);
