@@ -61,7 +61,7 @@ export interface PoolCountryMapData {
   transform: string;
   paths: TileMapPath[];
   contextPaths: string[];
-  insets: Array<{countryId: string; x: number; y: number; label: string}>;
+  insets: Array<{countryId: string; x: number; y: number; label: string; d: string; transform: string}>;
 }
 
 let cachedAtlas: AtlasData | null = null;
@@ -339,12 +339,21 @@ export function renderPoolCountryMap(
       size: Math.max(Math.abs(tx1 - tx0), Math.abs(ty1 - ty0)),
     };
   });
-  const insets = insetCountries.map(({country, shape}, index) => ({
-    countryId: country.id,
-    x: width - 94 + (index % 2) * 42,
-    y: height - 24,
-    label: shape.inset?.label ?? country.n,
-  }));
+  const insets = insetCountries.map(({country, shape}, index) => {
+    const x = width - 94 + (index % 2) * 42;
+    const y = height - 24;
+    // Draw the real country geometry inside the Pacific inset instead of using
+    // generic dots, so Fiji and Kiribati remain map targets rather than buttons.
+    const insetTransform = fitTransform(shape.b, 34, 20, 1);
+    return {
+      countryId: country.id,
+      x,
+      y,
+      label: shape.inset?.label ?? country.n,
+      d: shape.d,
+      transform: `translate(${x - 17} ${y - 10}) ${insetTransform}`,
+    };
+  });
 
   const poolIds = new Set(countries.map((country) => country.id));
   const contextPaths = [
