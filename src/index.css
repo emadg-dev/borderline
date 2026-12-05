@@ -445,6 +445,19 @@ textarea {
   accent-color: var(--accent);
 }
 
+/* Give world-map game modes enough room to use the desktop viewport. */
+@media (min-width: 900px) {
+  .map-game-layout {
+    max-width: 1120px !important;
+    gap: 1.25rem;
+  }
+
+  .map-game-layout > svg,
+  .map-game-layout > section {
+    min-width: 0;
+  }
+}
+
 /* Keep form fields at the same accessible minimum target height. */
 input:not([type='checkbox']):not([type='radio']),
 select,

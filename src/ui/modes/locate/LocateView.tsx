@@ -121,7 +121,7 @@ export const LocateView: React.FC<LocateViewProps> = ({
       className="min-h-dvh flex flex-col items-center px-4 py-5 sm:py-6"
       style={{backgroundColor: 'var(--bg)', color: 'var(--text)'}}
     >
-      <main className="w-full max-w-[520px] flex flex-col gap-3.5">
+      <main className="map-game-layout w-full max-w-[520px] flex flex-col gap-3.5">
         <header className="flex items-center justify-between gap-2">
           <h1 className="text-xl font-semibold tracking-tight whitespace-nowrap">
             <BrandHomeButton onClick={onChangeMode} />
