@@ -22,7 +22,7 @@ const CONTINENT_SHORT_LABEL: Record<Continent, string> = {
   Europe: 'Europe',
   Africa: 'Africa',
   Asia: 'Asia',
-  Oceania: 'Oceania',
+  Oceania: 'Australia',
 };
 
 const CONTINENT_COLORS: Record<Continent, string> = {
@@ -146,7 +146,7 @@ export const ContinentMapSelector: React.FC<ContinentMapSelectorProps> = ({
               role="checkbox"
               aria-checked={selected}
               tabIndex={0}
-              aria-label={`${continent}, ${count} ${count === 1 ? 'country' : 'countries'}`}
+              aria-label={`${CONTINENT_SHORT_LABEL[continent]}, ${count} ${count === 1 ? 'country' : 'countries'}`}
               onClick={() => onToggle(continent)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
@@ -228,7 +228,7 @@ export const ContinentMapSelector: React.FC<ContinentMapSelectorProps> = ({
         <span className="truncate" style={{color: 'var(--text-muted)'}}>
           {selectedList.length === 0
             ? 'Tap continents on the map to select'
-            : selectedList.join(' · ')}
+            : selectedList.map((continent) => CONTINENT_SHORT_LABEL[continent]).join(' · ')}
         </span>
         <div className="flex items-center gap-3 shrink-0">
           <button

@@ -106,7 +106,7 @@ interface SavedRunSnapshot {
 
 const DEFAULT_SETUP: GameSetupConfig = {
   modeId: 'merge',
-  selectedContinents: CONTINENTS.filter((c) => c !== 'Oceania'),
+  selectedContinents: [...CONTINENTS],
   ruleId: 'land_border',
   selectedRules: [
     'land_border',
@@ -154,7 +154,7 @@ function readSavedSetup(): GameSetupConfig {
           return DEFAULT_SETUP.selectedContinents;
         }
         const filtered = parsed.selectedContinents.filter(
-          (c): c is Continent => c !== 'Oceania' && CONTINENTS.includes(c)
+          (c): c is Continent => CONTINENTS.includes(c)
         );
         return filtered.length > 0 ? filtered : DEFAULT_SETUP.selectedContinents;
       })(),
@@ -488,7 +488,7 @@ export default function App() {
 
   const activeContinents =
     activeModeId === 'quartets'
-      ? CONTINENTS.filter((c) => c !== 'Oceania')
+      ? CONTINENTS
       : activeModeId === 'chain' && chainPuzzle
       ? chainPuzzle.selectedContinents
       : activeModeId === 'odd_one_out' && oddOneOutPuzzle
@@ -1078,7 +1078,7 @@ export default function App() {
 
       if (config.modeId === 'quartets') {
         const validated = createValidatedPuzzle(QUARTETS_MODE, dailyModeConfig ?? {
-          selectedContinents: CONTINENTS.filter((c) => c !== 'Oceania'),
+          selectedContinents: [...CONTINENTS],
           ruleId: 'land_border', ruleSettings: config.ruleSettings,
           allowedCountryIds: atlas.matchedCountryIds, excludedCountryIds: [],
           mistakesAllowed: userSettings.mistakesAllowed, difficulty: 'medium', seed: seedForRun,

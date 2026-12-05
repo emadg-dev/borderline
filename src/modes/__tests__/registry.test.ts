@@ -8,6 +8,7 @@ import {
   getModeBestScoreStorageKey,
 } from '../../data';
 import {DEFAULT_RULE_SETTINGS} from '../../rules';
+import {getPoolCountriesForSelection} from '../../game/poolValidation';
 import {filterCountriesWithConnections, getCountryConnectionNeighbors} from '../../data/connections';
 import {
   DAILY_CONTINENTS,
@@ -36,12 +37,13 @@ const BASE_CONFIG: ModeConfig = {
 };
 
 describe('mode registry, lives, and validation', () => {
-  it('loads the full country pool under the active merged-Oceania policy', () => {
-    expect(CONTINENTS).not.toContain('Oceania');
+  it('loads the full country pool with Australia as a separate continent', () => {
+    expect(CONTINENTS).toContain('Oceania');
     expect(COUNTRIES).toHaveLength(194);
     expect(COUNTRIES_BY_ID.has('PNG')).toBe(true);
     expect(COUNTRIES_BY_ID.get('PNG')?.geoCont).toBe('Oceania');
-    expect(COUNTRIES_BY_ID.get('PNG')?.cont).toBe('Asia');
+    expect(COUNTRIES_BY_ID.get('PNG')?.cont).toBe('Oceania');
+    expect(COUNTRIES.filter((country) => country.cont === 'Oceania')).toHaveLength(14);
     expect(COUNTRIES_BY_ID.get('IDN')?.b).toContain('PNG');
     expect(COUNTRIES_BY_ID.has('JPN')).toBe(true);
     expect(COUNTRIES_BY_ID.has('AUS')).toBe(true);
@@ -292,7 +294,7 @@ describe('mode registry, lives, and validation', () => {
     );
 
     expect(DAILY_CONTINENTS).toEqual(
-      CONTINENTS.filter((c) => c !== 'Oceania')
+      CONTINENTS
     );
     expect(DAILY_RULES_ODD_ONE_OUT).not.toContain('continent');
     expect(DAILY_RULES_ODD_ONE_OUT).not.toContain('population_tier');
@@ -325,17 +327,20 @@ describe('mode registry, lives, and validation', () => {
     });
     expect(MODE_HINTS.growGoals).toEqual([6, 8, 12]);
 
-    // Oceania alone is disabled in every mode that uses continent selection.
-    for (const mode of MODES.filter((item) => item.id !== 'quartets')) {
-      const res = validateModePool(mode.id, {
-        ...BASE_CONFIG,
-        selectedContinents: ['Oceania'],
-        selectedRules: ['land_border', 'language'],
-        growGoal: 6,
-      });
-      expect(res.ok).toBe(false);
-      expect(res.reason).toBeTruthy();
-    }
+    // Australia is a real selectable continent, not an alias for Asia or an empty pool.
+    const australiaPool = getPoolCountriesForSelection(['Oceania']);
+    expect(australiaPool).toHaveLength(14);
+    expect(australiaPool.map((country) => country.id)).toEqual(expect.arrayContaining(['AUS', 'NZL', 'PNG', 'FJI', 'KIR']));
+    const australiaLocate = validateModePool('locate', {
+      ...BASE_CONFIG,
+      selectedContinents: ['Oceania'],
+    });
+    expect(australiaLocate.ok).toBe(true);
+    const australiaPairs = validateModePool('pairs', {
+      ...BASE_CONFIG,
+      selectedContinents: ['Oceania'],
+    });
+    expect(australiaPairs.ok).toBe(true);
 
     // Merge: single continent + continent rule is invalid
     const mergeSingleCont = validateModePool('merge', {

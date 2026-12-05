@@ -684,9 +684,9 @@ export const ODD_ONE_OUT_MODE: ModeDefinition<
   },
 
   validatePool(config: ModeConfig) {
-    const nonOceania = config.selectedContinents.filter((c) => c !== 'Oceania');
+    const selectedContinents = config.selectedContinents;
     const pool = getPoolCountriesForSelection(
-      nonOceania,
+      selectedContinents,
       config.allowedCountryIds,
       config.excludedCountryIds
     );
@@ -698,7 +698,7 @@ export const ODD_ONE_OUT_MODE: ModeDefinition<
       (r) =>
         getOddOneOutRuleAvailability(
           pool,
-          nonOceania,
+          selectedContinents,
           r,
           config.ruleSettings
         ).enabled
@@ -715,7 +715,7 @@ export const ODD_ONE_OUT_MODE: ModeDefinition<
         pool,
         enabledRules,
         config.ruleSettings,
-        nonOceania
+        selectedContinents
       )
     ) {
       return {

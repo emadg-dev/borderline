@@ -96,9 +96,7 @@ export function createValidatedPuzzle<
   };
 }
 
-export const DAILY_CONTINENTS: Continent[] = CONTINENTS.filter(
-  (c) => c !== 'Oceania'
-);
+export const DAILY_CONTINENTS: Continent[] = [...CONTINENTS];
 
 export const DAILY_RULES_ODD_ONE_OUT: RuleId[] = [
   'land_border',

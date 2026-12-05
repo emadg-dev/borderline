@@ -26,7 +26,7 @@ function makePairsConfig(overrides: Partial<ModeConfig> = {}): ModeConfig {
 describe('PAIRS_MODE', () => {
   it('generates 12 cards (6 map+pair pairs) and requires >= 6 countries', () => {
     const oceaniaPool = getPoolCountriesForSelection(['Oceania']);
-    expect(canCreatePairsPuzzle(oceaniaPool)).toBe(false);
+    expect(canCreatePairsPuzzle(oceaniaPool)).toBe(true);
 
     const res = createValidatedPuzzle(
       PAIRS_MODE,

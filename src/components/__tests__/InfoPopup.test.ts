@@ -2,11 +2,11 @@ import {describe, expect, it} from 'vitest';
 import {getInfoContent} from '../InfoPopup';
 
 describe('InfoPopup content', () => {
-  it('explains that Oceania is merged into Asia in the continent rule help', () => {
+  it('explains that Australia is a separate continent in the continent rule help', () => {
     const content = getInfoContent({kind: 'rule', id: 'continent'});
     expect(content.title).toBe('Continent');
-    expect(content.description).toContain('Oceania is merged into Asia');
-    expect(content.description).toContain('Australia, New Zealand, and Pacific island countries');
+    expect(content.description).toContain('Australia is a separate continent');
+    expect(content.description).toContain('all 14 sovereign countries');
   });
 
   it('explains that Neighbors follows the selected connection level', () => {

@@ -50,7 +50,7 @@ function derivedBuckets():Bucket[]{
   const id=String(d.id),family=String(d.family??id),skip=new Set<string>(d.skip??[]),exclude=new Set<string>(d.excludeCountries??[]);
   const emit=(k:string,label:string,members:string[],t:Tier)=>{if(skip.has(k))return;const m=clean(members).filter(x=>!exclude.has(x));if(m.length>=Number(d.minMembers??4)&&m.length<=Number(d.maxMembers??Infinity))add('derived:'+id+':'+k,label,t,family,m);};
   const tier=(k:string,def:Tier):Tier=>typeof d.tier==='number'?d.tier as Tier:(d.tier?.[k]??d.tier?.default??def) as Tier;
-  if(id==='continent'){for(const c of ['Africa','Asia','Europe','North America','South America'])emit(c,String(d.label).replace('{continent}',c),countries.filter(x=>x.cont===c).map(x=>x.id),1);}
+  if(id==='continent'){for(const c of ['Africa','Asia','Europe','North America','South America','Oceania'])emit(c,String(d.label).replace('{continent}',c==='Oceania'?'Australia':c),countries.filter(x=>x.cont===c).map(x=>x.id),1);}
   else if(id==='name_initial'||id==='capital_initial'){const m=new Map<string,string[]>();for(const c of countries){const l=(id==='name_initial'?getCountryDisplayName(c):c.cap).trim()[0]?.toUpperCase();if(l)m.set(l,[...(m.get(l)??[]),c.id]);}for(const [l,ids] of m){const tier:Tier=id==='name_initial'?1:(d.tierIfFewerThanMembers&&ids.length<d.tierIfFewerThanMembers.members?d.tierIfFewerThanMembers.tier:3);emit(l,String(d.label).replace('{letter}',l),ids,tier);}}
   else if(['language','currency_exact','currency_family','organization'].includes(id)){const entries=(GROUPS as any)[id]??{};for(const [k,v] of Object.entries(entries) as Array<[string,{label:string;members:string[]}]>)emit(k,String(d.label).replace('{label}',v.label),v.members,tier(k,3));}
   else if(id==='flag_color_set'){const names:Record<string,string>={R:'red',W:'white',G:'green',B:'blue',Y:'yellow',K:'black',O:'orange'};const m=new Map<string,string[]>();for(const c of countries){const cs=[...new Set(c.flag.split(''))].sort();if(cs.length){const k=cs.map(code=>names[code]??code).join(', ');m.set(k,[...(m.get(k)??[]),c.id]);}}for(const [k,ids] of m)emit(k,String(d.label).replace('{colors}',k),ids,3);}
@@ -103,7 +103,7 @@ export function createQuartetsPuzzle(seed:string,mistakesAllowed:MistakesLimit):
    const groups=chosen.map(c=>({id:c.bucket.id,label:c.bucket.label,tier:c.bucket.tier,family:c.bucket.family,countryIds:[...c.ids],hubId:c.bucket.hubId}));
    const candidates=candidatesForPool(buckets,pool);
    if(!hasUniqueQuartetsSolution(groups,candidates))continue;
-   return {modeId:'quartets',seed:attemptSeed,ruleId:'land_border',ruleSettings:{minSharedColors:2,useCurrencyFamilies:true,activeOrganizations:[]},selectedContinents:['Africa','Asia','Europe','North America','South America'],poolCountryIds:[...pool].sort(),status:'playing',score:0,mistakesUsed:0,mistakesAllowed,hintsUsed:0,groups,tiles:rng.shuffle([...pool]),solvedGroupIds:[],selectedIds:[],submittedGuesses:[],attempts:0,shuffleCount:0};
+   return {modeId:'quartets',seed:attemptSeed,ruleId:'land_border',ruleSettings:{minSharedColors:2,useCurrencyFamilies:true,activeOrganizations:[]},selectedContinents:['Africa','Asia','Europe','North America','South America','Oceania'],poolCountryIds:[...pool].sort(),status:'playing',score:0,mistakesUsed:0,mistakesAllowed,hintsUsed:0,groups,tiles:rng.shuffle([...pool]),solvedGroupIds:[],selectedIds:[],submittedGuesses:[],attempts:0,shuffleCount:0};
   }
  }
  throw new Error('Unable to generate a verified Quartets puzzle for this seed. Please try again.');

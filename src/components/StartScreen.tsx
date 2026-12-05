@@ -160,12 +160,8 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   }, []);
   const [selectedContinents, setSelectedContinents] = useState<Continent[]>(
     () => {
-      const filtered = initialConfig.selectedContinents.filter(
-        (c) => c !== 'Oceania'
-      );
-      return filtered.length > 0
-        ? filtered
-        : CONTINENTS.filter((c) => c !== 'Oceania');
+      const valid = initialConfig.selectedContinents.filter((c) => CONTINENTS.includes(c));
+      return valid.length > 0 ? valid : [...CONTINENTS];
     }
   );
   const [ruleId, setRuleId] = useState<RuleId>(initialConfig.ruleId);
@@ -261,7 +257,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
       });
     });
   }, [modeId, caps.ruleSelection, motionMode, tokens, animate, finishAll]);
-  const effectiveContinents = modeId === 'quartets' ? CONTINENTS.filter((c) => c !== 'Oceania') : selectedContinents;
+  const effectiveContinents = modeId === 'quartets' ? CONTINENTS : selectedContinents;
   const availableRules = useMemo(
     () => RULE_ORDER.filter((id) => !(caps.excludedRules ?? []).includes(id)),
     [caps.excludedRules]
@@ -667,7 +663,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               <summary className="min-h-[48px] px-3 py-2 border flex items-center justify-between gap-3 cursor-pointer text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2" style={{backgroundColor: 'var(--surface)', borderColor: 'var(--border)', borderRadius: 'var(--radius)', outlineColor: 'var(--accent)'}}>
                 <span className="min-w-0">
                   <span className="block">Adjust continents</span>
-                  <span className="block text-xs font-normal mt-0.5 truncate" style={{color: 'var(--text-muted)'}}>{effectiveContinents.join(' · ') || 'No continents selected'}</span>
+                  <span className="block text-xs font-normal mt-0.5 truncate" style={{color: 'var(--text-muted)'}}>{effectiveContinents.map((continent) => continent === 'Oceania' ? 'Australia' : continent).join(' · ') || 'No continents selected'}</span>
                 </span>
                 <span className="shrink-0 text-xs tabular-nums" style={{color: 'var(--text-muted)'}}>{effectiveContinents.length} / {CONTINENTS.length}</span>
               </summary>

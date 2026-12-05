@@ -180,9 +180,9 @@ export const PAIRS_MODE: ModeDefinition<PairsPuzzle, PairsAction> = {
   },
 
   validatePool(config: ModeConfig) {
-    const nonOceania = config.selectedContinents.filter((continent) => continent !== 'Oceania');
+    const selectedContinents = config.selectedContinents;
     const pool = getPoolCountriesForSelection(
-      nonOceania,
+      selectedContinents,
       config.allowedCountryIds,
       config.excludedCountryIds
     );

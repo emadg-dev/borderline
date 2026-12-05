@@ -199,7 +199,7 @@ export const GROW_MODE: ModeDefinition<GrowPuzzle, GrowAction> = {
   },
 
   validatePool(config: ModeConfig) {
-    const nonOceania = config.selectedContinents.filter((c) => c !== 'Oceania');
+    const selectedContinents = config.selectedContinents;
     if (config.ruleId === 'population_tier') {
       return {
         ok: false,
@@ -208,7 +208,7 @@ export const GROW_MODE: ModeDefinition<GrowPuzzle, GrowAction> = {
       };
     }
     const selectedPool = getPoolCountriesForSelection(
-      nonOceania,
+      selectedContinents,
       config.allowedCountryIds,
       config.excludedCountryIds
     );

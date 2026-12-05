@@ -116,8 +116,8 @@ export const MERGE_MODE: ModeDefinition<MergePuzzle, MergeAction> = {
   },
 
   validatePool(config: ModeConfig) {
-    const nonOceania = config.selectedContinents.filter((c) => c !== 'Oceania');
-    if (nonOceania.length <= 1 && config.ruleId === 'continent') {
+    const selectedContinents = config.selectedContinents;
+    if (selectedContinents.length <= 1 && config.ruleId === 'continent') {
       return {
         ok: false,
         reason: 'Continent rule requires at least 2 continents.',
@@ -125,7 +125,7 @@ export const MERGE_MODE: ModeDefinition<MergePuzzle, MergeAction> = {
       };
     }
     const selectedPool = getPoolCountriesForSelection(
-      nonOceania,
+      selectedContinents,
       config.allowedCountryIds,
       config.excludedCountryIds
     );

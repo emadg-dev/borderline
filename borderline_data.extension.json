@@ -5,7 +5,7 @@
     "description": "Adds the 39 remaining UN member states to the immutable 155-country base dataset; excludes territories and disputed entities."
   },
   "continentPolicy": {
-    "oceania": "merge_into_asia"
+    "oceania": "separate"
   },
   "countries": [
     {

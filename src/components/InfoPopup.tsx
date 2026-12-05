@@ -25,9 +25,9 @@ export function getInfoContent(request: InfoRequest): {title: string; descriptio
       const rule = RULES[request.id];
       return {
         title: rule.label,
-        description: `${rule.description}${request.id === 'continent' ? ' Oceania is merged into Asia in this version, so Australia, New Zealand, and Pacific island countries are included in Asia.' : ''}${request.unavailableReason ? ` ${request.unavailableReason}` : ''}`,
+        description: `${rule.description}${request.id === 'continent' ? ' Australia is a separate continent in this version, with all 14 sovereign countries of the Australia/Oceania region grouped there.' : ''}${request.unavailableReason ? ` ${request.unavailableReason}` : ''}`,
         source: rule.source,
-        example: ({ land_border: 'Example: Portugal and Spain share a land border.', currency: 'Example: France and Germany both use the euro.', flag_colors: 'Example: flags with red and white share two colors.', continent: 'Example: France and Germany are both in Europe. Australia and Fiji are included in Asia under the current continent policy.', language: 'Example: both countries have Spanish as an official language.', organization: 'Example: both countries belong to the same international organization.', capital_initial: 'Example: compare countries whose capital cities begin with the same letter.', population_tier: 'Example: two countries fall within the same population tier.' } as Record<string, string>)[request.id],
+        example: ({ land_border: 'Example: Portugal and Spain share a land border.', currency: 'Example: France and Germany both use the euro.', flag_colors: 'Example: flags with red and white share two colors.', continent: 'Example: France and Germany are both in Europe. Australia and Fiji are both in the Australia continent.', language: 'Example: both countries have Spanish as an official language.', organization: 'Example: both countries belong to the same international organization.', capital_initial: 'Example: compare countries whose capital cities begin with the same letter.', population_tier: 'Example: two countries fall within the same population tier.' } as Record<string, string>)[request.id],
       };
     }
     case 'connection':

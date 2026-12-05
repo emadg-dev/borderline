@@ -185,9 +185,9 @@ export const CHAIN_MODE: ModeDefinition<ChainPuzzle, ChainAction> = {
   },
 
   validatePool(config: ModeConfig) {
-    const nonOceania = config.selectedContinents.filter((c) => c !== 'Oceania');
+    const selectedContinents = config.selectedContinents;
     const pool = getPoolCountriesForSelection(
-      nonOceania,
+      selectedContinents,
       config.allowedCountryIds,
       config.excludedCountryIds
     );

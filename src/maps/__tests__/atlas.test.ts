@@ -172,7 +172,7 @@ describe('precomputed local SVG map pipeline', () => {
     expect(result.contextPaths.length).toBeGreaterThan(0);
   });
 
-  it('renders Japan, Australia, New Zealand, Fiji, and Kiribati together under merged Asia', () => {
+  it('keeps Japan in Asia and groups Australia, New Zealand, Fiji, and Kiribati in Australia', () => {
     const atlas = makeAtlas();
     const mutableShapes = atlas.shapesById as Map<string, CountryShape>;
     for (const id of ['JPN', 'AUS', 'NZL']) {
@@ -182,7 +182,8 @@ describe('precomputed local SVG map pipeline', () => {
       mutableShapes.set(id, shape('M1 1L2 1L2 2Z', [1, 1, 2, 2], [1.5, 1.5]));
     }
     const result = renderWorldContinentMap(atlas, ['JPN', 'AUS', 'NZL', 'FJI', 'KIR'].map((id) => COUNTRIES_BY_ID.get(id)!));
-    expect(result.continentPaths.Asia.map((item) => item.id).sort()).toEqual(['AUS', 'FJI', 'JPN', 'KIR', 'NZL']);
+    expect(result.continentPaths.Asia.map((item) => item.id).sort()).toEqual(['JPN']);
+    expect(result.continentPaths.Oceania.map((item) => item.id).sort()).toEqual(['AUS', 'FJI', 'KIR', 'NZL']);
   });
 
   it('groups world shapes by continent and memoizes the generated world map', () => {

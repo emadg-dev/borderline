@@ -276,11 +276,9 @@ export const NEIGHBORS_MODE: ModeDefinition<NeighborsPuzzle, NeighborsAction> =
     },
 
     validatePool(config: ModeConfig) {
-      const nonOceania = config.selectedContinents.filter(
-        (c) => c !== 'Oceania'
-      );
+      const selectedContinents = config.selectedContinents;
       const pool = getPoolCountriesForSelection(
-        nonOceania,
+        selectedContinents,
         config.allowedCountryIds,
         config.excludedCountryIds
       );
