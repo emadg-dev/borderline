@@ -149,6 +149,15 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   onStart,
 }) => {
   const [modeId, setModeId] = useState<ModeId>(initialConfig.modeId);
+  const [isDesktopLayout, setIsDesktopLayout] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 900px)');
+    const updateLayout = () => setIsDesktopLayout(media.matches);
+    updateLayout();
+    media.addEventListener('change', updateLayout);
+    return () => media.removeEventListener('change', updateLayout);
+  }, []);
   const [selectedContinents, setSelectedContinents] = useState<Continent[]>(
     () => {
       const filtered = initialConfig.selectedContinents.filter(
@@ -509,7 +518,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
       className="min-h-dvh flex flex-col items-center px-4 pt-6 pb-32 sm:py-8 sm:pb-32"
       style={{backgroundColor: 'var(--bg)', color: 'var(--text)'}}
     >
-      <main className="w-full max-w-[1120px]">
+      <main className="w-full max-w-[1480px]">
         <header className="mb-6 flex items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2.5">
@@ -654,7 +663,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
               </span>
             </div>
 
-            <details className="setup-continent-details">
+            <details className="setup-continent-details" open={isDesktopLayout}>
               <summary className="min-h-[48px] px-3 py-2 border flex items-center justify-between gap-3 cursor-pointer text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2" style={{backgroundColor: 'var(--surface)', borderColor: 'var(--border)', borderRadius: 'var(--radius)', outlineColor: 'var(--accent)'}}>
                 <span className="min-w-0">
                   <span className="block">Adjust continents</span>

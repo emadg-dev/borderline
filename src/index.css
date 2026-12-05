@@ -243,13 +243,29 @@ body {
 
 @media (min-width: 900px) {
   .setup-layout {
-    grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr);
-    column-gap: 2rem;
-    row-gap: 1.5rem;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    column-gap: clamp(2rem, 4vw, 4rem);
+    row-gap: 1.75rem;
   }
 
   .setup-modes {
-    grid-column: 1 / -1;
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .setup-continents {
+    grid-column: 2;
+    grid-row: 1 / span 6;
+    align-self: start;
+  }
+
+  .setup-continent-details > summary {
+    display: none;
+  }
+
+  .setup-continent-details > div {
+    display: block;
+    padding-top: 0 !important;
   }
 
   .setup-rules {
@@ -257,14 +273,14 @@ body {
     grid-row: 2;
   }
 
-  .setup-continents {
-    grid-column: 2;
-    grid-row: 2;
+  .setup-connections {
+    grid-column: 1;
+    grid-row: 3;
   }
 
   .setup-options {
     grid-column: 1;
-    grid-row: 3;
+    grid-row: 4;
   }
 
   .setup-layout > [role='status'],
@@ -273,12 +289,13 @@ body {
   }
 
   .setup-daily {
-    grid-column: 2;
-    grid-row: 3;
+    grid-column: 1;
+    grid-row: 5;
   }
 
   .setup-advanced {
-    grid-column: 2;
+    grid-column: 1;
+    grid-row: 6;
   }
 }
 
